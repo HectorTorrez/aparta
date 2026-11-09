@@ -1,6 +1,6 @@
-import {DateField} from '@/components/inputs/DateField';
-import {PhoneField} from '@/components/inputs/PhoneField';
-import {storedSalvadorPhone} from '@/utils/phone';
+import { DateField } from "@/components/inputs/DateField";
+import { PhoneField } from "@/components/inputs/PhoneField";
+import { storedSalvadorPhone } from "@/utils/phone";
 import { Btn, Field } from "@/components/ui";
 import { Reservation } from "@/data";
 import { ProductPicker } from "@/features/products/ProductPicker";
@@ -41,10 +41,11 @@ export function NewReservationForm({
         new Date(due).toISOString().slice(0, 10) !== due ||
         due < today())
     )
+      return setError("Elige una fecha de entrega a partir de hoy.");
+    if (phone && phone.length !== 8)
       return setError(
-        "Elige una fecha de entrega a partir de hoy.",
+        "Escribe los 8 dígitos del teléfono o deja el campo vacío.",
       );
-    if(phone&&phone.length!==8)return setError('Escribe los 8 dígitos del teléfono o deja el campo vacío.');
     const next: Reservation = {
       id: `AP-${Date.now().toString().slice(-6)}`,
       client: client.trim(),
@@ -74,7 +75,7 @@ export function NewReservationForm({
         set={setClient}
         placeholder="Ej. María Fernández"
       />
-      <PhoneField value={phone} onChange={setPhone}/>
+      <PhoneField value={phone} onChange={setPhone} />
       <Text style={s.fieldLabel}>Producto</Text>
       <ProductPicker
         products={store.products}
@@ -88,7 +89,7 @@ export function NewReservationForm({
         placeholder="0.00"
         numeric
       />
-      <DateField value={due} onChange={setDue}/>
+      <DateField value={due} onChange={setDue} />
       {error && <Text style={s.error}>{error}</Text>}
       <Btn label="Crear apartado" icon="add" onPress={addReservation} />
     </>
