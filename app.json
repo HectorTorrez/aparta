@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "Aparta",
+    "slug": "aparta",
+    "scheme": "aparta",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "web": {
+      "bundler": "metro",
+      "name": "Aparta · Tu negocio, en orden",
+      "themeColor": "#f7f8fa"
+    },
+    "ios": { "supportsTablet": true },
+    "android": { "package": "com.aparta.app" }
+  }
+}

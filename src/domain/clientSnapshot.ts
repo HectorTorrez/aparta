@@ -1,0 +1,66 @@
+import type { Product, Reservation, Store } from "../data";
+export type Snapshot = {
+  reservation: Reservation;
+  product: Product;
+  store: string;
+  generated: string;
+};
+export function createSnapshot(
+  store: Store,
+  reservation: Reservation,
+): Snapshot {
+  const product = store.products.find(
+    (item) => item.id === reservation.productId,
+  );
+  if (!product) throw new Error("Producto no encontrado");
+  return {
+    reservation,
+    product,
+    store: store.name,
+    generated: new Date().toISOString(),
+  };
+}
+export function snapshotUrl(base: string, snapshot: Snapshot) {
+  return `${base.split("#")[0]}#apartado=${encodeURIComponent(JSON.stringify(snapshot))}`;
+}
+export function parseSnapshot(hash: string): Snapshot | null {
+  if (!hash.startsWith("#apartado=")) return null;
+  try {
+    const value = JSON.parse(decodeURIComponent(hash.slice(10)));
+    if (
+      typeof value.store !== "string" ||
+      !Number.isFinite(Date.parse(value.generated))
+    )
+      return null;
+    const r = value.reservation,
+      p = value.product;
+    if (
+      !r ||
+      !p ||
+      typeof r.id !== "string" ||
+      typeof r.client !== "string" ||
+      typeof p.name !== "string" ||
+      typeof p.image !== "string" ||
+      typeof r.total !== "number" ||
+      !Number.isFinite(r.total) ||
+      r.total <= 0 ||
+      !Array.isArray(r.payments)
+    )
+      return null;
+    if (
+      !r.payments.every(
+        (payment: Record<string, unknown>) =>
+          typeof payment.id === "string" &&
+          typeof payment.amount === "number" &&
+          Number.isFinite(payment.amount) &&
+          payment.amount > 0 &&
+          typeof payment.date === "string" &&
+          Number.isFinite(Date.parse(payment.date)),
+      )
+    )
+      return null;
+    return value;
+  } catch {
+    return null;
+  }
+}
