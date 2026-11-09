@@ -59,9 +59,9 @@ export function Btn({
         ]}
       >
         {icon && (
-          <Icon name={icon} size={17} color={secondary ? C.purple : "#fff"} />
+          <Icon name={icon} size={17} color={secondary ? C.dark : "#fff"} />
         )}
-        <Text style={[s.buttonText, secondary && { color: C.purple }]}>
+        <Text style={[s.buttonText, secondary && { color: C.dark }]}>
           {label}
         </Text>
       </ButtonSurface>
@@ -89,7 +89,7 @@ export const Field = ({
       value={value}
       onChangeText={set}
       placeholder={placeholder}
-      placeholderTextColor="#aaa9b5"
+      placeholderTextColor="#96998D"
       keyboardType={numeric ? "decimal-pad" : "default"}
     />
   </View>
@@ -102,24 +102,29 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: C.purple,
+    backgroundColor: C.dark,
     minHeight: 52,
-    borderRadius: 16,
+    borderRadius: 8,
     paddingVertical: 15,
     paddingHorizontal: 18,
-    boxShadow: "0px 3px 5px rgba(120,96,199,0.1)",
+    boxShadow: "none",
   },
-  secondary: { backgroundColor: "#f0ebfb", boxShadow: "none" },
+  secondary: {
+    backgroundColor: "transparent",
+    borderWidth: 1,
+    borderColor: C.border,
+    boxShadow: "none",
+  },
   buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
   field: {
     borderWidth: 1,
-    borderColor: "#e8e2ee",
-    borderRadius: 14,
+    borderColor: "#DADCD2",
+    borderRadius: 8,
     paddingHorizontal: 16,
     minHeight: 54,
     paddingVertical: 15,
     fontSize: 17,
-    color: "#665973",
+    color: "#30332B",
     backgroundColor: "#fff",
   },
 });

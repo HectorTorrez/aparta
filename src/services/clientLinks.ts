@@ -1,5 +1,5 @@
 import { Platform, Share } from "react-native";
-import { balance, money, paid, type Reservation, type Store } from "../data";
+import type { Reservation, Store } from "../data";
 import { createSnapshot, snapshotUrl } from "../domain/clientSnapshot";
 export async function shareClientLink(
   store: Store,
@@ -7,31 +7,35 @@ export async function shareClientLink(
   notify: (message: string) => void,
 ) {
   const base =
-    Platform.OS === "web"
-      ? process.env.EXPO_PUBLIC_CLIENT_URL || `${window.location.origin}/`
-      : process.env.EXPO_PUBLIC_CLIENT_URL;
+    process.env.EXPO_PUBLIC_CLIENT_URL ||
+    (Platform.OS === "web" ? window.location.origin : undefined);
   if (!base) {
-    const product = store.products.find((p) => p.id === item.productId);
-    try {
-      await Share.share({
-        message: `Tu apartado en ${store.name}\n${item.client} · ${product?.name || "Producto"}\nTotal: ${money(item.total)}\nAbonado: ${money(paid(item))}\nSaldo pendiente: ${money(balance(item))}`,
-      });
-    } catch {
-      notify("No se pudo compartir el apartado.");
-    }
+    notify("La página del cliente aún no está publicada.");
     return;
   }
   try {
     const url = snapshotUrl(base, createSnapshot(store, item));
-    if (Platform.OS === "web" && navigator.clipboard) {
-      await navigator.clipboard.writeText(url);
-      notify("Enlace copiado. Compártelo por WhatsApp.");
-    } else
-      await Share.share({
-        message: `Tu apartado en ${store.name}: ${url}`,
-        url,
-      });
-  } catch {
+    const message = `Hola ${item.client.split(" ")[0]}, aquí puedes consultar tu apartado en ${store.name}.`;
+    if (Platform.OS === "web") {
+      if (navigator.share)
+        await navigator.share({
+          title: `Tu apartado · ${store.name}`,
+          text: message,
+          url,
+        });
+      else {
+        await navigator.clipboard.writeText(url);
+        notify("Enlace copiado. Tu cliente puede abrirlo sin instalar la app.");
+      }
+      return;
+    }
+    await Share.share(
+      Platform.OS === "ios"
+        ? { message, url }
+        : { message: `${message}\n${url}` },
+    );
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") return;
     notify("No se pudo compartir el enlace. Inténtalo de nuevo.");
   }
 }

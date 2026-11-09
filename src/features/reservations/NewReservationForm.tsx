@@ -64,11 +64,10 @@ export function NewReservationForm({
     }));
     successFeedback();
     onComplete();
-    setToast("¡Apartado creado! Todo quedó registrado.");
+    setToast("Apartado creado.");
   };
   return (
     <>
-      <Text style={s.body}>Un apartado hoy, una venta más cerca.</Text>
       <Field
         label="Nombre del cliente"
         value={client}

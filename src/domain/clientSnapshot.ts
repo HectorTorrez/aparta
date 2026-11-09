@@ -21,7 +21,11 @@ export function createSnapshot(
   };
 }
 export function snapshotUrl(base: string, snapshot: Snapshot) {
-  return `${base.split("#")[0]}#apartado=${encodeURIComponent(JSON.stringify(snapshot))}`;
+  const url = new URL("/apartado", base);
+  if (!["http:", "https:"].includes(url.protocol))
+    throw new Error("La consulta necesita una dirección web.");
+  url.hash = `apartado=${encodeURIComponent(JSON.stringify(snapshot))}`;
+  return url.toString();
 }
 export function parseSnapshot(hash: string): Snapshot | null {
   if (!hash.startsWith("#apartado=")) return null;

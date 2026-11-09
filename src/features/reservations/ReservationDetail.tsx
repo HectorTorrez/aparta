@@ -46,7 +46,7 @@ export function ReservationDetail({
     successFeedback();
     setAmount("");
     setError("");
-    setToast("Abono registrado. ¡Un paso más cerca!");
+    setToast("Abono registrado.");
   };
   if (!r) return <Text style={s.body}>No encontramos este apartado.</Text>;
   return (
@@ -88,9 +88,7 @@ export function ReservationDetail({
         <View style={s.successBanner}>
           <Icon name="checkmark-circle" color={C.green} />
           <Text style={{ color: C.green, fontWeight: "600" }}>
-            {r.delivered
-              ? "Producto entregado. ¡Venta completada!"
-              : "¡Apartado pagado por completo!"}
+            {r.delivered ? "Producto entregado." : "Apartado pagado."}
           </Text>
         </View>
       )}
@@ -118,7 +116,7 @@ export function ReservationDetail({
               ),
             }));
             successFeedback();
-            setToast("Entrega registrada. ¡Otra venta completada!");
+            setToast("Entrega registrada.");
           }}
         />
       )}
@@ -129,8 +127,8 @@ const s = StyleSheet.create({
   ...commonStyles,
   successBanner: {
     padding: 14,
-    borderRadius: 9,
-    backgroundColor: "#eff8f2",
+    borderRadius: 6,
+    backgroundColor: "#E9EFE6",
     flexDirection: "row",
     alignItems: "center",
     gap: 8,

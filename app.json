@@ -21,9 +21,6 @@
     "android": {
       "package": "com.aparta.app"
     },
-    "plugins": [
-      "expo-router",
-      "@react-native-community/datetimepicker"
-    ]
+    "plugins": ["expo-router", "@react-native-community/datetimepicker"]
   }
 }

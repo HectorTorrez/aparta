@@ -7,18 +7,18 @@ import { StyleSheet, Text, View } from "react-native";
 export const PaymentSummary = ({ item }: { item: Reservation }) => (
   <View style={s.paymentSummary}>
     <View>
-      <Text style={s.smallLabel}>Total del apartado</Text>
+      <Text style={s.smallLabel}>Total</Text>
       <Text style={s.summaryValue}>{money(item.total)}</Text>
     </View>
     <View>
-      <Text style={s.smallLabel}>Ya abonaste</Text>
+      <Text style={s.smallLabel}>Abonado</Text>
       <Text style={[s.summaryValue, { color: C.green }]}>
         {money(paid(item))}
       </Text>
     </View>
     <View>
       <Text style={s.smallLabel}>Por pagar</Text>
-      <Text style={[s.summaryValue, { color: C.purple }]}>
+      <Text style={[s.summaryValue, { color: C.accent }]}>
         {money(balance(item))}
       </Text>
     </View>
@@ -58,15 +58,16 @@ const s = StyleSheet.create({
   paymentSummary: {
     flexDirection: "row",
     justifyContent: "space-between",
-    padding: 17,
-    backgroundColor: "#faf8fd",
-    borderRadius: 10,
+    paddingVertical: 22,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: C.border,
     gap: 8,
   },
   summaryValue: {
     fontSize: 19,
     fontWeight: "600",
-    color: "#625370",
+    color: C.dark,
     marginTop: 9,
   },
   historyRow: {
@@ -75,13 +76,11 @@ const s = StyleSheet.create({
     gap: 12,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderColor: "#f4eff8",
+    borderColor: C.border,
   },
   historyIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: "#edf6f0",
+    width: 24,
+    height: 24,
     alignItems: "center",
     justifyContent: "center",
   },

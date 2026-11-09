@@ -31,7 +31,7 @@ export function Toast() {
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
     >
-      <Icon name="information-circle-outline" size={20} color="#d5c9ff" />
+      <Icon name="information-circle-outline" size={20} color="#DCE3CF" />
       <Text style={styles.text}>{toast}</Text>
     </Animated.View>
   );
@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: "#4d405d",
+    backgroundColor: "#2B3026",
     paddingVertical: 14,
     paddingHorizontal: 20,
     borderRadius: 10,

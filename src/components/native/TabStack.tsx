@@ -23,7 +23,7 @@ export function TabStack({
           fontSize: 34,
           fontWeight: "700",
         },
-        headerTintColor: C.purple,
+        headerTintColor: C.dark,
         contentStyle: { backgroundColor: C.bg },
         headerRight: () => (
           <Pressable
@@ -39,11 +39,9 @@ export function TabStack({
             style={s.action}
           >
             <Icon
-              name={
-                action === "profile" ? "person-circle-outline" : "add-circle"
-              }
-              color={C.purple}
-              size={28}
+              name={action === "profile" ? "person-outline" : "add"}
+              color={C.dark}
+              size={24}
             />
           </Pressable>
         ),

@@ -58,7 +58,7 @@ export function DateField({ value, onChange }: DateFieldProps) {
         onPress={showPicker}
         style={({ pressed }) => [s.control, { opacity: pressed ? 0.6 : 1 }]}
       >
-        <Icon name="calendar-outline" color={C.purple} />
+        <Icon name="calendar-outline" color={C.accent} />
         <Text style={[s.value, !value && s.placeholder]}>
           {value
             ? displayFormatter.format(new Date(`${value}T12:00:00`))
@@ -75,7 +75,7 @@ export function DateField({ value, onChange }: DateFieldProps) {
             minimumDate={minimumDate}
             locale="es-SV"
             themeVariant="light"
-            accentColor={C.purple}
+            accentColor={C.accent}
             onChange={(_, date) => {
               if (date) setDraft(date);
             }}
@@ -111,15 +111,15 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     borderWidth: 1,
-    borderColor: "#e8e2ee",
-    borderRadius: 14,
+    borderColor: "#DADCD2",
+    borderRadius: 8,
     backgroundColor: "#fff",
     minHeight: 54,
     padding: 16,
   },
-  value: { flex: 1, fontSize: 17, color: "#665973" },
-  placeholder: { color: "#aaa9b5" },
-  calendar: { backgroundColor: "#fff", borderRadius: 16, padding: 10 },
+  value: { flex: 1, fontSize: 17, color: "#30332B" },
+  placeholder: { color: "#96998D" },
+  calendar: { backgroundColor: "#fff", borderRadius: 8, padding: 10 },
   actions: {
     flexDirection: "row",
     justifyContent: "flex-end",
@@ -132,5 +132,5 @@ const s = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 6,
   },
-  clearText: { fontSize: 14, color: C.purple },
+  clearText: { fontSize: 14, color: C.accent },
 });

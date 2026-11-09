@@ -56,7 +56,7 @@ export function ProductPicker({
             {selected ? money(selected.price) : "Selecciona del catálogo"}
           </Text>
         </View>
-        <Icon name="chevron-expand" color={C.purple} />
+        <Icon name="chevron-expand" color={C.accent} />
       </Pressable>
     );
   return (
@@ -76,7 +76,7 @@ export function ProductPicker({
           </View>
           <Icon
             name={value === product.id ? "radio-button-on" : "radio-button-off"}
-            color={C.purple}
+            color={C.accent}
           />
         </Pressable>
       ))}
@@ -90,19 +90,19 @@ const s = StyleSheet.create({
     gap: 14,
     padding: 14,
     backgroundColor: "#fff",
-    borderRadius: 14,
+    borderRadius: 8,
     minHeight: 76,
   },
   pressed: { opacity: 0.6 },
   image: {
     width: 44,
     height: 44,
-    borderRadius: 10,
-    backgroundColor: "#eeeaf4",
+    borderRadius: 4,
+    backgroundColor: "#E8E9E1",
   },
   flex: { flex: 1, gap: 5 },
   name: { fontSize: 16, fontWeight: "500", color: C.dark },
-  price: { fontSize: 14, color: "#81758c" },
+  price: { fontSize: 14, color: "#74766C" },
   options: { gap: 8 },
-  selected: { borderWidth: 1, borderColor: C.purple },
+  selected: { borderWidth: 1, borderColor: C.accent },
 });

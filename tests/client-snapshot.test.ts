@@ -44,3 +44,17 @@ test("una copia compartida mantiene el saldo al generarse", () => {
   assert.equal(parsed?.reservation.payments.length, 1);
   assert.equal(store.reservations[0].payments.length, 2);
 });
+
+test("el enlace siempre dirige a la consulta pública, sin rutas del vendedor", () => {
+  const snapshot = createSnapshot(initialStore, initialStore.reservations[0]);
+  for (const base of [
+    "https://aparta.example",
+    "https://aparta.example/detail?id=AP-1024#viejo",
+  ]) {
+    const url = new URL(snapshotUrl(base, snapshot));
+    assert.equal(url.pathname, "/apartado");
+    assert.equal(url.search, "");
+    assert.deepEqual(parseSnapshot(url.hash), snapshot);
+  }
+  assert.throws(() => snapshotUrl("aparta://detail", snapshot));
+});

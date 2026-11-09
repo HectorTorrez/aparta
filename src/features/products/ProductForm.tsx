@@ -14,9 +14,7 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
   const [error, setError] = useState("");
   return (
     <>
-      <Text style={s.body}>
-        Dale un lugar a eso que vendes con tanto cariño.
-      </Text>
+      <Text style={s.body}>Agrega la información del producto.</Text>
       <Field
         label="Nombre del producto"
         value={productName}

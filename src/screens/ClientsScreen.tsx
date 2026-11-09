@@ -1,10 +1,10 @@
-import { Icon } from "@/components/ui";
-import { balance, initials, money } from "@/data";
-import { useStore } from "@/state/StoreProvider";
-import { C, colors, commonStyles, textColors } from "@/theme";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-
+import { Icon } from "../components/ui";
+import { balance, initials, money } from "../data";
+import { useStore } from "../state/StoreProvider";
+import { C } from "../theme";
+import { formatSalvadorPhone } from "../utils/phone";
 export function ClientsScreen({
   onSelect,
 }: {
@@ -12,71 +12,100 @@ export function ClientsScreen({
 }) {
   const { store } = useStore();
   const [query, setQuery] = useState("");
+  const names = [...new Set(store.reservations.map((item) => item.client))];
   return (
-    <View style={s.listPanel}>
-      <View style={s.panelHeader}>
-        <Text style={s.sectionHeading}>Tus clientes</Text>
-        <Text style={s.smallLabel}>
-          {new Set(store.reservations.map((item) => item.client)).size} personas
-        </Text>
-      </View>
-      <View style={[s.search, { margin: 20, maxWidth: 400 }]}>
-        <Icon name="search-outline" size={17} />
+    <View>
+      <View style={s.search}>
+        <Icon name="search-outline" size={18} />
         <TextInput
-          style={s.searchInput}
-          placeholder="Buscar por nombre..."
+          accessibilityLabel="Buscar clientes"
+          style={s.input}
+          placeholder="Buscar cliente"
+          placeholderTextColor={C.muted}
           value={query}
           onChangeText={setQuery}
+          clearButtonMode="while-editing"
         />
       </View>
-      {[...new Set(store.reservations.map((item) => item.client))]
+      <Text style={s.count}>{names.length} clientes registrados</Text>
+      {names
         .filter((name) => name.toLowerCase().includes(query.toLowerCase()))
-        .map((name, i) => {
+        .map((name) => {
           const items = store.reservations.filter(
             (item) => item.client === name,
           );
+          const pending = items.reduce((sum, item) => sum + balance(item), 0);
           return (
-            <View key={name} style={s.clientRow}>
-              <View style={[s.avatar, { backgroundColor: colors[i % 6] }]}>
-                <Text style={{ color: textColors[i % 6], fontSize: 12 }}>
-                  {initials(name)}
+            <Pressable
+              key={name}
+              accessibilityRole="button"
+              accessibilityLabel={`Ver apartado de ${name}`}
+              onPress={() => onSelect(items[0].id)}
+              style={({ pressed }) => [s.row, { opacity: pressed ? 0.5 : 1 }]}
+            >
+              <View style={s.avatar}>
+                <Text style={s.initials}>{initials(name)}</Text>
+              </View>
+              <View style={s.info}>
+                <Text style={s.name}>{name}</Text>
+                <Text style={s.phone}>
+                  {items[0].phone
+                    ? `+503 ${formatSalvadorPhone(items[0].phone)}`
+                    : "Sin teléfono"}
                 </Text>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={s.itemTitle}>{name}</Text>
-                <Text style={s.smallLabel}>
-                  {items.length} apartado
-                  {items.length > 1 ? "s" : ""} ·{" "}
-                  {items[0].phone || "Sin teléfono"}
+              <View style={s.amount}>
+                <Text style={s.money}>{money(pending)}</Text>
+                <Text style={s.note}>
+                  {pending > 0 ? "por cobrar" : "al día"}
                 </Text>
               </View>
-              <View style={{ alignItems: "flex-end", gap: 5 }}>
-                <Text style={s.itemTitle}>
-                  {money(items.reduce((sum, item) => sum + balance(item), 0))}
-                </Text>
-                <Text style={s.smallLabel}>Por pagar</Text>
-              </View>
-              <Pressable
-                accessibilityLabel={`Ver apartado de ${name}`}
-                onPress={() => onSelect(items[0].id)}
-                style={s.iconButton}
-              >
-                <Icon name="chevron-forward" size={18} />
-              </Pressable>
-            </View>
+              <Icon name="chevron-forward" size={14} />
+            </Pressable>
           );
         })}
     </View>
   );
 }
 const s = StyleSheet.create({
-  ...commonStyles,
-  clientRow: {
+  search: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 15,
-    borderTopWidth: 1,
-    borderColor: C.border,
-    padding: 20,
+    gap: 10,
+    paddingHorizontal: 12,
+    minHeight: 48,
+    backgroundColor: C.wash,
+    borderRadius: 6,
   },
+  input: { flex: 1, fontSize: 16, color: C.dark, paddingVertical: 12 },
+  count: { fontSize: 11, color: C.secondary, marginTop: 22, marginBottom: 4 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 22,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: C.border,
+  },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  initials: { fontSize: 11, color: C.secondary, fontWeight: "500" },
+  info: { flex: 1, gap: 6 },
+  name: { fontSize: 15, color: C.dark, fontWeight: "500" },
+  phone: { fontSize: 12, color: C.secondary },
+  amount: { alignItems: "flex-end", gap: 5 },
+  money: {
+    fontSize: 16,
+    fontWeight: "500",
+    color: C.dark,
+    fontVariant: ["tabular-nums"],
+  },
+  note: { fontSize: 11, color: C.secondary },
 });

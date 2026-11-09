@@ -36,7 +36,11 @@ Esta versión usa un perfil local y datos de ejemplo. AsyncStorage guarda los da
 
 El enlace del cliente incluye una copia de su apartado en el fragmento de la URL. No se actualiza automáticamente: genera otro después de un abono. Cualquier persona con el enlace puede consultar los datos incluidos. No es un comprobante verificable.
 
-Para compartir enlaces desde iOS o Android, publica la versión web y configura `EXPO_PUBLIC_CLIENT_URL` con su URL raíz. Si no está configurada, la hoja nativa comparte el saldo como texto. En web, un enlace de localhost solo funciona en el mismo equipo. La URL de consulta se genera desde la raíz para que siempre abra la vista del cliente.
+Los enlaces abren `/apartado`, una página de consulta sin navegación del vendedor ni acceso a sus datos locales. Si no hay enlace o está dañado, se muestra un mensaje para solicitar uno completo al vendedor.
+
+Durante el desarrollo, `.env.local` puede definir `EXPO_PUBLIC_CLIENT_URL=http://localhost:8081` y la web se inicia con `npm run web -- --port 8081`. Esa dirección funciona en el simulador iOS y en el navegador del mismo equipo; no es accesible para clientes externos. En un teléfono físico se necesita la IP local del equipo en la misma red.
+
+La publicación está pendiente. Cuando se publique, se sustituirá `EXPO_PUBLIC_CLIENT_URL` por la URL pública y se reiniciará Metro (o se recompilará la app). Si no hay URL configurada, el botón avisa que la página aún no está disponible; nunca reemplaza el enlace por un texto de saldo.
 
 ## Validación
 

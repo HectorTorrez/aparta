@@ -61,7 +61,7 @@ export function ReservationList({
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={s.content}
-      ItemSeparatorComponent={Separator}
+
       ListHeaderComponent={
         <View style={s.header}>
           <View style={s.search}>
@@ -71,7 +71,7 @@ export function ReservationList({
               value={query}
               onChangeText={setQuery}
               placeholder="Cliente o producto"
-              placeholderTextColor="#9b94a5"
+              placeholderTextColor="#96998D"
               style={s.input}
               returnKeyType="search"
               clearButtonMode="while-editing"
@@ -121,7 +121,6 @@ export function ReservationList({
       renderItem={renderReservation}
       ListEmptyComponent={
         <View style={s.empty}>
-          <Icon name="file-tray-outline" size={40} color="#b1a2ce" />
           <Text style={s.emptyTitle}>Nada por aquí todavía</Text>
           <Text style={s.emptyText}>
             Prueba otro filtro o crea un apartado.
@@ -132,37 +131,34 @@ export function ReservationList({
     />
   );
 }
-function Separator() {
-  return <View style={s.separator} />;
-}
 const s = StyleSheet.create({
-  content: { padding: 20, paddingTop: 8, paddingBottom: 32 },
-  header: { gap: 16, paddingBottom: 14 },
+  content: { padding: 24, paddingTop: 12, paddingBottom: 32 },
+  header: { gap: 16, paddingBottom: 4 },
   search: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: "#eae8ee",
-    borderRadius: 12,
+    backgroundColor: C.wash,
+    borderRadius: 6,
     paddingHorizontal: 12,
     minHeight: 46,
   },
   input: { flex: 1, fontSize: 17, color: C.dark, paddingVertical: 10 },
-  filters: { gap: 8 },
+  filters: { gap: 24, borderBottomWidth: 1, borderColor: C.border },
   filter: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 0,
     paddingVertical: 12,
     minHeight: 44,
     justifyContent: "center",
-    borderRadius: 22,
-    backgroundColor: "#eeebf4",
+    borderBottomWidth: 2,
+    borderColor: "transparent",
   },
-  selected: { backgroundColor: C.purple },
-  filterText: { fontSize: 14, color: "#80758f", fontWeight: "500" },
-  selectedText: { color: "#fff" },
-  count: { fontSize: 13, color: "#8b8396" },
-  separator: { height: 12 },
+  selected: { borderColor: C.dark },
+  filterText: { fontSize: 14, color: C.secondary, fontWeight: "500" },
+  selectedText: { color: C.dark, fontWeight: "600" },
+  count: { fontSize: 13, color: C.secondary },
+
   empty: { paddingVertical: 48, gap: 18, alignItems: "center" },
   emptyTitle: { fontSize: 19, fontWeight: "600", color: C.dark },
-  emptyText: { fontSize: 15, color: "#8b8396", textAlign: "center" },
+  emptyText: { fontSize: 15, color: C.secondary, textAlign: "center" },
 });

@@ -6,6 +6,11 @@ import { getOverview } from "../domain/overview";
 import { useStore } from "../state/StoreProvider";
 import { C } from "../theme";
 import { dateLabel, today } from "../utils/dates";
+const dateFormatter = new Intl.DateTimeFormat("es-SV", {
+  day: "numeric",
+  month: "long",
+  weekday: "long",
+});
 export function SummaryScreen() {
   const { store } = useStore();
   const overview = getOverview(store, today());
@@ -14,218 +19,238 @@ export function SummaryScreen() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={s.content}
     >
-      <View>
-        <Text style={s.greeting}>Hola, {store.owner} 👋</Text>
-        <Text style={s.subtitle}>Así va {store.name}.</Text>
+      <View style={s.masthead}>
+        <Text style={s.store}>{store.name}</Text>
+        <Text style={s.date}>{dateFormatter.format(new Date())}</Text>
       </View>
-      <View style={s.balanceCard}>
-        <View style={s.line}>
-          <View style={s.balanceIcon}>
-            <Icon name="wallet-outline" color="#fff" size={22} />
-          </View>
-          <Text style={s.balanceLabel}>Por cobrar</Text>
-        </View>
-        <Text style={s.balance}>{money(overview.pending)}</Text>
-        <Text style={s.balanceNote}>
-          {overview.activeCount} apartados en curso
+      <View style={s.balanceBlock}>
+        <Text style={s.label}>SALDO POR COBRAR</Text>
+        <Text
+          style={s.balance}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+        >
+          {money(overview.pending)}
         </Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => router.navigate("/apartados")}
           style={({ pressed }) => [
-            s.balanceLink,
-            { opacity: pressed ? 0.6 : 1 },
+            s.activeLink,
+            { opacity: pressed ? 0.5 : 1 },
           ]}
         >
-          <Text style={s.balanceLinkText}>Ver apartados</Text>
-          <Icon name="arrow-forward" color="#fff" size={18} />
+          <View style={s.dot} />
+          <Text style={s.linkText}>
+            {overview.activeCount} apartados en curso
+          </Text>
+          <Icon name="arrow-forward" size={16} color={C.dark} />
         </Pressable>
       </View>
       <View style={s.metrics}>
         <View style={s.metric}>
-          <Icon name="arrow-down-circle-outline" color={C.green} size={22} />
+          <Text style={s.metricLabel}>Recibido hoy</Text>
           <Text style={s.metricValue}>{money(overview.todayCollected)}</Text>
-          <Text style={s.caption}>Recibido hoy</Text>
         </View>
+        <View style={s.metricDivider} />
         <View style={s.metric}>
-          <Icon name="bag-check-outline" color={C.purple} size={22} />
-          <Text style={s.metricValue}>{overview.ready.length}</Text>
-          <Text style={s.caption}>Listos para entregar</Text>
+          <Text style={s.metricLabel}>Por entregar</Text>
+          <Text style={s.metricValue}>
+            {String(overview.ready.length).padStart(2, "0")}
+          </Text>
         </View>
       </View>
       <Btn
-        label="Nuevo apartado"
+        label="Crear apartado"
         icon="add"
         onPress={() => router.push("/new")}
       />
       {overview.ready.length > 0 && (
         <View style={s.section}>
-          <Text style={s.heading}>Listos para entregar</Text>
-          <View style={s.group}>
-            {overview.ready.map((item) => (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Entregar apartado de ${item.client}`}
-                key={item.id}
-                onPress={() =>
-                  router.push({ pathname: "/detail", params: { id: item.id } })
-                }
-                style={({ pressed }) => [s.row, { opacity: pressed ? 0.6 : 1 }]}
-              >
-                <View style={s.readyIcon}>
-                  <Icon name="checkmark" color={C.green} />
-                </View>
-                <View style={s.flex}>
-                  <Text style={s.name}>{item.client}</Text>
-                  <Text style={s.caption}>
-                    {store.products.find((p) => p.id === item.productId)?.name}
-                  </Text>
-                </View>
-                <Icon name="chevron-forward" size={17} />
-              </Pressable>
-            ))}
+          <View style={s.sectionHead}>
+            <Text style={s.heading}>Listos para entregar</Text>
+            <Text style={s.sectionCount}>{overview.ready.length}</Text>
           </View>
+          {overview.ready.map((item) => (
+            <Pressable
+              accessibilityRole="button"
+              key={item.id}
+              onPress={() =>
+                router.push({ pathname: "/detail", params: { id: item.id } })
+              }
+              style={({ pressed }) => [
+                s.delivery,
+                { opacity: pressed ? 0.5 : 1 },
+              ]}
+            >
+              <View style={s.deliveryMark} />
+              <View style={s.flex}>
+                <Text style={s.name}>{item.client}</Text>
+                <Text style={s.caption}>
+                  {store.products.find((p) => p.id === item.productId)?.name}
+                </Text>
+              </View>
+              <Text style={s.paid}>Pagado</Text>
+              <Icon name="chevron-forward" size={15} />
+            </Pressable>
+          ))}
         </View>
       )}
       <View style={s.section}>
-        <Text style={s.heading}>Próximas entregas</Text>
-        <View style={s.group}>
-          {overview.upcoming.length === 0 ? (
-            <Text style={s.empty}>No tienes entregas programadas.</Text>
-          ) : (
-            overview.upcoming.map((item) => (
-              <Pressable
-                key={item.id}
-                accessibilityRole="button"
-                onPress={() =>
-                  router.push({ pathname: "/detail", params: { id: item.id } })
-                }
-                style={({ pressed }) => [s.row, { opacity: pressed ? 0.6 : 1 }]}
-              >
-                <View style={s.flex}>
-                  <Text style={s.name}>{item.client}</Text>
-                  <Text style={s.caption}>
-                    {store.products.find((p) => p.id === item.productId)?.name}
-                  </Text>
-                </View>
-                <Text style={s.date}>{dateLabel(item.due)}</Text>
-                <Icon name="chevron-forward" size={16} />
-              </Pressable>
-            ))
-          )}
+        <View style={s.sectionHead}>
+          <Text style={s.heading}>Próximas entregas</Text>
+          <Text style={s.sectionNote}>AGENDA</Text>
         </View>
+        {overview.upcoming.length === 0 ? (
+          <Text style={s.empty}>Sin entregas programadas.</Text>
+        ) : (
+          overview.upcoming.map((item) => (
+            <Pressable
+              accessibilityRole="button"
+              key={item.id}
+              onPress={() =>
+                router.push({ pathname: "/detail", params: { id: item.id } })
+              }
+              style={({ pressed }) => [s.row, { opacity: pressed ? 0.5 : 1 }]}
+            >
+              <View style={s.flex}>
+                <Text style={s.name}>{item.client}</Text>
+                <Text style={s.caption}>
+                  {store.products.find((p) => p.id === item.productId)?.name}
+                </Text>
+              </View>
+              <Text style={s.due}>{dateLabel(item.due)}</Text>
+            </Pressable>
+          ))
+        )}
       </View>
       <View style={s.section}>
-        <Text style={s.heading}>Últimos abonos</Text>
-        <View style={s.group}>
-          {overview.recentPayments.length === 0 ? (
-            <Text style={s.empty}>
-              Los abonos que registres aparecerán aquí.
-            </Text>
-          ) : (
-            overview.recentPayments.map((payment) => (
-              <Pressable
-                key={`${payment.reservationId}-${payment.id}`}
-                accessibilityRole="button"
-                onPress={() =>
-                  router.push({
-                    pathname: "/detail",
-                    params: { id: payment.reservationId },
-                  })
-                }
-                style={({ pressed }) => [s.row, { opacity: pressed ? 0.6 : 1 }]}
-              >
-                <View style={s.flex}>
-                  <Text style={s.name}>{payment.client}</Text>
-                  <Text style={s.caption}>{dateLabel(payment.date)}</Text>
-                </View>
-                <Text style={s.payment}>+{money(payment.amount)}</Text>
-              </Pressable>
-            ))
-          )}
+        <View style={s.sectionHead}>
+          <Text style={s.heading}>Últimos abonos</Text>
+          <Text style={s.sectionNote}>MOVIMIENTOS</Text>
         </View>
+        {overview.recentPayments.length === 0 ? (
+          <Text style={s.empty}>Aún no hay abonos registrados.</Text>
+        ) : (
+          overview.recentPayments.map((payment) => (
+            <Pressable
+              accessibilityRole="button"
+              key={`${payment.reservationId}-${payment.id}`}
+              onPress={() =>
+                router.push({
+                  pathname: "/detail",
+                  params: { id: payment.reservationId },
+                })
+              }
+              style={({ pressed }) => [s.row, { opacity: pressed ? 0.5 : 1 }]}
+            >
+              <View style={s.flex}>
+                <Text style={s.name}>{payment.client}</Text>
+                <Text style={s.caption}>{dateLabel(payment.date)}</Text>
+              </View>
+              <Text style={s.payment}>+{money(payment.amount)}</Text>
+            </Pressable>
+          ))
+        )}
       </View>
     </ScrollView>
   );
 }
 const s = StyleSheet.create({
-  content: { padding: 20, paddingTop: 12, paddingBottom: 32, gap: 24 },
-  greeting: { fontSize: 21, color: C.dark, fontWeight: "600" },
-  subtitle: { fontSize: 15, color: "#777583", marginTop: 5 },
-  balanceCard: { backgroundColor: C.purple, borderRadius: 24, padding: 24 },
-  line: { flexDirection: "row", alignItems: "center", gap: 10 },
-  balanceIcon: {
-    width: 38,
-    height: 38,
-    backgroundColor: "#ffffff20",
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
+  content: { padding: 24, paddingTop: 18, paddingBottom: 40, gap: 28 },
+  masthead: { gap: 5 },
+  store: { fontSize: 14, fontWeight: "600", color: C.dark },
+  date: { fontSize: 12, color: C.secondary, textTransform: "capitalize" },
+  balanceBlock: { paddingTop: 6, paddingBottom: 4, gap: 14 },
+  label: {
+    fontSize: 10,
+    fontWeight: "600",
+    letterSpacing: 1.8,
+    color: C.secondary,
   },
-  balanceLabel: { color: "#f1eaff", fontSize: 16, fontWeight: "500" },
   balance: {
-    fontSize: 44,
-    color: "#fff",
-    fontWeight: "700",
-    letterSpacing: -1.5,
-    marginTop: 20,
+    fontSize: 58,
+    fontWeight: "400",
+    letterSpacing: -3,
+    color: C.dark,
     fontVariant: ["tabular-nums"],
   },
-  balanceNote: { fontSize: 15, color: "#e8dfff", marginTop: 8 },
-  balanceLink: {
+  activeLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    minHeight: 36,
+  },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.accent },
+  linkText: { fontSize: 13, color: C.secondary, flex: 1 },
+  metrics: {
+    flexDirection: "row",
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: C.border,
+    paddingVertical: 20,
+  },
+  metric: { flex: 1, gap: 9 },
+  metricDivider: { width: 1, backgroundColor: C.border, marginRight: 24 },
+  metricLabel: { fontSize: 12, color: C.secondary },
+  metricValue: {
+    fontSize: 26,
+    fontWeight: "500",
+    letterSpacing: -0.8,
+    color: C.dark,
+    fontVariant: ["tabular-nums"],
+  },
+  section: { gap: 0 },
+  sectionHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: "#ffffff40",
-    marginTop: 22,
-    paddingTop: 18,
-    minHeight: 44,
-  },
-  balanceLinkText: { fontSize: 15, color: "#fff", fontWeight: "600" },
-  metrics: { flexDirection: "row", gap: 12 },
-  metric: {
-    flex: 1,
-    backgroundColor: "#fff",
-    padding: 18,
-    borderRadius: 18,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderColor: C.dark,
     gap: 10,
   },
-  metricValue: {
-    fontSize: 25,
-    fontWeight: "700",
-    color: C.dark,
-    fontVariant: ["tabular-nums"],
-  },
-  caption: { fontSize: 13, color: "#7d7987", lineHeight: 19 },
-  section: { gap: 12 },
   heading: {
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: "600",
     color: C.dark,
-    letterSpacing: -0.4,
+    letterSpacing: -0.3,
   },
-  group: { borderRadius: 18, backgroundColor: "#fff", overflow: "hidden" },
+  sectionNote: { fontSize: 9, letterSpacing: 1, color: C.secondary },
+  sectionCount: { fontSize: 12, color: C.secondary },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 18,
-    minHeight: 78,
+    paddingVertical: 17,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: C.border,
   },
-  flex: { flex: 1, gap: 4 },
-  name: { fontSize: 16, fontWeight: "500", color: C.dark },
-  date: { fontSize: 14, color: "#766b86" },
-  payment: { fontSize: 16, fontWeight: "600", color: C.green },
-  readyIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+  delivery: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#edf6f0",
+    gap: 12,
+    paddingVertical: 18,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: C.border,
   },
-  empty: { fontSize: 15, color: "#7d7987", padding: 20, lineHeight: 22 },
+  deliveryMark: { width: 3, height: 30, backgroundColor: C.accent },
+  flex: { flex: 1, gap: 5 },
+  name: { fontSize: 15, fontWeight: "500", color: C.dark },
+  caption: { fontSize: 12, color: C.secondary, lineHeight: 17 },
+  paid: { fontSize: 12, color: C.green },
+  due: { fontSize: 13, color: C.secondary },
+  payment: {
+    fontSize: 16,
+    fontWeight: "500",
+    color: C.dark,
+    fontVariant: ["tabular-nums"],
+  },
+  empty: {
+    paddingVertical: 20,
+    fontSize: 14,
+    color: C.secondary,
+    lineHeight: 21,
+  },
 });

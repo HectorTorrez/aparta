@@ -1,15 +1,14 @@
-import { Btn, Icon } from "@/components/ui";
-import { balance, paid } from "@/data";
-import { Snapshot } from "@/domain/clientSnapshot";
-import {
-  PaymentHistory,
-  PaymentSummary,
-} from "@/features/reservations/PaymentSummary";
-import { C, commonStyles } from "@/theme";
-import { StatusBar } from "expo-status-bar";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
+import { StatusBar } from "expo-status-bar";
+import { Btn } from "../components/ui";
+import { balance, money } from "../data";
+import { Snapshot } from "../domain/clientSnapshot";
+import {
+  PaymentSummary,
+  PaymentHistory,
+} from "../features/reservations/PaymentSummary";
+import { C } from "../theme";
 export function ClientView({
   publicView,
   onBack,
@@ -17,97 +16,101 @@ export function ClientView({
   publicView: Snapshot;
   onBack?: () => void;
 }) {
+  const { reservation, product, store, generated } = publicView;
   return (
-    <SafeAreaView style={s.publicRoot}>
+    <SafeAreaView style={s.root}>
       <StatusBar style="dark" />
-      <ScrollView contentContainerStyle={s.publicContent}>
-        <Text style={s.logo}>
-          aparta<Text style={{ color: C.purple }}>.</Text>
-        </Text>
-        <View style={s.publicCard}>
-          <View style={s.publicCheck}>
-            <Icon name="bag-check-outline" size={32} color={C.purple} />
+      <ScrollView contentContainerStyle={s.content}>
+        <View style={s.receipt}>
+          <View style={s.masthead}>
+            <Text style={s.brand}>aparta</Text>
+            <Text style={s.reference}>{reservation.id}</Text>
           </View>
-          <Text style={s.eyebrow}>{publicView.store}</Text>
-          <Text style={s.publicTitle}>
-            ¡Hola, {publicView.reservation.client.split(" ")[0]}!
-          </Text>
-          <Text style={s.body}>
-            Tu apartado está aquí. Cada abono te acerca más.
-          </Text>
-          <View style={[s.detailProduct, { marginTop: 28 }]}>
-            <Image
-              source={{ uri: publicView.product.image }}
-              style={s.detailImage}
-            />
-            <View>
-              <Text style={s.itemTitle}>{publicView.product.name}</Text>
-              <Text style={s.body}>{publicView.reservation.id}</Text>
+          <View style={s.head}>
+            <Text style={s.store}>{store}</Text>
+            <Text style={s.title}>Tu apartado</Text>
+            <Text style={s.client}>{reservation.client}</Text>
+          </View>
+          <View style={s.productRow}>
+            <Image source={{ uri: product.image }} style={s.image} />
+            <View style={s.flex}>
+              <Text style={s.product}>{product.name}</Text>
+              <Text style={s.category}>{product.category}</Text>
             </View>
           </View>
-          <PaymentSummary item={publicView.reservation} />
-          <View style={s.progress}>
-            <View
-              style={[
-                s.progressFill,
-                {
-                  width: `${Math.min(100, (paid(publicView.reservation) / publicView.reservation.total) * 100)}%`,
-                },
-              ]}
-            />
+          <View style={s.balanceBlock}>
+            <Text style={s.label}>SALDO PENDIENTE</Text>
+            <Text style={s.balance}>{money(balance(reservation))}</Text>
+            <Text style={s.status}>
+              {reservation.delivered
+                ? "Producto entregado"
+                : balance(reservation) === 0
+                  ? "Pagado por completo"
+                  : "Apartado en curso"}
+            </Text>
           </View>
-          <Text style={[s.body, { textAlign: "center", marginBottom: 28 }]}>
-            {balance(publicView.reservation) === 0
-              ? "¡Tu apartado está pagado!"
-              : "¡Vas muy bien! Sigue a tu ritmo."}
-          </Text>
-          <PaymentHistory item={publicView.reservation} />
-          <Text style={[s.smallLabel, { marginTop: 28, lineHeight: 19 }]}>
-            Copia del saldo al{" "}
-            {new Date(publicView.generated).toLocaleString("es")}. Solicita un
-            nuevo enlace a tu vendedor después de cada abono.
+          <PaymentSummary item={reservation} />
+          <PaymentHistory item={reservation} />
+          <Text style={s.disclaimer}>
+            Saldo al {new Date(generated).toLocaleString("es-SV")}. Si
+            realizaste otro abono, solicita un enlace actualizado a tu vendedor.
           </Text>
         </View>
         {onBack && (
-          <Btn
-            label="Volver a mi negocio"
-            icon="arrow-back"
-            secondary
-            onPress={onBack}
-          />
+          <Btn label="Volver a mi negocio" secondary onPress={onBack} />
         )}
-        <Text style={s.footerText}>Cuentas claras, clientes felices. ✧</Text>
       </ScrollView>
     </SafeAreaView>
   );
 }
 const s = StyleSheet.create({
-  ...commonStyles,
-  publicRoot: { flex: 1, backgroundColor: "#f6f3fa" },
-  publicContent: { alignItems: "center", padding: 24, paddingTop: 40, gap: 25 },
-  publicCard: {
+  root: { flex: 1, backgroundColor: C.bg },
+  content: { padding: 24, paddingVertical: 40, alignItems: "center", gap: 24 },
+  receipt: {
     width: "100%",
-    maxWidth: 500,
-    backgroundColor: "#fff",
-    padding: 28,
-    borderRadius: 18,
+    maxWidth: 480,
+    padding: 24,
+    backgroundColor: C.surface,
     borderWidth: 1,
-    borderColor: "#eae3f3",
-    gap: 17,
+    borderColor: C.border,
+    gap: 28,
   },
-  publicCheck: {
-    width: 62,
-    height: 62,
-    borderRadius: 20,
-    backgroundColor: "#f0eafa",
+  masthead: {
+    flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 5,
+    borderBottomWidth: 1,
+    borderColor: C.dark,
+    paddingBottom: 20,
   },
-  publicTitle: {
-    fontSize: 27,
-    color: "#5e4b70",
-    fontWeight: "600",
-    letterSpacing: -0.8,
+  brand: { fontSize: 23, fontWeight: "700", letterSpacing: -1, color: C.dark },
+  reference: { fontSize: 11, letterSpacing: 1, color: C.secondary },
+  head: { gap: 8 },
+  store: { fontSize: 12, color: C.secondary },
+  title: { fontSize: 30, fontWeight: "500", letterSpacing: -1, color: C.dark },
+  client: { fontSize: 15, color: C.secondary },
+  productRow: { flexDirection: "row", gap: 14, alignItems: "center" },
+  image: { width: 56, height: 66, borderRadius: 4, backgroundColor: C.wash },
+  flex: { flex: 1, gap: 6 },
+  product: { fontSize: 16, fontWeight: "500", color: C.dark },
+  category: { fontSize: 12, color: C.secondary },
+  balanceBlock: { gap: 10, paddingTop: 6 },
+  label: { fontSize: 10, letterSpacing: 1.5, color: C.secondary },
+  balance: {
+    fontSize: 48,
+    letterSpacing: -2,
+    color: C.dark,
+    fontWeight: "400",
+    fontVariant: ["tabular-nums"],
+  },
+  status: { fontSize: 13, color: C.secondary },
+  disclaimer: {
+    fontSize: 12,
+    lineHeight: 19,
+    color: C.secondary,
+    borderTopWidth: 1,
+    borderStyle: "dashed",
+    borderColor: C.border,
+    paddingTop: 20,
   },
 });

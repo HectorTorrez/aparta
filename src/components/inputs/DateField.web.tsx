@@ -20,10 +20,10 @@ export function DateField({ value, onChange }: DateFieldProps) {
           padding: 16,
           fontFamily: "inherit",
           fontSize: 17,
-          color: "#665973",
+          color: "#30332B",
           backgroundColor: "#fff",
-          border: "1px solid #e8e2ee",
-          borderRadius: 14,
+          border: "1px solid #DADCD2",
+          borderRadius: 8,
         }}
       />
       {value && (
@@ -46,5 +46,5 @@ const s = StyleSheet.create({
     justifyContent: "center",
     paddingHorizontal: 6,
   },
-  clearText: { fontSize: 14, color: C.purple },
+  clearText: { fontSize: 14, color: C.accent },
 });

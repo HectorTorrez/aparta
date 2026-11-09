@@ -19,7 +19,7 @@ export function PhoneField({
           value={formatSalvadorPhone(value)}
           onChangeText={(text) => onChange(salvadorLocalDigits(text))}
           placeholder="7000 0000"
-          placeholderTextColor="#aaa9b5"
+          placeholderTextColor="#96998D"
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
           autoComplete="tel-national"
@@ -36,8 +36,8 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#e8e2ee",
-    borderRadius: 14,
+    borderColor: "#DADCD2",
+    borderRadius: 8,
     backgroundColor: "#fff",
     minHeight: 54,
     paddingHorizontal: 16,
@@ -46,13 +46,13 @@ const s = StyleSheet.create({
   divider: {
     width: 1,
     height: 22,
-    backgroundColor: "#e8e2ee",
+    backgroundColor: "#DADCD2",
     marginHorizontal: 14,
   },
   input: {
     flex: 1,
     fontSize: 17,
-    color: "#665973",
+    color: "#30332B",
     paddingVertical: 15,
     minWidth: 0,
   },

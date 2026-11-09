@@ -7,7 +7,7 @@ export default function WebTabs() {
       screenOptions={{
         headerShown: false,
         animation: "none",
-        tabBarActiveTintColor: C.purple,
+        tabBarActiveTintColor: C.dark,
         tabBarStyle: { height: 72, paddingBottom: 12, paddingTop: 8 },
       }}
     >
@@ -16,7 +16,7 @@ export default function WebTabs() {
         options={{
           title: "Resumen",
           tabBarIcon: ({ focused }) => (
-            <Icon name="home-outline" color={focused ? C.purple : C.muted} />
+            <Icon name="home-outline" color={focused ? C.dark : C.muted} />
           ),
         }}
       />
@@ -25,7 +25,7 @@ export default function WebTabs() {
         options={{
           title: "Apartados",
           tabBarIcon: ({ focused }) => (
-            <Icon name="wallet-outline" color={focused ? C.purple : C.muted} />
+            <Icon name="wallet-outline" color={focused ? C.dark : C.muted} />
           ),
         }}
       />
@@ -34,10 +34,7 @@ export default function WebTabs() {
         options={{
           title: "Productos",
           tabBarIcon: ({ focused }) => (
-            <Icon
-              name="pricetag-outline"
-              color={focused ? C.purple : C.muted}
-            />
+            <Icon name="pricetag-outline" color={focused ? C.dark : C.muted} />
           ),
         }}
       />
@@ -46,7 +43,7 @@ export default function WebTabs() {
         options={{
           title: "Clientes",
           tabBarIcon: ({ focused }) => (
-            <Icon name="people-outline" color={focused ? C.purple : C.muted} />
+            <Icon name="people-outline" color={focused ? C.dark : C.muted} />
           ),
         }}
       />

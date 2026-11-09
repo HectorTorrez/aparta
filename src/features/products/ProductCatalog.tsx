@@ -36,7 +36,7 @@ export function ProductCatalog({ openNew }: { openNew: (id: string) => void }) {
             <View style={s.priceRow}>
               <Text style={s.price}>{money(product.price)}</Text>
               <View style={s.add}>
-                <Icon name="add" size={20} color={C.purple} />
+                <Icon name="add" size={20} color={C.accent} />
               </View>
             </View>
           </View>
@@ -50,25 +50,42 @@ const s = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
-    gap: 14,
+    columnGap: 12,
+    rowGap: 24,
   },
-  card: { backgroundColor: "#fff", borderRadius: 20, overflow: "hidden" },
-  image: { width: "100%", aspectRatio: 1, backgroundColor: "#eeeaf4" },
-  info: { padding: 14, gap: 8 },
-  category: { fontSize: 12, color: "#8b8197" },
-  name: { fontSize: 16, fontWeight: "600", color: C.dark, lineHeight: 22 },
+  card: { marginBottom: 10 },
+  image: {
+    width: "100%",
+    aspectRatio: 0.9,
+    borderRadius: 4,
+    backgroundColor: C.wash,
+  },
+  info: { paddingTop: 12, gap: 6 },
+  category: {
+    fontSize: 10,
+    color: C.secondary,
+    textTransform: "uppercase",
+    letterSpacing: 1,
+  },
+  name: { fontSize: 15, fontWeight: "500", color: C.dark, lineHeight: 21 },
   priceRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 6,
   },
-  price: { fontSize: 17, fontWeight: "600", color: C.purple },
+  price: {
+    fontSize: 16,
+    fontWeight: "500",
+    color: C.dark,
+    fontVariant: ["tabular-nums"],
+  },
   add: {
     width: 36,
     height: 36,
-    borderRadius: 18,
-    backgroundColor: "#f0ebfb",
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: C.border,
     alignItems: "center",
     justifyContent: "center",
   },

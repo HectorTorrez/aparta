@@ -1,4 +1,4 @@
-import { Stack, router } from "expo-router";
+import { Slot, Stack, router, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import {
   ActivityIndicator,
@@ -31,7 +31,7 @@ function RootNavigation() {
   if (!ready)
     return (
       <View style={s.loading}>
-        <ActivityIndicator color={C.purple} />
+        <ActivityIndicator color={C.accent} />
       </View>
     );
   return (
@@ -39,7 +39,7 @@ function RootNavigation() {
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
-          headerTintColor: C.purple,
+          headerTintColor: C.dark,
           headerBackTitle: "Atrás",
           headerShadowVisible: false,
           contentStyle: { backgroundColor: C.bg },
@@ -47,6 +47,7 @@ function RootNavigation() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="apartado" options={{ headerShown: false }} />
         <Stack.Screen name="detail" options={{ title: "Apartado" }} />
         <Stack.Screen
           name="new"
@@ -96,6 +97,14 @@ function RootNavigation() {
   );
 }
 export default function RootLayout() {
+  const segments = useSegments();
+  if (segments[0] === "apartado")
+    return (
+      <SafeAreaProvider>
+        <StatusBar style="dark" />
+        <Slot />
+      </SafeAreaProvider>
+    );
   return (
     <SafeAreaProvider>
       <StoreProvider>
