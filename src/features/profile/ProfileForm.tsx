@@ -1,4 +1,5 @@
 import { Btn, Field } from "@/components/ui";
+import { successFeedback } from "@/services/feedback";
 import { useStore } from "@/state/StoreProvider";
 import { commonStyles } from "@/theme";
 import { useState } from "react";
@@ -31,6 +32,7 @@ export function ProfileForm({ onComplete }: { onComplete: () => void }) {
             name: storeName.trim(),
             owner: owner.trim(),
           }));
+          successFeedback();
           onComplete();
           setToast("Tu cuenta se actualizó.");
         }}

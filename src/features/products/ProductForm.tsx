@@ -1,4 +1,5 @@
 import { Btn, Field } from "@/components/ui";
+import { successFeedback } from "@/services/feedback";
 import { useStore } from "@/state/StoreProvider";
 import { commonStyles } from "@/theme";
 import { useState } from "react";
@@ -69,6 +70,7 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
               },
             ],
           }));
+          successFeedback();
           onComplete();
           setToast("Producto agregado a tu catálogo.");
         }}

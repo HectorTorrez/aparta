@@ -5,6 +5,7 @@ import {
   PaymentSummary,
 } from "@/features/reservations/PaymentSummary";
 import { shareClientLink } from "@/services/clientLinks";
+import { successFeedback } from "@/services/feedback";
 import { useStore } from "@/state/StoreProvider";
 import { C, commonStyles } from "@/theme";
 import { dateLabel, today } from "@/utils/dates";
@@ -42,6 +43,7 @@ export function ReservationDetail({
           : item,
       ),
     }));
+    successFeedback();
     setAmount("");
     setError("");
     setToast("Abono registrado. ¡Un paso más cerca!");
@@ -94,14 +96,14 @@ export function ReservationDetail({
       )}
       <PaymentHistory item={r} />
       <Btn
-        label="Copiar enlace para el cliente"
+        label="Compartir apartado"
         secondary
         icon="link-outline"
         onPress={() => shareReservation(r)}
       />
       <Text style={s.smallLabel}>
-        El enlace incluye una copia del saldo actual. Genera uno nuevo después
-        de cada abono.
+        Comparte el saldo registrado. Si recibes otro abono, vuelve a
+        compartirlo.
       </Text>
       {balance(r) === 0 && !r.delivered && (
         <Btn
@@ -115,6 +117,7 @@ export function ReservationDetail({
                 item.id === r.id ? { ...item, delivered: true } : item,
               ),
             }));
+            successFeedback();
             setToast("Entrega registrada. ¡Otra venta completada!");
           }}
         />

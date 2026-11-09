@@ -1,10 +1,15 @@
-import { Btn, Field, Icon } from "@/components/ui";
-import { money, Reservation } from "@/data";
+import {DateField} from '@/components/inputs/DateField';
+import {PhoneField} from '@/components/inputs/PhoneField';
+import {storedSalvadorPhone} from '@/utils/phone';
+import { Btn, Field } from "@/components/ui";
+import { Reservation } from "@/data";
+import { ProductPicker } from "@/features/products/ProductPicker";
+import { successFeedback } from "@/services/feedback";
 import { useStore } from "@/state/StoreProvider";
-import { C, commonStyles } from "@/theme";
+import { commonStyles } from "@/theme";
 import { today } from "@/utils/dates";
 import { useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Text } from "react-native";
 
 export function NewReservationForm({
   initialProductId,
@@ -37,12 +42,13 @@ export function NewReservationForm({
         due < today())
     )
       return setError(
-        "Usa una fecha válida, a partir de hoy, con formato AAAA-MM-DD.",
+        "Elige una fecha de entrega a partir de hoy.",
       );
+    if(phone&&phone.length!==8)return setError('Escribe los 8 dígitos del teléfono o deja el campo vacío.');
     const next: Reservation = {
       id: `AP-${Date.now().toString().slice(-6)}`,
       client: client.trim(),
-      phone: phone.trim(),
+      phone: storedSalvadorPhone(phone),
       productId,
       total: product.price,
       date: today(),
@@ -55,6 +61,7 @@ export function NewReservationForm({
       ...prev,
       reservations: [next, ...prev.reservations],
     }));
+    successFeedback();
     onComplete();
     setToast("¡Apartado creado! Todo quedó registrado.");
   };
@@ -67,39 +74,13 @@ export function NewReservationForm({
         set={setClient}
         placeholder="Ej. María Fernández"
       />
-      <Field
-        label="WhatsApp (opcional)"
-        value={phone}
-        set={setPhone}
-        placeholder="503 7000 0000"
-      />
+      <PhoneField value={phone} onChange={setPhone}/>
       <Text style={s.fieldLabel}>Producto</Text>
-      <View style={s.productPicker}>
-        {store.products.map((p) => (
-          <Pressable
-            key={p.id}
-            onPress={() => setProductId(p.id)}
-            style={[
-              s.pickProduct,
-              p.id === productId && {
-                borderColor: C.purple,
-                backgroundColor: "#f7f4fe",
-              },
-            ]}
-          >
-            <Image source={{ uri: p.image }} style={s.pickImage} />
-            <View style={{ flex: 1 }}>
-              <Text style={s.itemTitle}>{p.name}</Text>
-              <Text style={s.smallLabel}>{money(p.price)}</Text>
-            </View>
-            <Icon
-              name={p.id === productId ? "radio-button-on" : "radio-button-off"}
-              size={19}
-              color={p.id === productId ? C.purple : "#ccc"}
-            />
-          </Pressable>
-        ))}
-      </View>
+      <ProductPicker
+        products={store.products}
+        value={productId}
+        onChange={setProductId}
+      />
       <Field
         label="Primer abono ($)"
         value={amount}
@@ -107,28 +88,10 @@ export function NewReservationForm({
         placeholder="0.00"
         numeric
       />
-      <Field
-        label="Fecha de entrega (opcional)"
-        value={due}
-        set={setDue}
-        placeholder="AAAA-MM-DD"
-      />
+      <DateField value={due} onChange={setDue}/>
       {error && <Text style={s.error}>{error}</Text>}
       <Btn label="Crear apartado" icon="add" onPress={addReservation} />
     </>
   );
 }
-const s = StyleSheet.create({
-  ...commonStyles,
-  productPicker: { gap: 8 },
-  pickProduct: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 9,
-    borderWidth: 1,
-    borderColor: "#eee9f4",
-    borderRadius: 8,
-  },
-  pickImage: { width: 39, height: 39, borderRadius: 6 },
-});
+const s = commonStyles;

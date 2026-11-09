@@ -24,16 +24,16 @@ export const textColors = [
   "#b27c97",
 ];
 export const commonStyles = StyleSheet.create({
-  fieldLabel: { color: "#786b87", fontSize: 11, fontWeight: "500" },
-  smallLabel: { fontSize: 9, color: "#aaa2b3", lineHeight: 15 },
+  fieldLabel: { color: "#786b87", fontSize: 14, fontWeight: "500" },
+  smallLabel: { fontSize: 12, color: "#82798d", lineHeight: 18 },
   sectionHeading: {
     color: "#4b4357",
-    fontSize: 14,
+    fontSize: 18,
     fontWeight: "600",
     letterSpacing: -0.2,
   },
-  body: { color: "#9990a5", fontSize: 11, lineHeight: 19 },
-  itemTitle: { fontSize: 11, color: "#655a73", fontWeight: "500" },
+  body: { color: "#81758c", fontSize: 15, lineHeight: 22 },
+  itemTitle: { fontSize: 16, color: "#403749", fontWeight: "500" },
   logo: {
     color: "#393243",
     fontSize: 32,
@@ -72,7 +72,7 @@ export const commonStyles = StyleSheet.create({
     backgroundColor: "#fff",
     borderWidth: 1,
     borderColor: C.border,
-    borderRadius: 10,
+    borderRadius: 18,
     overflow: "hidden",
   },
   panelHeader: {
@@ -83,7 +83,13 @@ export const commonStyles = StyleSheet.create({
     paddingTop: 19,
     paddingBottom: 15,
   },
-  iconButton: { padding: 5, alignItems: "center", justifyContent: "center" },
+  iconButton: {
+    minWidth: 44,
+    minHeight: 44,
+    padding: 5,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   search: {
     flexDirection: "row",
     alignItems: "center",
@@ -92,12 +98,12 @@ export const commonStyles = StyleSheet.create({
     borderColor: "#edeaf1",
     borderRadius: 6,
     paddingHorizontal: 10,
-    height: 32,
+    height: 46,
     minWidth: 140,
   },
   searchInput: {
     flex: 1,
-    fontSize: 11,
+    fontSize: 16,
     color: "#645a70",
     minWidth: 80,
     paddingVertical: 5,

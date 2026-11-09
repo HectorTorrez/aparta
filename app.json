@@ -9,9 +9,21 @@
     "web": {
       "bundler": "metro",
       "name": "Aparta · Tu negocio, en orden",
-      "themeColor": "#f7f8fa"
+      "themeColor": "#f7f8fa",
+      "output": "single"
     },
-    "ios": { "supportsTablet": true },
-    "android": { "package": "com.aparta.app" }
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "CADisableMinimumFrameDurationOnPhone": true
+      }
+    },
+    "android": {
+      "package": "com.aparta.app"
+    },
+    "plugins": [
+      "expo-router",
+      "@react-native-community/datetimepicker"
+    ]
   }
 }

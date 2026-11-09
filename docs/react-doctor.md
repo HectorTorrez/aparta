@@ -27,3 +27,9 @@ npx expo export --platform ios --platform android
 ```
 
 Las pruebas comprueban saldos, abonos, estados y enlaces de consulta. Las exportaciones verifican la construcción de los bundles; no sustituyen ejecutar la app en un dispositivo. La apariencia, la interacción con el teclado y el comportamiento de las animaciones en una compilación de producción sobre dispositivos físicos no se probaron en esta revisión.
+
+## Actualización: navegación nativa y pantallas distintas
+
+Se sustituyó el shell de panel web por rutas de Expo Router, pestañas nativas y modales/stack nativos. Resumen tiene su propio modelo de lectura con cobros del día, saldo pendiente, entregas y últimos abonos. Apartados usa `FlatList` y tarjetas de gestión, sin repetir el resumen ni el catálogo. Se retiraron los componentes de navegación y decoración del panel anterior.
+
+Las comprobaciones incluyen 10 pruebas, TypeScript, exportación web, exportaciones nativas y una nueva revisión de React Doctor 0.9.22 sin desactivar reglas. La inspección del simulador verifica el render nativo; no demuestra rendimiento en un dispositivo físico ni funcionamiento de la vibración.
