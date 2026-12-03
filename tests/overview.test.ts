@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { initialStore } from "../src/data.ts";
+import { initialStore } from "../src/domain/seed.ts";
 import { getOverview } from "../src/domain/overview.ts";
 
 test("Resumen distingue cobros de hoy de todos los abonos", () => {
@@ -27,4 +27,83 @@ test("Resumen prioriza próximas entregas pendientes y los últimos abonos sin a
     false,
   );
   assert.deepEqual(initialStore, before);
+});
+
+test("Resumen coincide con el cálculo directo en un negocio grande", () => {
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const day = (n: number) => `2026-11-${String(1 + (n % 28)).padStart(2, "0")}`;
+  const reservations = Array.from({ length: 400 }, (_, index) => {
+    const total = Math.round(random() * 20000) / 100 + 1;
+    const payments = Array.from(
+      { length: Math.floor(random() * 4) },
+      (_, p) => ({
+        id: `${index}-${p}`,
+        amount: Math.round(random() * total * 25) / 100,
+        date: day(Math.floor(random() * 28)),
+      }),
+    );
+    return {
+      ...initialStore.reservations[0],
+      id: `AP-${index}`,
+      client: `Cliente ${index % 50}`,
+      total,
+      payments,
+      due: random() > 0.3 ? day(Math.floor(random() * 28)) : "",
+      delivered: random() > 0.85,
+    };
+  });
+  const store = { ...initialStore, reservations };
+  const overview = getOverview(store, "2026-11-10");
+  const owed = (r: (typeof reservations)[number]) =>
+    Math.max(
+      0,
+      Math.round(
+        (r.total - r.payments.reduce((s, p) => s + p.amount, 0)) * 100,
+      ) / 100,
+    );
+  const close = (a: number, b: number) =>
+    assert.ok(Math.abs(a - b) < 0.005, `${a} != ${b}`);
+  close(
+    overview.pending,
+    reservations.reduce((s, r) => s + owed(r), 0),
+  );
+  close(
+    overview.collected,
+    reservations.reduce(
+      (s, r) => s + r.payments.reduce((t, p) => t + p.amount, 0),
+      0,
+    ),
+  );
+  close(
+    overview.todayCollected,
+    reservations
+      .flatMap((r) => r.payments)
+      .filter((p) => p.date === "2026-11-10")
+      .reduce((s, p) => s + p.amount, 0),
+  );
+  assert.equal(
+    overview.activeCount,
+    reservations.filter((r) => owed(r) > 0).length,
+  );
+  assert.deepEqual(
+    overview.ready.map((r) => r.id),
+    reservations.filter((r) => owed(r) === 0 && !r.delivered).map((r) => r.id),
+  );
+  assert.deepEqual(
+    overview.upcoming.map((r) => r.id),
+    reservations
+      .filter((r) => !r.delivered && r.due)
+      .sort((a, b) => a.due.localeCompare(b.due))
+      .slice(0, 3)
+      .map((r) => r.id),
+  );
+  assert.deepEqual(
+    overview.recentPayments.map((p) => p.id),
+    reservations
+      .flatMap((r) => r.payments)
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .slice(0, 3)
+      .map((p) => p.id),
+  );
 });

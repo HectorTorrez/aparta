@@ -11,7 +11,8 @@ import { useReducedMotion } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Toast } from "../src/components/Toast";
 import { Icon } from "../src/components/ui";
-import { StoreProvider, useStore } from "../src/state/StoreProvider";
+import { StoreProvider, useStoreReady } from "../src/state/StoreProvider";
+import { ToastProvider } from "../src/state/ToastProvider";
 import { C } from "../src/theme";
 function CloseSheet() {
   return (
@@ -26,7 +27,7 @@ function CloseSheet() {
   );
 }
 function RootNavigation() {
-  const { ready } = useStore();
+  const ready = useStoreReady();
   const reduced = useReducedMotion();
   if (!ready)
     return (
@@ -107,9 +108,11 @@ export default function RootLayout() {
     );
   return (
     <SafeAreaProvider>
-      <StoreProvider>
-        <RootNavigation />
-      </StoreProvider>
+      <ToastProvider>
+        <StoreProvider>
+          <RootNavigation />
+        </StoreProvider>
+      </ToastProvider>
     </SafeAreaProvider>
   );
 }

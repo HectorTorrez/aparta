@@ -8,7 +8,7 @@
     "userInterfaceStyle": "light",
     "web": {
       "bundler": "metro",
-      "name": "Aparta · Tu negocio, en orden",
+      "name": "Aparta \u00b7 Tu negocio, en orden",
       "themeColor": "#f7f8fa",
       "output": "single"
     },
@@ -21,6 +21,17 @@
     "android": {
       "package": "com.aparta.app"
     },
-    "plugins": ["expo-router", "@react-native-community/datetimepicker"]
+    "plugins": [
+      "expo-router",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permite que Aparta acceda a tus fotos para agregar im\u00e1genes a tus productos.",
+          "cameraPermission": "Permite que Aparta use la c\u00e1mara para tomar fotos de tus productos.",
+          "microphonePermission": false
+        }
+      ]
+    ]
   }
 }

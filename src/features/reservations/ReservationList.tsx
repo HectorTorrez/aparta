@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import {
   FlatList,
   Pressable,
@@ -9,12 +9,17 @@ import {
   View,
 } from "react-native";
 import { Btn, Icon } from "../../components/ui";
-import { balance, type Reservation } from "../../data";
+import {
+  RESERVATION_FILTERS,
+  filterReservations,
+  type ReservationFilter,
+} from "../../domain/reservations";
+import type { Reservation } from "../../domain/types";
 import { selectionFeedback } from "../../services/feedback";
-import { useStore } from "../../state/StoreProvider";
+import { useProductIndex, useStore } from "../../state/StoreProvider";
 import { C } from "../../theme";
 import { ReservationRow } from "./ReservationRow";
-const filters = ["Todos", "En curso", "Pagados", "Entregados"];
+const keyExtractor = (item: Reservation) => item.id;
 export function ReservationList({
   openNew,
   onSelect,
@@ -22,48 +27,43 @@ export function ReservationList({
   openNew: () => void;
   onSelect: (id: string) => void;
 }) {
-  const { store } = useStore();
+  const { reservations } = useStore();
+  const products = useProductIndex();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("En curso");
-  const filtered = store.reservations.filter((item) => {
-    const matches =
-      filter === "Todos" ||
-      (filter === "En curso"
-        ? balance(item) > 0
-        : filter === "Pagados"
-          ? balance(item) === 0 && !item.delivered
-          : !!item.delivered);
-    const product = store.products.find((p) => p.id === item.productId);
-    return (
-      matches &&
-      `${item.client} ${item.id} ${product?.name}`
-        .toLowerCase()
-        .includes(query.toLowerCase())
-    );
-  });
+  const [filter, setFilter] = useState<ReservationFilter>("En curso");
+  const deferredQuery = useDeferredValue(query);
+  const filtered = useMemo(
+    () => filterReservations(reservations, products, filter, deferredQuery),
+    [reservations, products, filter, deferredQuery],
+  );
   const renderReservation = useCallback(
     ({ item }: { item: Reservation }) => (
       <ReservationRow
         item={item}
-        product={store.products.find(
-          (product) => product.id === item.productId,
-        )}
+        product={products.get(item.productId)}
         onSelect={onSelect}
       />
     ),
-    [store.products, onSelect],
+    [products, onSelect],
   );
   return (
     <FlatList
       data={filtered}
-      keyExtractor={(item) => item.id}
+      keyExtractor={keyExtractor}
       contentInsetAdjustmentBehavior="automatic"
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={s.content}
-
+      initialNumToRender={12}
+      maxToRenderPerBatch={12}
+      windowSize={7}
       ListHeaderComponent={
         <View style={s.header}>
+          <Text style={s.emptyText}>
+            Consulta un apartado para registrar abonos, ver el saldo o confirmar
+            la entrega.
+          </Text>
+          <Btn label="Crear apartado" icon="add" onPress={openNew} />
           <View style={s.search}>
             <Icon name="search" size={19} />
             <TextInput
@@ -92,7 +92,7 @@ export function ReservationList({
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={s.filters}
           >
-            {filters.map((value) => (
+            {RESERVATION_FILTERS.map((value) => (
               <Pressable
                 accessibilityRole="tab"
                 accessibilityState={{ selected: filter === value }}
@@ -157,7 +157,6 @@ const s = StyleSheet.create({
   filterText: { fontSize: 14, color: C.secondary, fontWeight: "500" },
   selectedText: { color: C.dark, fontWeight: "600" },
   count: { fontSize: 13, color: C.secondary },
-
   empty: { paddingVertical: 48, gap: 18, alignItems: "center" },
   emptyTitle: { fontSize: 19, fontWeight: "600", color: C.dark },
   emptyText: { fontSize: 15, color: C.secondary, textAlign: "center" },

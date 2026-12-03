@@ -26,18 +26,22 @@ export function Btn({
   icon,
   secondary = false,
   small = false,
+  disabled = false,
 }: {
   label: string;
   onPress: () => void;
   icon?: IconName;
   secondary?: boolean;
   small?: boolean;
+  disabled?: boolean;
 }) {
   const [pressed, setPressed] = useState(false);
   const reduced = useReducedMotion();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       onPressIn={() => setPressed(true)}
       onPressOut={() => setPressed(false)}
@@ -51,7 +55,7 @@ export function Btn({
           small && s.smallButton,
           {
             transform: [{ scale: pressed && !reduced ? 0.97 : 1 }],
-            opacity: pressed ? 0.8 : 1,
+            opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
             transitionProperty: ["transform", "opacity"],
             transitionDuration: reduced ? "0ms" : "120ms",
             transitionTimingFunction: pressEasing,

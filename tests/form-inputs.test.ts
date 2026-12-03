@@ -35,3 +35,8 @@ test("la fecha seleccionada se guarda como día local, sin conversión a UTC", (
   assert.equal(formatLocalDate(new Date(2026, 10, 8, 23, 59)), "2026-11-08");
   assert.equal(formatLocalDate(new Date(2027, 0, 1, 0, 1)), "2027-01-01");
 });
+
+test("escribir de más en un teléfono local que empieza por 503 no borra el prefijo", () => {
+  assert.equal(salvadorLocalDigits("503012349"), "50301234");
+  assert.equal(salvadorLocalDigits("5030 12349"), "50301234");
+});

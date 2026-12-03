@@ -1,31 +1,62 @@
-import { balance, paid, type Store } from "../data.ts";
-export function getOverview(store: Store, today: string) {
-  const active = store.reservations.filter((item) => balance(item) > 0);
-  const ready = store.reservations.filter(
-    (item) => balance(item) === 0 && !item.delivered,
-  );
-  const payments = store.reservations.flatMap((item) =>
-    item.payments.map((payment) => ({
-      ...payment,
-      client: item.client,
-      reservationId: item.id,
-    })),
-  );
+import { takeFirst } from "../utils/collections.ts";
+import { roundCents } from "../utils/numbers.ts";
+import { paid } from "./reservations.ts";
+import type { Payment, Reservation, Store } from "./types.ts";
+
+export type RecentPayment = Payment & {
+  client: string;
+  reservationId: string;
+};
+
+export type Overview = {
+  pending: number;
+  collected: number;
+  todayCollected: number;
+  activeCount: number;
+  ready: Reservation[];
+  upcoming: Reservation[];
+  recentPayments: RecentPayment[];
+};
+
+const LIST_SIZE = 3;
+
+export function getOverview(store: Store, today: string): Overview {
+  let pending = 0;
+  let collected = 0;
+  let todayCollected = 0;
+  let activeCount = 0;
+  const ready: Reservation[] = [];
+  const scheduled: Reservation[] = [];
+  const payments: { payment: Payment; reservation: Reservation }[] = [];
+  for (const reservation of store.reservations) {
+    const amountPaid = paid(reservation);
+    const remaining = Math.max(0, roundCents(reservation.total - amountPaid));
+    collected += amountPaid;
+    if (remaining > 0) {
+      pending += remaining;
+      activeCount++;
+    } else if (!reservation.delivered) ready.push(reservation);
+    if (!reservation.delivered && reservation.due) scheduled.push(reservation);
+    for (const payment of reservation.payments) {
+      if (payment.date === today) todayCollected += payment.amount;
+      payments.push({ payment, reservation });
+    }
+  }
   return {
-    pending: active.reduce((sum, item) => sum + balance(item), 0),
-    collected: store.reservations.reduce((sum, item) => sum + paid(item), 0),
-    todayCollected: payments
-      .filter((payment) => payment.date === today)
-      .reduce((sum, payment) => sum + payment.amount, 0),
-    activeCount: active.length,
+    pending: roundCents(pending),
+    collected: roundCents(collected),
+    todayCollected: roundCents(todayCollected),
+    activeCount,
     ready,
-    upcoming: store.reservations
-      .filter((item) => !item.delivered && item.due)
-      .slice()
-      .sort((a, b) => a.due.localeCompare(b.due))
-      .slice(0, 3),
-    recentPayments: payments
-      .sort((a, b) => b.date.localeCompare(a.date))
-      .slice(0, 3),
+    upcoming: takeFirst(scheduled, LIST_SIZE, (a, b) =>
+      a.due.localeCompare(b.due),
+    ),
+    recentPayments: takeFirst(payments, LIST_SIZE, (a, b) =>
+      b.payment.date.localeCompare(a.payment.date),
+    ).map(({ payment, reservation }) => ({
+      ...payment,
+      client: reservation.client,
+      reservationId: reservation.id,
+    })),
   };
 }

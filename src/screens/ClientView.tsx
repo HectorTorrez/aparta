@@ -1,14 +1,15 @@
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
-import { Btn } from "../components/ui";
-import { balance, money } from "../data";
-import { Snapshot } from "../domain/clientSnapshot";
+import { Btn, Icon } from "../components/ui";
+import type { Snapshot } from "../domain/clientSnapshot";
+import { balance } from "../domain/reservations";
 import {
   PaymentSummary,
   PaymentHistory,
 } from "../features/reservations/PaymentSummary";
 import { C } from "../theme";
+import { money } from "../utils/format";
 export function ClientView({
   publicView,
   onBack,
@@ -17,6 +18,7 @@ export function ClientView({
   onBack?: () => void;
 }) {
   const { reservation, product, store, generated } = publicView;
+  const remaining = balance(reservation);
   return (
     <SafeAreaView style={s.root}>
       <StatusBar style="dark" />
@@ -32,7 +34,13 @@ export function ClientView({
             <Text style={s.client}>{reservation.client}</Text>
           </View>
           <View style={s.productRow}>
-            <Image source={{ uri: product.image }} style={s.image} />
+            {product.image ? (
+              <Image source={{ uri: product.image }} style={s.image} />
+            ) : (
+              <View style={[s.image, s.centered]}>
+                <Icon name="pricetag-outline" />
+              </View>
+            )}
             <View style={s.flex}>
               <Text style={s.product}>{product.name}</Text>
               <Text style={s.category}>{product.category}</Text>
@@ -40,11 +48,11 @@ export function ClientView({
           </View>
           <View style={s.balanceBlock}>
             <Text style={s.label}>SALDO PENDIENTE</Text>
-            <Text style={s.balance}>{money(balance(reservation))}</Text>
+            <Text style={s.balance}>{money(remaining)}</Text>
             <Text style={s.status}>
               {reservation.delivered
                 ? "Producto entregado"
-                : balance(reservation) === 0
+                : remaining === 0
                   ? "Pagado por completo"
                   : "Apartado en curso"}
             </Text>
@@ -91,6 +99,7 @@ const s = StyleSheet.create({
   client: { fontSize: 15, color: C.secondary },
   productRow: { flexDirection: "row", gap: 14, alignItems: "center" },
   image: { width: 56, height: 66, borderRadius: 4, backgroundColor: C.wash },
+  centered: { alignItems: "center", justifyContent: "center" },
   flex: { flex: 1, gap: 6 },
   product: { fontSize: 16, fontWeight: "500", color: C.dark },
   category: { fontSize: 12, color: C.secondary },

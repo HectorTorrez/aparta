@@ -7,12 +7,7 @@ export default function NewReservation() {
     <FormScreen>
       <NewReservationForm
         initialProductId={productId}
-        onComplete={() =>
-          router.dismissTo({
-            pathname: "/apartados",
-            params: { refresh: String(Date.now()) },
-          })
-        }
+        onComplete={() => router.dismissTo("/apartados")}
       />
     </FormScreen>
   );

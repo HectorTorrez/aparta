@@ -1,14 +1,21 @@
 import { Btn, Field, Icon } from "@/components/ui";
-import { balance, money, paid, Reservation } from "@/data";
+import { balance, createPayment, progress } from "@/domain/reservations";
+import { validatePayment } from "@/domain/validation";
 import {
   PaymentHistory,
   PaymentSummary,
 } from "@/features/reservations/PaymentSummary";
 import { shareClientLink } from "@/services/clientLinks";
 import { successFeedback } from "@/services/feedback";
-import { useStore } from "@/state/StoreProvider";
+import {
+  useProductIndex,
+  useStore,
+  useStoreActions,
+} from "@/state/StoreProvider";
+import { useNotify } from "@/state/ToastProvider";
 import { C, commonStyles } from "@/theme";
 import { dateLabel, today } from "@/utils/dates";
+import { money } from "@/utils/format";
 import { useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 export function ReservationDetail({
@@ -16,44 +23,34 @@ export function ReservationDetail({
 }: {
   reservationId: string;
 }) {
-  const { store, setStore, setToast } = useStore();
+  const store = useStore();
+  const products = useProductIndex();
+  const actions = useStoreActions();
+  const notify = useNotify();
   const [amount, setAmount] = useState("");
   const [error, setError] = useState("");
   const r = store.reservations.find((item) => item.id === reservationId);
-  const product = store.products.find((item) => item.id === r?.productId);
-  const shareReservation = (item: Reservation) =>
-    shareClientLink(store, item, setToast);
+  const product = r && products.get(r.productId);
   const addPayment = () => {
-    const value = Number(amount);
-    if (!r || !Number.isFinite(value) || value <= 0 || value > balance(r))
-      return setError(
-        "Ingresa un monto mayor a cero y menor o igual al saldo pendiente.",
-      );
-    setStore((prev) => ({
-      ...prev,
-      reservations: prev.reservations.map((item) =>
-        item.id === r.id
-          ? {
-              ...item,
-              payments: [
-                ...item.payments,
-                { id: `${Date.now()}`, amount: value, date: today() },
-              ],
-            }
-          : item,
-      ),
-    }));
+    if (!r) return;
+    const result = validatePayment(amount, r);
+    if (!result.ok) return setError(result.error);
+    actions.recordPayment(
+      r.id,
+      createPayment(result.value, today(), Date.now()),
+    );
     successFeedback();
     setAmount("");
     setError("");
-    setToast("Abono registrado.");
+    notify("Abono registrado.");
   };
   if (!r) return <Text style={s.body}>No encontramos este apartado.</Text>;
+  const remaining = balance(r);
   return (
     <>
       <View style={s.detailProduct}>
         <Image source={{ uri: product?.image }} style={s.detailImage} />
-        <View style={{ flex: 1 }}>
+        <View style={s.flex}>
           <Text style={s.sectionHeading}>{r.client}</Text>
           <Text style={s.body}>{product?.name}</Text>
           <Text style={s.smallLabel}>
@@ -67,27 +64,27 @@ export function ReservationDetail({
           style={[
             s.progressFill,
             {
-              width: `${Math.min(100, (paid(r) / r.total) * 100)}%`,
+              width: `${progress(r) * 100}%`,
             },
           ]}
         />
       </View>
-      {balance(r) > 0 ? (
+      {remaining > 0 ? (
         <>
           <Field
             label="Registrar un abono ($)"
             value={amount}
             set={setAmount}
-            placeholder={`Pendiente: ${money(balance(r))}`}
+            placeholder={`Pendiente: ${money(remaining)}`}
             numeric
           />
-          {error && <Text style={s.error}>{error}</Text>}
+          {!!error && <Text style={s.error}>{error}</Text>}
           <Btn label="Guardar abono" icon="checkmark" onPress={addPayment} />
         </>
       ) : (
         <View style={s.successBanner}>
           <Icon name="checkmark-circle" color={C.green} />
-          <Text style={{ color: C.green, fontWeight: "600" }}>
+          <Text style={s.successText}>
             {r.delivered ? "Producto entregado." : "Apartado pagado."}
           </Text>
         </View>
@@ -97,26 +94,21 @@ export function ReservationDetail({
         label="Compartir apartado"
         secondary
         icon="link-outline"
-        onPress={() => shareReservation(r)}
+        onPress={() => void shareClientLink(store, r, notify)}
       />
       <Text style={s.smallLabel}>
         Comparte el saldo registrado. Si recibes otro abono, vuelve a
         compartirlo.
       </Text>
-      {balance(r) === 0 && !r.delivered && (
+      {remaining === 0 && !r.delivered && (
         <Btn
           label="Marcar como entregado"
           secondary
           icon="bag-check-outline"
           onPress={() => {
-            setStore((prev) => ({
-              ...prev,
-              reservations: prev.reservations.map((item) =>
-                item.id === r.id ? { ...item, delivered: true } : item,
-              ),
-            }));
+            actions.markDelivered(r.id);
             successFeedback();
-            setToast("Entrega registrada.");
+            notify("Entrega registrada.");
           }}
         />
       )}
@@ -125,6 +117,8 @@ export function ReservationDetail({
 }
 const s = StyleSheet.create({
   ...commonStyles,
+  flex: { flex: 1 },
+  successText: { color: C.green, fontWeight: "600" },
   successBanner: {
     padding: 14,
     borderRadius: 6,

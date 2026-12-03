@@ -1,8 +1,11 @@
+import { memo } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { Product, Reservation, balance, money, paid, status } from "../../data";
+import { balance, paid, status } from "../../domain/reservations";
+import type { Product, Reservation } from "../../domain/types";
+import { money } from "../../utils/format";
 import { Icon } from "../../components/ui";
 import { C } from "../../theme";
-export function ReservationRow({
+export const ReservationRow = memo(function ReservationRow({
   item,
   product,
   onSelect,
@@ -12,10 +15,11 @@ export function ReservationRow({
   onSelect: (id: string) => void;
 }) {
   const remaining = balance(item);
+  const label = status(item);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${item.client}. ${status(item)}. Saldo ${money(remaining)}`}
+      accessibilityLabel={`${item.client}. ${label}. Saldo ${money(remaining)}`}
       onPress={() => onSelect(item.id)}
       style={({ pressed }) => [s.row, pressed && s.pressed]}
     >
@@ -36,13 +40,13 @@ export function ReservationRow({
           {money(remaining)}
         </Text>
         <Text style={s.caption}>
-          {remaining > 0 ? "pendiente" : status(item).toLowerCase()}
+          {remaining > 0 ? "pendiente" : label.toLowerCase()}
         </Text>
       </View>
       <Icon name="chevron-forward" size={14} color={C.muted} />
     </Pressable>
   );
-}
+});
 const s = StyleSheet.create({
   row: {
     flexDirection: "row",

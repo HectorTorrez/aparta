@@ -1,12 +1,16 @@
 import { Btn, Field } from "@/components/ui";
 import { successFeedback } from "@/services/feedback";
-import { useStore } from "@/state/StoreProvider";
+import { validateProfile } from "@/domain/validation";
+import { useStore, useStoreActions } from "@/state/StoreProvider";
+import { useNotify } from "@/state/ToastProvider";
 import { commonStyles } from "@/theme";
 import { useState } from "react";
 import { StyleSheet, Text } from "react-native";
 
 export function ProfileForm({ onComplete }: { onComplete: () => void }) {
-  const { store, setStore, setToast } = useStore();
+  const store = useStore();
+  const actions = useStoreActions();
+  const notify = useNotify();
   const [owner, setOwner] = useState(store.owner);
   const [storeName, setStoreName] = useState(store.name);
   const [error, setError] = useState("");
@@ -25,19 +29,15 @@ export function ProfileForm({ onComplete }: { onComplete: () => void }) {
       <Btn
         label="Guardar cambios"
         onPress={() => {
-          if (!owner.trim() || !storeName.trim())
-            return setError("Completa ambos nombres.");
-          setStore((prev) => ({
-            ...prev,
-            name: storeName.trim(),
-            owner: owner.trim(),
-          }));
+          const result = validateProfile({ owner, name: storeName });
+          if (!result.ok) return setError(result.error);
+          actions.updateProfile(result.value);
           successFeedback();
           onComplete();
-          setToast("Tu cuenta se actualizó.");
+          notify("Tu cuenta se actualizó.");
         }}
       />
-      {error && <Text style={s.error}>{error}</Text>}
+      {!!error && <Text style={s.error}>{error}</Text>}
     </>
   );
 }

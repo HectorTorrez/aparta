@@ -8,9 +8,10 @@ import {
   View,
 } from "react-native";
 import { Icon } from "../../components/ui";
-import { money, type Product } from "../../data";
+import type { Product } from "../../domain/types";
 import { selectionFeedback } from "../../services/feedback";
 import { C } from "../../theme";
+import { money } from "../../utils/format";
 export function ProductPicker({
   products,
   value,

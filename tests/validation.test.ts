@@ -1,0 +1,132 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { indexProducts } from "../src/domain/products.ts";
+import { initialStore } from "../src/domain/seed.ts";
+import {
+  validatePayment,
+  validateProduct,
+  validateProfile,
+  validateReservation,
+} from "../src/domain/validation.ts";
+import { parseAmount } from "../src/utils/numbers.ts";
+
+const products = indexProducts(initialStore.products);
+const today = "2026-11-08";
+const reservationInput = {
+  client: "  María  ",
+  phone: "70001234",
+  productId: "p1",
+  deposit: "20",
+  due: "2026-11-20",
+};
+
+test("los montos aceptan punto o coma decimal y rechazan texto", () => {
+  assert.equal(parseAmount("35.50"), 35.5);
+  assert.equal(parseAmount("35,50"), 35.5);
+  assert.equal(parseAmount(" 1 200 "), 1200);
+  assert.equal(parseAmount(".5"), 0.5);
+  assert.ok(Number.isNaN(parseAmount("")));
+  assert.ok(Number.isNaN(parseAmount("abc")));
+  assert.ok(Number.isNaN(parseAmount("-5")));
+  assert.ok(Number.isNaN(parseAmount("1e3")));
+});
+
+test("un producto válido se limpia y usa la categoría por defecto", () => {
+  assert.deepEqual(
+    validateProduct({
+      name: " Gorra ",
+      price: "12,5",
+      category: " ",
+      image: "file:///a.jpg",
+    }),
+    {
+      ok: true,
+      value: {
+        name: "Gorra",
+        price: 12.5,
+        category: "Otros",
+        image: "file:///a.jpg",
+      },
+    },
+  );
+});
+
+test("un producto incompleto explica qué falta", () => {
+  const base = { name: "Gorra", price: "12", category: "", image: "x" };
+  assert.deepEqual(validateProduct({ ...base, name: " " }), {
+    ok: false,
+    error: "Escribe el nombre del producto.",
+  });
+  assert.deepEqual(validateProduct({ ...base, price: "0" }), {
+    ok: false,
+    error: "Escribe un precio mayor a cero.",
+  });
+  assert.deepEqual(validateProduct({ ...base, price: "abc" }), {
+    ok: false,
+    error: "Escribe un precio mayor a cero.",
+  });
+  assert.equal(validateProduct({ ...base, image: "" }).ok, false);
+});
+
+test("un apartado válido normaliza cliente, teléfono y abono", () => {
+  const result = validateReservation(reservationInput, products, today);
+  assert.ok(result.ok);
+  assert.equal(result.value.client, "María");
+  assert.equal(result.value.phone, "50370001234");
+  assert.equal(result.value.deposit, 20);
+  assert.equal(result.value.product.id, "p1");
+});
+
+test("un apartado sin abono ni teléfono ni fecha es válido", () => {
+  const result = validateReservation(
+    { ...reservationInput, deposit: "", phone: "", due: "" },
+    products,
+    today,
+  );
+  assert.ok(result.ok);
+  assert.equal(result.value.deposit, 0);
+  assert.equal(result.value.phone, "");
+});
+
+test("un apartado inválido devuelve el error correspondiente", () => {
+  const error = (overrides: Partial<typeof reservationInput>) => {
+    const result = validateReservation(
+      { ...reservationInput, ...overrides },
+      products,
+      today,
+    );
+    return result.ok ? null : result.error;
+  };
+  assert.match(error({ client: " " })!, /nombre del cliente/);
+  assert.match(error({ productId: "nope" })!, /elige un producto/);
+  assert.match(error({ deposit: "121" })!, /entre \$0/);
+  assert.match(error({ deposit: "abc" })!, /entre \$0/);
+  assert.match(error({ due: "2026-11-07" })!, /a partir de hoy/);
+  assert.match(error({ due: "2026-02-30" })!, /a partir de hoy/);
+  assert.match(error({ phone: "7000" })!, /8 dígitos/);
+  assert.equal(error({ due: today }), null);
+  assert.equal(error({ deposit: "120" }), null);
+});
+
+test("un abono debe ser positivo y no mayor al saldo", () => {
+  const reservation = initialStore.reservations[0];
+  assert.deepEqual(validatePayment("60", reservation), { ok: true, value: 60 });
+  assert.deepEqual(validatePayment("10,25", reservation), {
+    ok: true,
+    value: 10.25,
+  });
+  assert.equal(validatePayment("60.01", reservation).ok, false);
+  assert.equal(validatePayment("0", reservation).ok, false);
+  assert.equal(validatePayment("", reservation).ok, false);
+});
+
+test("el perfil requiere ambos nombres", () => {
+  assert.deepEqual(validateProfile({ owner: " Val ", name: " Tienda " }), {
+    ok: true,
+    value: { owner: "Val", name: "Tienda" },
+  });
+  assert.deepEqual(validateProfile({ owner: "", name: "Tienda" }), {
+    ok: false,
+    error: "Completa ambos nombres.",
+  });
+});

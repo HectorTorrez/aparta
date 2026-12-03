@@ -1,4 +1,4 @@
-import type { Product, Reservation, Store } from "../data";
+import type { Product, Reservation, Store } from "./types.ts";
 export type Snapshot = {
   reservation: Reservation;
   product: Product;
@@ -15,7 +15,10 @@ export function createSnapshot(
   if (!product) throw new Error("Producto no encontrado");
   return {
     reservation,
-    product,
+    product: {
+      ...product,
+      image: /^https?:\/\//.test(product.image) ? product.image : "",
+    },
     store: store.name,
     generated: new Date().toISOString(),
   };

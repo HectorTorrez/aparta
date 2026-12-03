@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { balance, initialStore, paid, status } from "../src/data.ts";
+import { balance, paid, status } from "../src/domain/reservations.ts";
+import { initialStore } from "../src/domain/seed.ts";
 
 test("un apartado acumula varios abonos y conserva su saldo pendiente", () => {
   const reservation = {

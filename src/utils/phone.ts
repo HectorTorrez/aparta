@@ -3,7 +3,7 @@ export function salvadorLocalDigits(input: string): string {
   if (digits.startsWith("00503")) digits = digits.slice(5);
   else if (
     digits.startsWith("503") &&
-    (digits.length > 8 || input.trim().startsWith("+503"))
+    (digits.length === 11 || input.trim().startsWith("+503"))
   )
     digits = digits.slice(3);
   return digits.slice(0, 8);

@@ -1,6 +1,6 @@
 import { View, Text, TextInput, StyleSheet } from "react-native";
 import { commonStyles, C } from "../../theme";
-import { formatSalvadorPhone, salvadorLocalDigits } from "../../utils/phone";
+import { salvadorLocalDigits } from "../../utils/phone";
 export function PhoneField({
   value,
   onChange,
@@ -16,9 +16,10 @@ export function PhoneField({
         <View style={s.divider} />
         <TextInput
           accessibilityLabel="WhatsApp de El Salvador, ocho dígitos"
-          value={formatSalvadorPhone(value)}
+          value={value}
+          maxLength={8}
           onChangeText={(text) => onChange(salvadorLocalDigits(text))}
-          placeholder="7000 0000"
+          placeholder="70000000"
           placeholderTextColor="#96998D"
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
@@ -27,6 +28,7 @@ export function PhoneField({
           style={s.input}
         />
       </View>
+      <Text style={commonStyles.smallLabel}>8 dígitos, sin incluir +503.</Text>
     </View>
   );
 }

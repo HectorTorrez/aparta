@@ -1,17 +1,9 @@
 import { router } from "expo-router";
-import { ScrollView, StyleSheet } from "react-native";
 import { ClientsScreen } from "../../../src/screens/ClientsScreen";
+
+const openDetail = (id: string) =>
+  router.push({ pathname: "/detail", params: { id } });
+
 export default function Clients() {
-  return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      keyboardDismissMode="interactive"
-      contentContainerStyle={s.content}
-    >
-      <ClientsScreen
-        onSelect={(id) => router.push({ pathname: "/detail", params: { id } })}
-      />
-    </ScrollView>
-  );
+  return <ClientsScreen onSelect={openDetail} />;
 }
-const s = StyleSheet.create({ content: { padding: 20, paddingBottom: 32 } });

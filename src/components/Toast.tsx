@@ -6,7 +6,7 @@ import Animated, {
   ReduceMotion,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useStore } from "../state/StoreProvider";
+import { useToastMessage } from "../state/ToastProvider";
 import { Icon } from "./ui";
 const easeOut = Easing.bezier(0.23, 1, 0.32, 1);
 const entering = FadeInDown.duration(250)
@@ -16,7 +16,7 @@ const exiting = FadeOutDown.duration(200)
   .easing(easeOut)
   .reduceMotion(ReduceMotion.System);
 export function Toast() {
-  const { toast } = useStore();
+  const toast = useToastMessage();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   if (!toast) return null;

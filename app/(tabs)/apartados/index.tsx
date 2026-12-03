@@ -1,12 +1,10 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import { ReservationList } from "../../../src/features/reservations/ReservationList";
+
+const openNew = () => router.push("/new");
+const openDetail = (id: string) =>
+  router.push({ pathname: "/detail", params: { id } });
+
 export default function Reservations() {
-  const { refresh } = useLocalSearchParams<{ refresh?: string }>();
-  return (
-    <ReservationList
-      key={refresh}
-      openNew={() => router.push("/new")}
-      onSelect={(id) => router.push({ pathname: "/detail", params: { id } })}
-    />
-  );
+  return <ReservationList openNew={openNew} onSelect={openDetail} />;
 }

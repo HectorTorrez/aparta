@@ -1,48 +1,5 @@
-export type Product = {
-  id: string;
-  name: string;
-  category: string;
-  price: number;
-  image: string;
-  stock: number;
-};
-export type Payment = { id: string; amount: number; date: string };
-export type Reservation = {
-  id: string;
-  client: string;
-  phone: string;
-  productId: string;
-  total: number;
-  payments: Payment[];
-  date: string;
-  due: string;
-  delivered?: boolean;
-};
-export type Store = {
-  name: string;
-  owner: string;
-  products: Product[];
-  reservations: Reservation[];
-};
-const currencyFormatter = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-});
-export const money = (value: number) => currencyFormatter.format(value);
-export const paid = (r: Reservation) =>
-  r.payments.reduce((sum, p) => sum + p.amount, 0);
-export const balance = (r: Reservation) =>
-  Math.max(0, Math.round((r.total - paid(r)) * 100) / 100);
-export const status = (r: Reservation) =>
-  r.delivered ? "Entregado" : balance(r) === 0 ? "Completado" : "En curso";
-export const initials = (name: string) =>
-  name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase();
+import type { Store } from "./types.ts";
+
 const photo = (id: string) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=500&q=85`;
 export const initialStore: Store = {

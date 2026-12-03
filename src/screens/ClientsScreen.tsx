@@ -1,73 +1,114 @@
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { memo, useCallback, useDeferredValue, useMemo, useState } from "react";
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { Icon } from "../components/ui";
-import { balance, initials, money } from "../data";
+import {
+  filterClients,
+  summarizeClients,
+  type ClientSummary,
+} from "../domain/clients";
 import { useStore } from "../state/StoreProvider";
 import { C } from "../theme";
+import { initials, money } from "../utils/format";
 import { formatSalvadorPhone } from "../utils/phone";
+
+const keyExtractor = (client: ClientSummary) => client.name;
+
+const ClientRow = memo(function ClientRow({
+  client,
+  onSelect,
+}: {
+  client: ClientSummary;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Ver apartado de ${client.name}`}
+      onPress={() => onSelect(client.reservationId)}
+      style={({ pressed }) => [s.row, pressed && s.pressed]}
+    >
+      <View style={s.avatar}>
+        <Text style={s.initials}>{initials(client.name)}</Text>
+      </View>
+      <View style={s.info}>
+        <Text style={s.name}>{client.name}</Text>
+        <Text style={s.phone}>
+          {client.phone
+            ? `+503 ${formatSalvadorPhone(client.phone)}`
+            : "Sin teléfono"}
+        </Text>
+      </View>
+      <View style={s.amount}>
+        <Text style={s.money}>{money(client.pending)}</Text>
+        <Text style={s.note}>
+          {client.pending > 0 ? "por cobrar" : "al día"}
+        </Text>
+      </View>
+      <Icon name="chevron-forward" size={14} />
+    </Pressable>
+  );
+});
+
 export function ClientsScreen({
   onSelect,
 }: {
   onSelect: (id: string) => void;
 }) {
-  const { store } = useStore();
+  const { reservations } = useStore();
   const [query, setQuery] = useState("");
-  const names = [...new Set(store.reservations.map((item) => item.client))];
+  const deferredQuery = useDeferredValue(query);
+  const clients = useMemo(() => summarizeClients(reservations), [reservations]);
+  const visible = useMemo(
+    () => filterClients(clients, deferredQuery),
+    [clients, deferredQuery],
+  );
+  const renderClient = useCallback(
+    ({ item }: { item: ClientSummary }) => (
+      <ClientRow client={item} onSelect={onSelect} />
+    ),
+    [onSelect],
+  );
   return (
-    <View>
-      <View style={s.search}>
-        <Icon name="search-outline" size={18} />
-        <TextInput
-          accessibilityLabel="Buscar clientes"
-          style={s.input}
-          placeholder="Buscar cliente"
-          placeholderTextColor={C.muted}
-          value={query}
-          onChangeText={setQuery}
-          clearButtonMode="while-editing"
-        />
-      </View>
-      <Text style={s.count}>{names.length} clientes registrados</Text>
-      {names
-        .filter((name) => name.toLowerCase().includes(query.toLowerCase()))
-        .map((name) => {
-          const items = store.reservations.filter(
-            (item) => item.client === name,
-          );
-          const pending = items.reduce((sum, item) => sum + balance(item), 0);
-          return (
-            <Pressable
-              key={name}
-              accessibilityRole="button"
-              accessibilityLabel={`Ver apartado de ${name}`}
-              onPress={() => onSelect(items[0].id)}
-              style={({ pressed }) => [s.row, { opacity: pressed ? 0.5 : 1 }]}
-            >
-              <View style={s.avatar}>
-                <Text style={s.initials}>{initials(name)}</Text>
-              </View>
-              <View style={s.info}>
-                <Text style={s.name}>{name}</Text>
-                <Text style={s.phone}>
-                  {items[0].phone
-                    ? `+503 ${formatSalvadorPhone(items[0].phone)}`
-                    : "Sin teléfono"}
-                </Text>
-              </View>
-              <View style={s.amount}>
-                <Text style={s.money}>{money(pending)}</Text>
-                <Text style={s.note}>
-                  {pending > 0 ? "por cobrar" : "al día"}
-                </Text>
-              </View>
-              <Icon name="chevron-forward" size={14} />
-            </Pressable>
-          );
-        })}
-    </View>
+    <FlatList
+      data={visible}
+      keyExtractor={keyExtractor}
+      renderItem={renderClient}
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardDismissMode="interactive"
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={s.content}
+      initialNumToRender={14}
+      maxToRenderPerBatch={14}
+      windowSize={7}
+      ListHeaderComponent={
+        <>
+          <View style={s.search}>
+            <Icon name="search-outline" size={18} />
+            <TextInput
+              accessibilityLabel="Buscar clientes"
+              style={s.input}
+              placeholder="Buscar cliente"
+              placeholderTextColor={C.muted}
+              value={query}
+              onChangeText={setQuery}
+              clearButtonMode="while-editing"
+            />
+          </View>
+          <Text style={s.count}>{clients.length} clientes registrados</Text>
+        </>
+      }
+    />
   );
 }
 const s = StyleSheet.create({
+  content: { padding: 20, paddingBottom: 32 },
   search: {
     flexDirection: "row",
     alignItems: "center",
@@ -87,6 +128,7 @@ const s = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: C.border,
   },
+  pressed: { opacity: 0.5 },
   avatar: {
     width: 36,
     height: 36,

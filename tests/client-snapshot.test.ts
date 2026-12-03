@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { initialStore } from "../src/data.ts";
+import { initialStore } from "../src/domain/seed.ts";
 import {
   createSnapshot,
   parseSnapshot,
@@ -57,4 +57,27 @@ test("el enlace siempre dirige a la consulta pública, sin rutas del vendedor", 
     assert.deepEqual(parseSnapshot(url.hash), snapshot);
   }
   assert.throws(() => snapshotUrl("aparta://detail", snapshot));
+});
+
+test("las fotos locales no se incluyen en el enlace del cliente", () => {
+  for (const image of [
+    "file:///app/product-photos/p1.jpg",
+    "data:image/jpeg;base64,example",
+    "blob:https://aparta.example/photo",
+  ]) {
+    const store = structuredClone(initialStore);
+    store.products.find(
+      (product) => product.id === store.reservations[0].productId,
+    )!.image = image;
+    const snapshot = createSnapshot(store, store.reservations[0]);
+    const url = snapshotUrl("https://aparta.example", snapshot);
+    assert.equal(parseSnapshot(new URL(url).hash)?.product.image, "");
+    assert.equal(
+      store.products.find(
+        (product) => product.id === store.reservations[0].productId,
+      )!.image,
+      image,
+    );
+    assert.ok(url.length < 5000);
+  }
 });

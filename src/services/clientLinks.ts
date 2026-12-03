@@ -1,5 +1,5 @@
 import { Platform, Share } from "react-native";
-import type { Reservation, Store } from "../data";
+import type { Reservation, Store } from "../domain/types";
 import { createSnapshot, snapshotUrl } from "../domain/clientSnapshot";
 export async function shareClientLink(
   store: Store,

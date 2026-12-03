@@ -1,0 +1,128 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { balance } from "../src/domain/reservations.ts";
+import { initialStore } from "../src/domain/seed.ts";
+import {
+  addProduct,
+  addReservation,
+  createProduct,
+  createReservation,
+  markDelivered,
+  parseStoredStore,
+  recordPayment,
+  updateProfile,
+} from "../src/domain/store.ts";
+
+test("crear un apartado usa el precio del producto y registra el primer abono", () => {
+  const product = initialStore.products[0];
+  const reservation = createReservation(
+    { client: "Ana", phone: "", product, deposit: 20, due: "" },
+    "2026-11-08",
+    1731000123456,
+  );
+  assert.equal(reservation.id, "AP-123456");
+  assert.equal(reservation.total, product.price);
+  assert.equal(reservation.productId, product.id);
+  assert.deepEqual(reservation.payments, [
+    { id: "1731000123456", amount: 20, date: "2026-11-08" },
+  ]);
+  assert.equal(balance(reservation), 100);
+});
+
+test("un apartado sin abono empieza sin pagos", () => {
+  const reservation = createReservation(
+    {
+      client: "Ana",
+      phone: "",
+      product: initialStore.products[0],
+      deposit: 0,
+      due: "",
+    },
+    "2026-11-08",
+    1,
+  );
+  assert.deepEqual(reservation.payments, []);
+});
+
+test("los apartados nuevos van primero y los productos nuevos al final", () => {
+  const reservation = { ...initialStore.reservations[0], id: "AP-NEW" };
+  assert.equal(
+    addReservation(initialStore, reservation).reservations[0].id,
+    "AP-NEW",
+  );
+  const product = createProduct(
+    { name: "Gorra", price: 10, category: "Otros", image: "x" },
+    5,
+  );
+  const next = addProduct(initialStore, product);
+  assert.deepEqual(next.products.at(-1), {
+    id: "p5",
+    stock: 0,
+    name: "Gorra",
+    price: 10,
+    category: "Otros",
+    image: "x",
+  });
+  assert.equal(initialStore.products.length, 6);
+});
+
+test("registrar un abono solo reemplaza el apartado afectado", () => {
+  const before = structuredClone(initialStore);
+  const next = recordPayment(initialStore, "AP-1023", {
+    id: "z",
+    amount: 30,
+    date: "2026-11-08",
+  });
+  assert.equal(balance(next.reservations[1]), 0);
+  assert.notEqual(next.reservations[1], initialStore.reservations[1]);
+  next.reservations.forEach((item, index) => {
+    if (index !== 1) assert.equal(item, initialStore.reservations[index]);
+  });
+  assert.equal(next.products, initialStore.products);
+  assert.deepEqual(initialStore, before);
+});
+
+test("acciones sobre un apartado inexistente no cambian el negocio", () => {
+  assert.equal(
+    recordPayment(initialStore, "nope", {
+      id: "z",
+      amount: 1,
+      date: "2026-11-08",
+    }),
+    initialStore,
+  );
+  assert.equal(markDelivered(initialStore, "nope"), initialStore);
+});
+
+test("marcar como entregado es idempotente", () => {
+  const once = markDelivered(initialStore, "AP-1022");
+  assert.equal(once.reservations[2].delivered, true);
+  assert.equal(
+    markDelivered(once, "AP-1022").reservations[2],
+    once.reservations[2],
+  );
+});
+
+test("guardar el mismo perfil no produce un negocio nuevo", () => {
+  assert.equal(
+    updateProfile(initialStore, {
+      name: initialStore.name,
+      owner: initialStore.owner,
+    }),
+    initialStore,
+  );
+  assert.equal(
+    updateProfile(initialStore, { name: "Otra", owner: "Val" }).name,
+    "Otra",
+  );
+});
+
+test("los datos guardados se validan al cargarlos", () => {
+  assert.deepEqual(
+    parseStoredStore(JSON.stringify(initialStore)),
+    initialStore,
+  );
+  assert.throws(() => parseStoredStore("null"), /inválidos/);
+  assert.throws(() => parseStoredStore('{"name":"x"}'), /inválidos/);
+  assert.throws(() => parseStoredStore("{roto"));
+});
