@@ -1,6 +1,5 @@
 import { StyleSheet, Text, useWindowDimensions } from "react-native";
 import Animated, {
-  Easing,
   FadeInDown,
   FadeOutDown,
   ReduceMotion,
@@ -8,14 +7,14 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useToastMessage } from "../state/ToastProvider";
 import { C } from "../theme";
+import { EASE_OUT } from "./motion";
 import { Icon } from "./ui";
 
-const easeOut = Easing.bezier(0.23, 1, 0.32, 1);
 const entering = FadeInDown.duration(220)
-  .easing(easeOut)
+  .easing(EASE_OUT)
   .reduceMotion(ReduceMotion.System);
 const exiting = FadeOutDown.duration(180)
-  .easing(easeOut)
+  .easing(EASE_OUT)
   .reduceMotion(ReduceMotion.System);
 
 export function Toast() {

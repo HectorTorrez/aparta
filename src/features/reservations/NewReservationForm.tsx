@@ -1,6 +1,15 @@
+import { AmountColumns } from "@/components/AmountColumns";
+import { PERSON_NAME_MAX } from "@/domain/limits";
 import { DateField } from "@/components/inputs/DateField";
 import { PhoneField } from "@/components/inputs/PhoneField";
-import { Btn, Chip, Field, Icon } from "@/components/ui";
+import {
+  Btn,
+  Chip,
+  Field,
+  Icon,
+  ProductImage,
+  ProgressFill,
+} from "@/components/ui";
 import { filterClients, summarizeClients } from "@/domain/clients";
 import { availableProducts } from "@/domain/products";
 import { createReservation } from "@/domain/store";
@@ -24,7 +33,7 @@ import { formatAmountInput, parseAmount, roundCents } from "@/utils/numbers";
 import { formatSalvadorPhone, salvadorLocalDigits } from "@/utils/phone";
 import { router } from "expo-router";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 const openProductForm = () => router.push("/product");
 
@@ -173,6 +182,7 @@ export function NewReservationForm({
         </View>
         <Field
           label="Nombre del cliente"
+          maxLength={PERSON_NAME_MAX}
           value={client}
           set={setClient}
           placeholder="Ej. María Fernández"
@@ -323,10 +333,7 @@ export function NewReservationForm({
       {selectedProduct && (
         <View style={s.summaryCard}>
           <View style={s.summaryTop}>
-            <Image
-              source={{ uri: selectedProduct.image }}
-              style={s.summaryImage}
-            />
+            <ProductImage uri={selectedProduct.image} style={s.summaryImage} />
             <View style={s.flex}>
               <Text style={s.summaryLabel}>Resumen del apartado</Text>
               <Text style={s.summaryProduct} numberOfLines={1}>
@@ -335,42 +342,16 @@ export function NewReservationForm({
             </View>
           </View>
           <View style={s.summaryGrid}>
-            <View style={s.summaryCol}>
-              <Text style={s.summaryCaption}>Precio</Text>
-              <Text
-                style={s.summaryValue}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.72}
-              >
-                {money(selectedProduct.price)}
-              </Text>
-            </View>
-            <View style={s.summaryCol}>
-              <Text style={s.summaryCaption}>Abono</Text>
-              <Text
-                style={[s.summaryValue, { color: C.green }]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.72}
-              >
-                {money(validDeposit)}
-              </Text>
-            </View>
-            <View style={s.summaryCol}>
-              <Text style={s.summaryCaption}>Saldo</Text>
-              <Text
-                style={[s.summaryValue, { color: C.accent }]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.72}
-              >
-                {money(remaining)}
-              </Text>
-            </View>
+            <AmountColumns
+              items={[
+                { label: "Precio", value: money(selectedProduct.price) },
+                { label: "Abono", value: money(validDeposit), color: C.green },
+                { label: "Saldo", value: money(remaining), color: C.accent },
+              ]}
+            />
           </View>
           <View style={s.progress}>
-            <View style={[s.progressFill, { width: `${ratio * 100}%` }]} />
+            <ProgressFill ratio={ratio} color={C.green} />
           </View>
         </View>
       )}
@@ -484,19 +465,8 @@ const s = StyleSheet.create({
   },
   summaryProduct: { fontSize: 15, fontWeight: "600", color: C.dark },
   summaryGrid: {
-    flexDirection: "row",
-    justifyContent: "space-between",
     paddingTop: 12,
     borderTopWidth: 1,
     borderColor: C.borderSubtle,
-    gap: 8,
-  },
-  summaryCol: { gap: 4 },
-  summaryCaption: { fontSize: 12, color: C.secondary },
-  summaryValue: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: C.dark,
-    fontVariant: ["tabular-nums"],
   },
 });

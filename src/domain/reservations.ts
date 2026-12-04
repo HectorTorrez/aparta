@@ -11,6 +11,12 @@ export const RESERVATION_FILTERS = [
 
 export type ReservationFilter = (typeof RESERVATION_FILTERS)[number];
 
+export const isReservationFilter = (
+  value: unknown,
+): value is ReservationFilter =>
+  typeof value === "string" &&
+  (RESERVATION_FILTERS as readonly string[]).includes(value);
+
 export type ReservationStatus = "Entregado" | "Completado" | "En curso";
 
 export function paid(reservation: Reservation) {
@@ -42,6 +48,11 @@ export const progress = (reservation: Reservation) =>
   reservation.total > 0
     ? Math.min(1, paid(reservation) / reservation.total)
     : 1;
+
+export function progressPercent(reservation: Reservation) {
+  const percent = Math.floor(progress(reservation) * 100);
+  return balance(reservation) > 0 ? Math.min(99, percent) : 100;
+}
 
 export function matchesFilter(
   reservation: Reservation,

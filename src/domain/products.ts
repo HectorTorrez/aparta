@@ -1,3 +1,4 @@
+import { count } from "../utils/format.ts";
 import { normalizeSearch } from "../utils/search.ts";
 import type { Product, ProductIndex } from "./types.ts";
 
@@ -6,6 +7,9 @@ export const indexProducts = (products: readonly Product[]): ProductIndex =>
 
 export const DEFAULT_CATEGORY = "Otros";
 export const ALL_CATEGORIES = "Todas";
+
+export const categoryOf = (product: Pick<Product, "category">) =>
+  product.category.trim() || DEFAULT_CATEGORY;
 
 const productSearchKeys = new WeakMap<Product, string>();
 
@@ -21,7 +25,7 @@ export function productCategories(products: readonly Product[]): string[] {
   const seen = new Set<string>();
   const categories: string[] = [];
   for (const product of products) {
-    const category = product.category.trim() || DEFAULT_CATEGORY;
+    const category = categoryOf(product);
     if (!seen.has(category)) {
       seen.add(category);
       categories.push(category);
@@ -37,7 +41,7 @@ export function availableProducts(products: readonly Product[]): Product[] {
 export function stockLabel(stock: number): string {
   if (stock <= 0) return "Agotado";
   if (stock === 1) return "Pieza única";
-  return `${stock} disponibles`;
+  return `${count(stock)} disponibles`;
 }
 
 export function filterProducts(
@@ -49,7 +53,7 @@ export function filterProducts(
   const filterByCategory = Boolean(category && category !== ALL_CATEGORIES);
   if (!needle && !filterByCategory) return [...products];
   return products.filter((product) => {
-    if (filterByCategory && product.category !== category) return false;
+    if (filterByCategory && categoryOf(product) !== category) return false;
     return !needle || productSearchKey(product).includes(needle);
   });
 }

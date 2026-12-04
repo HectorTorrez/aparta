@@ -1,3 +1,4 @@
+import { AmountColumns } from "@/components/AmountColumns";
 import { Icon } from "@/components/ui";
 import {
   balance,
@@ -21,50 +22,17 @@ export const PaymentSummary = memo(function PaymentSummary({
   const remaining = balance(item);
   return (
     <View style={s.paymentSummary}>
-      <View style={s.metricCol}>
-        <Text style={s.smallLabel} numberOfLines={1}>
-          Total
-        </Text>
-        <Text
-          style={s.summaryValue}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.72}
-        >
-          {money(item.total)}
-        </Text>
-      </View>
-      <View style={s.divider} />
-      <View style={s.metricCol}>
-        <Text style={s.smallLabel} numberOfLines={1}>
-          Abonado
-        </Text>
-        <Text
-          style={[s.summaryValue, { color: C.green }]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.72}
-        >
-          {money(paidTotal)}
-        </Text>
-      </View>
-      <View style={s.divider} />
-      <View style={s.metricCol}>
-        <Text style={s.smallLabel} numberOfLines={1}>
-          Por pagar
-        </Text>
-        <Text
-          style={[
-            s.summaryValue,
-            { color: remaining > 0 ? C.accent : C.green },
-          ]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.72}
-        >
-          {money(remaining)}
-        </Text>
-      </View>
+      <AmountColumns
+        items={[
+          { label: "Total", value: money(item.total) },
+          { label: "Abonado", value: money(paidTotal), color: C.green },
+          {
+            label: "Por pagar",
+            value: money(remaining),
+            color: remaining > 0 ? C.accent : C.green,
+          },
+        ]}
+      />
     </View>
   );
 });
@@ -174,28 +142,12 @@ const s = StyleSheet.create({
   },
   flex: { flex: 1 },
   paymentSummary: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
     paddingVertical: 16,
     paddingHorizontal: 14,
     backgroundColor: C.bg,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: C.borderSubtle,
-    gap: 8,
-  },
-  metricCol: { flex: 1, gap: 4 },
-  divider: {
-    width: 1,
-    height: 32,
-    backgroundColor: C.border,
-  },
-  summaryValue: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: C.dark,
-    fontVariant: ["tabular-nums"],
   },
   emptyHistory: {
     flexDirection: "row",

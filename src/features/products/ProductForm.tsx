@@ -1,3 +1,4 @@
+import { CATEGORY_MAX, PRODUCT_NAME_MAX } from "@/domain/limits";
 import { Btn, Chip, Field, FieldError, Icon } from "@/components/ui";
 import { productCategories } from "@/domain/products";
 import { createProduct } from "@/domain/store";
@@ -195,6 +196,7 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
         <Text style={s.sectionHeading}>Detalles del producto</Text>
         <Field
           label="Nombre del producto"
+          maxLength={PRODUCT_NAME_MAX}
           value={productName}
           set={setProductName}
           placeholder="Ej. Tenis blancos"
@@ -264,6 +266,7 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
         </View>
         <Field
           label="Categoría"
+          maxLength={CATEGORY_MAX}
           value={category}
           set={setCategory}
           placeholder="Ej. Calzado, Ropa, Accesorios"

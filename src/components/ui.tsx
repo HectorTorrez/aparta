@@ -3,6 +3,7 @@ import { sanitizeDecimalInput } from "@/utils/numbers";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { useState } from "react";
 import {
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -10,17 +11,70 @@ import {
   View,
   type AccessibilityRole,
   type AccessibilityState,
+  type ImageStyle,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
 import {
   createCSSAnimatedComponent,
-  cubicBezier,
   useReducedMotion,
 } from "react-native-reanimated";
+import { EASE_OUT_CSS, PRESS_DURATION, STATE_DURATION } from "./motion";
 
-const pressEasing = cubicBezier(0.23, 1, 0.32, 1);
 const ButtonSurface = createCSSAnimatedComponent(View);
+
+export function ProductImage({
+  uri,
+  style,
+  iconSize = 20,
+}: {
+  uri?: string;
+  style: StyleProp<ImageStyle>;
+  iconSize?: number;
+}) {
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+  if (!uri || failedUri === uri)
+    return (
+      <View
+        style={[style as StyleProp<ViewStyle>, s.imageFallback]}
+        accessibilityLabel="Producto sin foto"
+      >
+        <Icon name="pricetag-outline" size={iconSize} color={C.muted} />
+      </View>
+    );
+  return (
+    <Image
+      source={{ uri }}
+      style={style}
+      onError={() => setFailedUri(uri)}
+    />
+  );
+}
+
+export function ProgressFill({
+  ratio,
+  color,
+}: {
+  ratio: number;
+  color: string;
+}) {
+  const reduced = useReducedMotion();
+  const clamped = Math.min(1, Math.max(0, ratio));
+  return (
+    <ButtonSurface
+      style={[
+        s.progressFill,
+        {
+          width: `${clamped * 100}%`,
+          backgroundColor: color,
+          transitionProperty: ["width", "backgroundColor"],
+          transitionDuration: reduced ? "0ms" : STATE_DURATION,
+          transitionTimingFunction: EASE_OUT_CSS,
+        },
+      ]}
+    />
+  );
+}
 
 export function PressableScale({
   children,
@@ -64,8 +118,8 @@ export function PressableScale({
             transform: [{ scale: pressed && !reduced ? scale : 1 }],
             opacity: disabled ? 0.45 : pressed ? 0.9 : 1,
             transitionProperty: ["transform", "opacity"],
-            transitionDuration: reduced ? "0ms" : "120ms",
-            transitionTimingFunction: pressEasing,
+            transitionDuration: PRESS_DURATION,
+            transitionTimingFunction: EASE_OUT_CSS,
           },
         ]}
       >
@@ -204,8 +258,8 @@ export function Btn({
             transform: [{ scale: pressed && !reduced ? 0.98 : 1 }],
             opacity: disabled ? 0.45 : pressed ? 0.88 : 1,
             transitionProperty: ["transform", "opacity"],
-            transitionDuration: reduced ? "0ms" : "120ms",
-            transitionTimingFunction: pressEasing,
+            transitionDuration: PRESS_DURATION,
+            transitionTimingFunction: EASE_OUT_CSS,
           },
         ]}
       >
@@ -436,4 +490,16 @@ const s = StyleSheet.create({
     backgroundColor: C.secondary,
   },
   pillText: { fontSize: 11, fontWeight: "600", color: C.secondary },
+  imageFallback: {
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: C.wash,
+  },
+  progressFill: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: 999,
+  },
 });

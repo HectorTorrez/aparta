@@ -8,8 +8,6 @@ import {
 import {
   Alert,
   FlatList,
-  Image,
-  Modal,
   Platform,
   Pressable,
   RefreshControl,
@@ -21,19 +19,27 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Btn, Chip, Icon, PressableScale } from "../../components/ui";
+import { BottomSheet } from "../../components/BottomSheet";
+import {
+  Btn,
+  Chip,
+  Icon,
+  PressableScale,
+  ProductImage,
+} from "../../components/ui";
 import {
   ALL_CATEGORIES,
+  categoryOf,
   filterProducts,
   productCategories,
   stockLabel,
 } from "../../domain/products";
 import type { Product } from "../../domain/types";
-import { selectionFeedback, successFeedback } from "../../services/feedback";
+import { destructiveFeedback, selectionFeedback } from "../../services/feedback";
 import { useStore, useStoreActions } from "../../state/StoreProvider";
 import { useNotify } from "../../state/ToastProvider";
 import { C, cardElevation } from "../../theme";
-import { money } from "../../utils/format";
+import { count, money } from "../../utils/format";
 
 const keyExtractor = (item: Product) => item.id;
 
@@ -63,24 +69,12 @@ const ProductCard = memo(function ProductCard({
         style={[s.card, soldOut && s.cardSoldOut]}
       >
         <View style={s.imageWrap}>
-          <Image source={{ uri: product.image }} style={s.image} />
+          <ProductImage uri={product.image} style={s.image} />
           <View style={s.categoryBadge}>
             <Text style={s.categoryText} numberOfLines={1}>
-              {product.category}
+              {categoryOf(product)}
             </Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Administrar stock de ${product.name}`}
-            hitSlop={10}
-            onPress={() => {
-              selectionFeedback();
-              onManage(product);
-            }}
-            style={s.manageBtn}
-          >
-            <Icon name="ellipsis-horizontal" size={16} color={C.dark} />
-          </Pressable>
           <View
             style={[
               s.stockBadge,
@@ -105,12 +99,7 @@ const ProductCard = memo(function ProductCard({
             {product.name}
           </Text>
           <View style={s.priceRow}>
-            <Text
-              style={s.price}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
-            >
+            <Text style={s.price}>
               {money(product.price)}
             </Text>
             {soldOut ? (
@@ -126,6 +115,18 @@ const ProductCard = memo(function ProductCard({
           </View>
         </View>
       </PressableScale>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Administrar stock de ${product.name}`}
+        hitSlop={10}
+        onPress={() => {
+          selectionFeedback();
+          onManage(product);
+        }}
+        style={s.manageBtn}
+      >
+        <Icon name="ellipsis-horizontal" size={16} color={C.dark} />
+      </Pressable>
     </View>
   );
 });
@@ -147,6 +148,7 @@ export function ProductCatalog({
   const [category, setCategory] = useState(ALL_CATEGORIES);
   const [refreshing, setRefreshing] = useState(false);
   const [managingId, setManagingId] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const deferredQuery = useDeferredValue(query);
 
   const managing = useMemo(
@@ -171,7 +173,10 @@ export function ProductCatalog({
 
   const openManage = useCallback((product: Product) => {
     setManagingId(product.id);
+    setSheetOpen(true);
   }, []);
+
+  const closeManage = useCallback(() => setSheetOpen(false), []);
 
   const renderProduct = useCallback(
     ({ item }: { item: Product }) => (
@@ -196,9 +201,9 @@ export function ProductCatalog({
     if (!managing) return;
     const target = managing;
     const perform = () => {
-      setManagingId(null);
+      setSheetOpen(false);
       actions.deleteProduct(target.id);
-      successFeedback();
+      destructiveFeedback();
       notify("Producto eliminado del catálogo.");
     };
     if (Platform.OS === "web") {
@@ -303,7 +308,7 @@ export function ProductCatalog({
                   </ScrollView>
                 )}
                 <Text style={s.count}>
-                  {filtered.length} producto{filtered.length !== 1 ? "s" : ""}
+                  {count(filtered.length)} producto{filtered.length !== 1 ? "s" : ""}
                 </Text>
               </>
             )}
@@ -328,93 +333,77 @@ export function ProductCatalog({
         }
       />
 
-      <Modal
-        visible={managing !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setManagingId(null)}
+      <BottomSheet
+        visible={sheetOpen && managing !== null}
+        onClose={closeManage}
+        closeLabel="Cerrar menú de producto"
+        style={[s.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}
       >
-        <View style={s.sheetBackdrop}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cerrar menú de producto"
-            style={StyleSheet.absoluteFill}
-            onPress={() => setManagingId(null)}
-          />
-          {managing && (
-            <View
-              style={[
-                s.sheet,
-                { paddingBottom: Math.max(insets.bottom, 16) + 8 },
-              ]}
-            >
-              <View style={s.grabber} />
-              <View style={s.sheetHead}>
-                <Image
-                  source={{ uri: managing.image }}
-                  style={s.sheetThumb}
-                />
-                <View style={s.flex}>
-                  <Text style={s.sheetTitle} numberOfLines={1}>
-                    {managing.name}
-                  </Text>
-                  <Text style={s.sheetMeta}>
-                    {money(managing.price)} · {stockLabel(managing.stock)}
-                  </Text>
-                </View>
+        {managing && (
+          <>
+            <View style={s.grabber} />
+            <View style={s.sheetHead}>
+              <ProductImage uri={managing.image} style={s.sheetThumb} />
+              <View style={s.flex}>
+                <Text style={s.sheetTitle} numberOfLines={1}>
+                  {managing.name}
+                </Text>
+                <Text style={s.sheetMeta}>
+                  {money(managing.price)} · {stockLabel(managing.stock)}
+                </Text>
               </View>
-
-              <View style={s.stockControl}>
-                <Text style={s.stockLabel}>Unidades disponibles</Text>
-                <View style={s.stepper}>
-                  <PressableScale
-                    accessibilityLabel="Restar una unidad"
-                    disabled={managing.stock <= 0}
-                    onPress={() => changeStock(-1)}
-                    scale={0.92}
-                    style={s.stepBtn}
-                  >
-                    <Icon name="remove" size={20} color={C.dark} />
-                  </PressableScale>
-                  <Text style={s.stepValue}>{managing.stock}</Text>
-                  <PressableScale
-                    accessibilityLabel="Sumar una unidad"
-                    onPress={() => changeStock(1)}
-                    scale={0.92}
-                    style={s.stepBtn}
-                  >
-                    <Icon name="add" size={20} color={C.dark} />
-                  </PressableScale>
-                </View>
-                <View style={s.quickStockRow}>
-                  <Chip label="+1" onPress={() => changeStock(1)} />
-                  <Chip label="+5" onPress={() => changeStock(5)} />
-                  <Chip label="+10" onPress={() => changeStock(10)} />
-                </View>
-              </View>
-
-              {managing.stock > 0 && (
-                <Btn
-                  label="Crear apartado con este producto"
-                  icon="add"
-                  tone="accent"
-                  onPress={() => {
-                    const id = managing.id;
-                    setManagingId(null);
-                    openNew(id);
-                  }}
-                />
-              )}
-              <Btn
-                label="Eliminar producto"
-                icon="trash-outline"
-                secondary
-                onPress={confirmDelete}
-              />
             </View>
-          )}
-        </View>
-      </Modal>
+
+            <View style={s.stockControl}>
+              <Text style={s.stockLabel}>Unidades disponibles</Text>
+              <View style={s.stepper}>
+                <PressableScale
+                  accessibilityLabel="Restar una unidad"
+                  disabled={managing.stock <= 0}
+                  onPress={() => changeStock(-1)}
+                  scale={0.95}
+                  style={s.stepBtn}
+                >
+                  <Icon name="remove" size={20} color={C.dark} />
+                </PressableScale>
+                <Text style={s.stepValue}>{managing.stock}</Text>
+                <PressableScale
+                  accessibilityLabel="Sumar una unidad"
+                  onPress={() => changeStock(1)}
+                  scale={0.95}
+                  style={s.stepBtn}
+                >
+                  <Icon name="add" size={20} color={C.dark} />
+                </PressableScale>
+              </View>
+              <View style={s.quickStockRow}>
+                <Chip label="+1" onPress={() => changeStock(1)} />
+                <Chip label="+5" onPress={() => changeStock(5)} />
+                <Chip label="+10" onPress={() => changeStock(10)} />
+              </View>
+            </View>
+
+            {managing.stock > 0 && (
+              <Btn
+                label="Crear apartado con este producto"
+                icon="add"
+                tone="accent"
+                onPress={() => {
+                  const id = managing.id;
+                  setSheetOpen(false);
+                  openNew(id);
+                }}
+              />
+            )}
+            <Btn
+              label="Eliminar producto"
+              icon="trash-outline"
+              secondary
+              onPress={confirmDelete}
+            />
+          </>
+        )}
+      </BottomSheet>
     </>
   );
 }
@@ -452,8 +441,8 @@ const s = StyleSheet.create({
     overflow: "hidden",
     ...cardElevation,
   },
-  full: { width: "100%" },
-  half: { flex: 1 },
+  full: { width: "100%", position: "relative" },
+  half: { flex: 1, position: "relative" },
   imageWrap: { position: "relative" },
   image: {
     width: "100%",
@@ -468,7 +457,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 999,
-    maxWidth: "70%",
+    maxWidth: "62%",
   },
   categoryText: {
     fontSize: 10,
@@ -564,11 +553,6 @@ const s = StyleSheet.create({
     color: C.secondary,
     textAlign: "center",
     lineHeight: 20,
-  },
-  sheetBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(25, 28, 22, 0.45)",
-    justifyContent: "flex-end",
   },
   sheet: {
     backgroundColor: C.surface,

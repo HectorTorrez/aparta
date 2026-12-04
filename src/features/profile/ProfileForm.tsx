@@ -1,3 +1,4 @@
+import { PERSON_NAME_MAX, STORE_NAME_MAX } from "@/domain/limits";
 import { Btn, Field, Icon, StatusPill } from "@/components/ui";
 import {
   hasFieldErrors,
@@ -125,6 +126,7 @@ export function ProfileForm({ onComplete }: { onComplete: () => void }) {
       <View style={s.card}>
         <Field
           label="Tu nombre"
+          maxLength={PERSON_NAME_MAX}
           value={owner}
           set={setOwner}
           placeholder="Ej. Ana López"
@@ -134,6 +136,7 @@ export function ProfileForm({ onComplete }: { onComplete: () => void }) {
         />
         <Field
           label="Nombre de tu negocio"
+          maxLength={STORE_NAME_MAX}
           value={storeName}
           set={setStoreName}
           placeholder="Ej. Tienda Aurora"

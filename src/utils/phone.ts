@@ -18,3 +18,11 @@ export function storedSalvadorPhone(input: string): string {
   const digits = salvadorLocalDigits(input);
   return digits ? `503${digits}` : "";
 }
+
+export function formatStoredPhone(stored: string): string {
+  const digits = stored.replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("503") && digits.length === 11)
+    return `+503 ${formatSalvadorPhone(digits.slice(3))}`;
+  return `+${digits}`;
+}

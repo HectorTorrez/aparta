@@ -9,7 +9,9 @@ import {
   View,
 } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { FixtureToggle } from "../src/components/FixtureToggle";
 import { Toast } from "../src/components/Toast";
 import { Icon } from "../src/components/ui";
 import {
@@ -18,6 +20,7 @@ import {
   useAuthSession,
 } from "../src/state/AuthProvider";
 import { StoreProvider, useStoreReady } from "../src/state/StoreProvider";
+import { useFixture } from "../src/state/fixtureMode";
 import { ToastProvider } from "../src/state/ToastProvider";
 import { C } from "../src/theme";
 
@@ -40,16 +43,18 @@ function RootNavigation() {
   const session = useAuthSession();
   const segments = useSegments();
   const reduced = useReducedMotion();
+  const fixture = useFixture();
   const inAuthGroup = segments[0] === "(auth)";
+  const signedIn = session !== null || fixture !== "real";
 
   useEffect(() => {
     if (!authReady || !storeReady) return;
-    if (!session && !inAuthGroup) {
+    if (!signedIn && !inAuthGroup) {
       router.replace("/(auth)/login");
-    } else if (session && inAuthGroup) {
+    } else if (signedIn && inAuthGroup) {
       router.replace("/");
     }
-  }, [authReady, storeReady, session, inAuthGroup]);
+  }, [authReady, storeReady, signedIn, inAuthGroup]);
 
   if (!storeReady || !authReady)
     return (
@@ -118,6 +123,7 @@ function RootNavigation() {
         />
       </Stack>
       <Toast />
+      <FixtureToggle />
     </>
   );
 }
@@ -126,25 +132,30 @@ export default function RootLayout() {
   const segments = useSegments();
   if (segments[0] === "apartado")
     return (
-      <SafeAreaProvider>
-        <StatusBar style="dark" />
-        <Slot />
-      </SafeAreaProvider>
+      <GestureHandlerRootView style={s.root}>
+        <SafeAreaProvider>
+          <StatusBar style="dark" />
+          <Slot />
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
     );
   return (
-    <SafeAreaProvider>
-      <ToastProvider>
-        <AuthProvider>
-          <StoreProvider>
-            <RootNavigation />
-          </StoreProvider>
-        </AuthProvider>
-      </ToastProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={s.root}>
+      <SafeAreaProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <StoreProvider>
+              <RootNavigation />
+            </StoreProvider>
+          </AuthProvider>
+        </ToastProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
 const s = StyleSheet.create({
+  root: { flex: 1 },
   loading: {
     flex: 1,
     justifyContent: "center",

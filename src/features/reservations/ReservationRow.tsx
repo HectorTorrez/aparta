@@ -1,6 +1,11 @@
 import { memo } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
-import { Icon, PressableScale, StatusPill } from "../../components/ui";
+import { StyleSheet, Text, View } from "react-native";
+import {
+  Icon,
+  PressableScale,
+  ProductImage,
+  StatusPill,
+} from "../../components/ui";
 import {
   balance,
   isOverdue,
@@ -40,10 +45,10 @@ export const ReservationRow = memo(function ReservationRow({
       scale={0.985}
       style={s.card}
     >
-      <Image source={{ uri: product?.image }} style={s.image} />
+      <ProductImage uri={product?.image} style={s.image} />
       <View style={s.info}>
         <View style={s.topRow}>
-          <Text numberOfLines={1} style={s.name}>
+          <Text numberOfLines={2} style={s.name}>
             {item.client}
           </Text>
           <StatusPill label={label} tone={tone} />
@@ -63,7 +68,7 @@ export const ReservationRow = memo(function ReservationRow({
           />
         </View>
         <View style={s.bottomRow}>
-          <Text numberOfLines={1} style={s.caption}>
+          <Text numberOfLines={2} style={s.caption}>
             {money(paidTotal)} / {money(item.total)}
             {item.due ? ` · ${dateLabel(item.due)}` : ""}
           </Text>
@@ -102,7 +107,7 @@ const s = StyleSheet.create({
   info: { flex: 1, gap: 5, minWidth: 0 },
   topRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     gap: 8,
   },
@@ -124,7 +129,7 @@ const s = StyleSheet.create({
   progressFill: { height: "100%", borderRadius: 999 },
   bottomRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-end",
     justifyContent: "space-between",
     gap: 8,
     marginTop: 2,

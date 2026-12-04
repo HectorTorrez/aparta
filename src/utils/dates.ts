@@ -3,6 +3,12 @@ const shortFormatter = new Intl.DateTimeFormat("es", {
   month: "short",
 });
 
+const shortYearFormatter = new Intl.DateTimeFormat("es", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
 const longFormatter = new Intl.DateTimeFormat("es-SV", {
   day: "numeric",
   month: "long",
@@ -30,13 +36,20 @@ const monthFormatter = new Intl.DateTimeFormat("es-SV", {
 
 export const atLocalNoon = (date: string) => new Date(`${date}T12:00:00`);
 
-export const dateLabel = (date: string) =>
-  shortFormatter.format(atLocalNoon(date));
+export function dateLabel(date: string, currentYear = new Date().getFullYear()) {
+  const value = atLocalNoon(date);
+  return value.getFullYear() === currentYear
+    ? shortFormatter.format(value)
+    : shortYearFormatter.format(value);
+}
 
 export const longDateLabel = (date: string) =>
   longFormatter.format(atLocalNoon(date));
 
-export const weekdayLabel = (date: Date) => weekdayFormatter.format(date);
+export function weekdayLabel(date: Date) {
+  const label = weekdayFormatter.format(date);
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
 
 export const dateTimeLabel = (timestamp: string | number) =>
   dateTimeFormatter.format(new Date(timestamp));

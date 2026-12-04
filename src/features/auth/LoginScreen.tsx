@@ -1,3 +1,4 @@
+import { BottomSheet } from "@/components/BottomSheet";
 import { PasswordField } from "@/components/inputs/PasswordField";
 import { Btn, Field, Icon, PressableScale } from "@/components/ui";
 import {
@@ -16,7 +17,7 @@ import { C, cardElevation } from "@/theme";
 import { initials } from "@/utils/format";
 import { router } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AuthShell } from "./AuthShell";
 import { SocialAuthButtons } from "./SocialAuthButtons";
@@ -39,6 +40,7 @@ export function LoginScreen() {
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [bioAccounts, setBioAccounts] = useState<AuthUser[]>([]);
+  const [chooserOpen, setChooserOpen] = useState(false);
 
   const fieldErrors = useMemo(
     () => validateLoginFields({ email, password }),
@@ -109,6 +111,7 @@ export function LoginScreen() {
         notify(`Hola, ${result.session.user.owner}.`);
       } else if (result.kind === "choose") {
         setBioAccounts(result.accounts);
+        setChooserOpen(true);
       }
     } catch (cause) {
       errorFeedback();
@@ -123,17 +126,19 @@ export function LoginScreen() {
     }
   };
 
+  const closeChooser = useCallback(() => setChooserOpen(false), []);
+
   const pickBiometricAccount = async (userId: string) => {
     if (busy) return;
     selectionFeedback();
     setBusy(true);
     try {
       const session = await auth.completeBiometricAccount(userId);
-      setBioAccounts([]);
+      setChooserOpen(false);
       successFeedback();
       notify(`Hola, ${session.user.owner}.`);
     } catch (cause) {
-      setBioAccounts([]);
+      setChooserOpen(false);
       errorFeedback();
       notify(
         cause instanceof Error
@@ -241,60 +246,45 @@ export function LoginScreen() {
         </Pressable>
       </View>
 
-      <Modal
-        visible={bioAccounts.length > 0}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setBioAccounts([])}
+      <BottomSheet
+        visible={chooserOpen}
+        onClose={closeChooser}
+        closeLabel="Cerrar selector de cuenta"
+        style={[s.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}
       >
-        <View style={s.sheetBackdrop}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cerrar selector de cuenta"
-            style={StyleSheet.absoluteFill}
-            onPress={() => setBioAccounts([])}
-          />
-          <View
-            style={[
-              s.sheet,
-              { paddingBottom: Math.max(insets.bottom, 16) + 8 },
-            ]}
-          >
-            <View style={s.grabber} />
-            <Text style={s.sheetTitle}>Elige tu negocio</Text>
-            <Text style={s.sheetSubtitle}>
-              Selecciona la cuenta con la que deseas ingresar.
-            </Text>
-            <View style={s.accountList}>
-              {bioAccounts.map((account) => (
-                <PressableScale
-                  key={account.id}
-                  accessibilityLabel={`Ingresar a ${account.storeName}`}
-                  disabled={busy}
-                  onPress={() => void pickBiometricAccount(account.id)}
-                  scale={0.985}
-                  style={s.accountRow}
-                >
-                  <View style={s.avatar}>
-                    <Text style={s.avatarText}>
-                      {initials(account.storeName || account.owner)}
-                    </Text>
-                  </View>
-                  <View style={s.flex}>
-                    <Text style={s.accountStore} numberOfLines={1}>
-                      {account.storeName}
-                    </Text>
-                    <Text style={s.accountOwner} numberOfLines={1}>
-                      {account.owner}
-                    </Text>
-                  </View>
-                  <Icon name="chevron-forward" size={16} color={C.muted} />
-                </PressableScale>
-              ))}
-            </View>
-          </View>
+        <View style={s.grabber} />
+        <Text style={s.sheetTitle}>Elige tu negocio</Text>
+        <Text style={s.sheetSubtitle}>
+          Selecciona la cuenta con la que deseas ingresar.
+        </Text>
+        <View style={s.accountList}>
+          {bioAccounts.map((account) => (
+            <PressableScale
+              key={account.id}
+              accessibilityLabel={`Ingresar a ${account.storeName}`}
+              disabled={busy}
+              onPress={() => void pickBiometricAccount(account.id)}
+              scale={0.985}
+              style={s.accountRow}
+            >
+              <View style={s.avatar}>
+                <Text style={s.avatarText}>
+                  {initials(account.storeName || account.owner)}
+                </Text>
+              </View>
+              <View style={s.flex}>
+                <Text style={s.accountStore} numberOfLines={1}>
+                  {account.storeName}
+                </Text>
+                <Text style={s.accountOwner} numberOfLines={1}>
+                  {account.owner}
+                </Text>
+              </View>
+              <Icon name="chevron-forward" size={16} color={C.muted} />
+            </PressableScale>
+          ))}
         </View>
-      </Modal>
+      </BottomSheet>
     </AuthShell>
   );
 }
@@ -343,11 +333,6 @@ const s = StyleSheet.create({
   },
   footerText: { fontSize: 14, color: C.secondary },
   footerLink: { fontSize: 14, fontWeight: "700", color: C.dark },
-  sheetBackdrop: {
-    flex: 1,
-    backgroundColor: "rgba(25, 28, 22, 0.45)",
-    justifyContent: "flex-end",
-  },
   sheet: {
     backgroundColor: C.surface,
     borderTopLeftRadius: 24,

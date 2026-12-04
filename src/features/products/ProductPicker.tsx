@@ -7,7 +7,6 @@ import {
 } from "react";
 import {
   FlatList,
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -17,7 +16,13 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Chip, FieldError, Icon, PressableScale } from "../../components/ui";
+import {
+  Chip,
+  FieldError,
+  Icon,
+  PressableScale,
+  ProductImage,
+} from "../../components/ui";
 import {
   ALL_CATEGORIES,
   filterProducts,
@@ -51,7 +56,7 @@ const ProductOptionRow = memo(function ProductOptionRow({
       scale={0.985}
       style={[s.optionRow, selected && s.optionSelected]}
     >
-      <Image source={{ uri: product.image }} style={s.optionImage} />
+      <ProductImage uri={product.image} style={s.optionImage} />
       <View style={s.optionInfo}>
         <Text style={s.optionCategory} numberOfLines={1}>
           {product.category} · {stockLabel(product.stock)}
@@ -133,7 +138,7 @@ export function ProductPicker({
     <View style={s.wrapper}>
       {selected && products.length > 1 && (
         <View style={s.selectedBanner}>
-          <Image source={{ uri: selected.image }} style={s.selectedImage} />
+          <ProductImage uri={selected.image} style={s.selectedImage} />
           <View style={s.selectedInfo}>
             <Text style={s.selectedTag}>SELECCIONADO</Text>
             <Text style={s.selectedName} numberOfLines={1}>

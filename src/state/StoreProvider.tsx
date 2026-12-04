@@ -39,7 +39,9 @@ import {
   apiUpdateProfile,
   fetchStore,
 } from "../services/storeApi";
+import { fixtureStore } from "../domain/fixtures";
 import { useAuthActions, useAuthReady, useAuthSession } from "./AuthProvider";
+import { useFixture } from "./fixtureMode";
 import { useNotify } from "./ToastProvider";
 import { today } from "../utils/dates";
 
@@ -76,6 +78,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const sessionRef = useRef(session);
   sessionRef.current = session;
+  const fixture = useFixture();
+  const fixtureRef = useRef(fixture);
+  fixtureRef.current = fixture;
 
   const withFreshToken = useCallback(
     async <T,>(run: (token: string) => Promise<T>): Promise<T> => {
@@ -99,8 +104,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [authActions],
   );
 
+  const sync = useCallback(
+    async (run: (token: string) => Promise<unknown>) => {
+      if (fixtureRef.current !== "real") return;
+      await withFreshToken(run);
+    },
+    [withFreshToken],
+  );
+
   useEffect(() => {
     if (!authReady) return;
+    const fixed = fixtureStore(fixture, today());
+    if (fixed) {
+      setStore(fixed);
+      setReady(true);
+      return;
+    }
     if (!session) {
       setStore(EMPTY_STORE);
       setReady(true);
@@ -134,7 +153,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, [authReady, session?.user.id, withFreshToken, notify]);
+  }, [authReady, session?.user.id, fixture, withFreshToken, notify]);
 
   const products = useMemo(
     () => indexProducts(store.products),
@@ -144,6 +163,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const actions = useMemo<StoreActions>(
     () => ({
       refresh: async () => {
+        const fixed = fixtureStore(fixtureRef.current, today());
+        if (fixed) {
+          setStore(fixed);
+          return;
+        }
         if (!sessionRef.current) return;
         try {
           const remote = await withFreshToken((token) => fetchStore(token));
@@ -164,7 +188,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           previous = prev;
           return addProduct(prev, product);
         });
-        void withFreshToken((token) => apiCreateProduct(token, product)).catch(
+        void sync((token) => apiCreateProduct(token, product)).catch(
           (cause) => {
             if (previous) setStore(previous);
             errorFeedback();
@@ -183,7 +207,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           previous = prev;
           return updateProductStock(prev, productId, stock);
         });
-        void withFreshToken((token) =>
+        void sync((token) =>
           apiUpdateProductStock(token, productId, stock),
         ).catch((cause) => {
           if (previous) setStore(previous);
@@ -202,7 +226,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           previous = prev;
           return deleteProduct(prev, productId);
         });
-        void withFreshToken((token) =>
+        void sync((token) =>
           apiDeleteProduct(token, productId),
         ).catch((cause) => {
           if (previous) setStore(previous);
@@ -221,7 +245,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           previous = prev;
           return addReservation(prev, reservation);
         });
-        void withFreshToken((token) =>
+        void sync((token) =>
           apiCreateReservation(token, reservation),
         ).catch((cause) => {
           if (previous) setStore(previous);
@@ -240,7 +264,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           previous = prev;
           return cancelReservation(prev, reservationId);
         });
-        void withFreshToken((token) =>
+        void sync((token) =>
           apiCancelReservation(token, reservationId),
         ).catch((cause) => {
           if (previous) setStore(previous);
@@ -259,7 +283,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           previous = prev;
           return recordPayment(prev, id, payment);
         });
-        void withFreshToken((token) =>
+        void sync((token) =>
           apiRecordPayment(token, id, payment),
         ).catch((cause) => {
           if (previous) setStore(previous);
@@ -279,7 +303,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           previous = prev;
           return markDelivered(prev, id, date);
         });
-        void withFreshToken((token) => apiMarkDelivered(token, id, date)).catch(
+        void sync((token) => apiMarkDelivered(token, id, date)).catch(
           (cause) => {
             if (previous) setStore(previous);
             errorFeedback();
@@ -298,7 +322,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           previous = prev;
           return updateProfile(prev, profile);
         });
-        void withFreshToken((token) => apiUpdateProfile(token, profile)).catch(
+        void sync((token) => apiUpdateProfile(token, profile)).catch(
           (cause) => {
             if (previous) setStore(previous);
             errorFeedback();
@@ -312,7 +336,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         );
       },
     }),
-    [withFreshToken, notify],
+    [withFreshToken, sync, notify],
   );
 
   return (

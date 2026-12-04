@@ -14,6 +14,7 @@ import {
   RESERVATION_FILTERS,
   countReservationsByFilter,
   filterReservations,
+  isReservationFilter,
   type ReservationFilter,
 } from "../../domain/reservations";
 import type { Reservation } from "../../domain/types";
@@ -24,6 +25,7 @@ import {
   useStoreActions,
 } from "../../state/StoreProvider";
 import { C } from "../../theme";
+import { count } from "../../utils/format";
 import { ReservationRow } from "./ReservationRow";
 
 const keyExtractor = (item: Reservation) => item.id;
@@ -31,15 +33,24 @@ const keyExtractor = (item: Reservation) => item.id;
 export function ReservationList({
   openNew,
   onSelect,
+  requestedFilter,
 }: {
   openNew: () => void;
   onSelect: (id: string) => void;
+  requestedFilter?: string;
 }) {
   const { reservations } = useStore();
   const products = useProductIndex();
   const actions = useStoreActions();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<ReservationFilter>("En curso");
+  const [filter, setFilter] = useState<ReservationFilter>(
+    isReservationFilter(requestedFilter) ? requestedFilter : "En curso",
+  );
+  const [appliedRequest, setAppliedRequest] = useState(requestedFilter);
+  if (requestedFilter !== appliedRequest) {
+    setAppliedRequest(requestedFilter);
+    if (isReservationFilter(requestedFilter)) setFilter(requestedFilter);
+  }
   const [refreshing, setRefreshing] = useState(false);
   const deferredQuery = useDeferredValue(query);
 
@@ -127,7 +138,7 @@ export function ReservationList({
             {RESERVATION_FILTERS.map((value) => (
               <Chip
                 key={value}
-                label={`${value} (${counts[value]})`}
+                label={`${value} (${count(counts[value])})`}
                 selected={filter === value}
                 onPress={() => {
                   if (filter !== value) {
@@ -139,7 +150,7 @@ export function ReservationList({
             ))}
           </ScrollView>
           <Text style={s.count}>
-            Mostrando {filtered.length} apartado
+            Mostrando {count(filtered.length)} apartado
             {filtered.length !== 1 ? "s" : ""}
           </Text>
         </View>

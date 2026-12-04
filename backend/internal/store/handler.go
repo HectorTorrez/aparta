@@ -6,11 +6,22 @@ import (
 	"math"
 	"net/http"
 	"strings"
+	"unicode/utf8"
 
 	"aparta/backend/internal/auth"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
+
+const (
+	productNameMax = 120
+	categoryMax    = 40
+	priceMax       = 999999.99
+)
+
+func tooLong(value string, max int) bool {
+	return utf8.RuneCountInString(value) > max
+}
 
 type ProductDTO struct {
 	ID       string  `json:"id"`
@@ -28,14 +39,14 @@ type PaymentDTO struct {
 }
 
 type ReservationDTO struct {
-	ID        string       `json:"id"`
-	Client    string       `json:"client"`
-	Phone     string       `json:"phone"`
-	ProductID string       `json:"productId"`
-	Total     float64      `json:"total"`
-	Payments  []PaymentDTO `json:"payments"`
-	Date      string       `json:"date"`
-	Due       string       `json:"due"`
+	ID          string       `json:"id"`
+	Client      string       `json:"client"`
+	Phone       string       `json:"phone"`
+	ProductID   string       `json:"productId"`
+	Total       float64      `json:"total"`
+	Payments    []PaymentDTO `json:"payments"`
+	Date        string       `json:"date"`
+	Due         string       `json:"due"`
 	Delivered   bool         `json:"delivered,omitempty"`
 	DeliveredAt string       `json:"deliveredAt,omitempty"`
 }
@@ -184,6 +195,10 @@ func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "Completa ambos nombres.")
 		return
 	}
+	if tooLong(owner, auth.PersonNameMax) || tooLong(name, auth.StoreNameMax) {
+		writeError(w, http.StatusBadRequest, "Usa máximo 80 caracteres en cada nombre.")
+		return
+	}
 	_, err = h.db.Exec(
 		r.Context(),
 		`UPDATE users SET owner = $1, store_name = $2, updated_at = NOW() WHERE id = $3`,
@@ -217,6 +232,14 @@ func (h *Handler) CreateProduct(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "Completa todos los campos del producto.")
 		return
 	}
+	if tooLong(body.Name, productNameMax) || tooLong(body.Category, categoryMax) {
+		writeError(w, http.StatusBadRequest, "El nombre o la categoría del producto es demasiado largo.")
+		return
+	}
+	if body.Price > priceMax {
+		writeError(w, http.StatusBadRequest, "El precio no puede superar $999,999.99.")
+		return
+	}
 	_, err = h.db.Exec(
 		r.Context(),
 		`INSERT INTO products (id, user_id, name, category, price, image, stock)
@@ -242,9 +265,13 @@ func (h *Handler) CreateReservation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	body.ID = strings.TrimSpace(body.ID)
-	body.Client = strings.TrimSpace(body.Client)
+	body.Client = strings.Join(strings.Fields(body.Client), " ")
 	if body.ID == "" || body.Client == "" || body.ProductID == "" {
 		writeError(w, http.StatusBadRequest, "Faltan datos para crear el apartado.")
+		return
+	}
+	if tooLong(body.Client, auth.PersonNameMax) {
+		writeError(w, http.StatusBadRequest, "Usa máximo 80 caracteres en el nombre del cliente.")
 		return
 	}
 

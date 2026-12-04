@@ -1,3 +1,4 @@
+import { PERSON_NAME_MAX, STORE_NAME_MAX } from "@/domain/limits";
 import { PasswordField } from "@/components/inputs/PasswordField";
 import { Btn, Field } from "@/components/ui";
 import { hasAuthErrors, validateRegisterFields } from "@/domain/auth";
@@ -111,6 +112,7 @@ export function RegisterScreen() {
       <View style={s.card}>
         <Field
           label="Tu nombre"
+          maxLength={PERSON_NAME_MAX}
           value={owner}
           set={setOwner}
           placeholder="Ej. Valeria Gómez"
@@ -120,6 +122,7 @@ export function RegisterScreen() {
         />
         <Field
           label="Nombre de tu negocio"
+          maxLength={STORE_NAME_MAX}
           value={storeName}
           set={setStoreName}
           placeholder="Ej. Tienda Aurora"

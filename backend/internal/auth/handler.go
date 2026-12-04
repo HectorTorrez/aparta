@@ -9,10 +9,16 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+const (
+	PersonNameMax = 80
+	StoreNameMax  = 80
 )
 
 var emailPattern = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]{2,}$`)
@@ -84,6 +90,10 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 	email := strings.ToLower(strings.TrimSpace(body.Email))
 	if len(owner) < 2 || len(storeName) < 2 {
 		writeError(w, http.StatusBadRequest, "Completa tu nombre y el nombre de tu negocio.")
+		return
+	}
+	if utf8.RuneCountInString(owner) > PersonNameMax || utf8.RuneCountInString(storeName) > StoreNameMax {
+		writeError(w, http.StatusBadRequest, "Usa máximo 80 caracteres en cada nombre.")
 		return
 	}
 	if !emailPattern.MatchString(email) {

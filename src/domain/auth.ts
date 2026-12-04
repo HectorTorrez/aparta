@@ -1,4 +1,5 @@
 import { hasFieldErrors } from "./validation.ts";
+import { PERSON_NAME_MAX, STORE_NAME_MAX } from "./limits.ts";
 
 export type AuthMethod = "email" | "google" | "apple";
 
@@ -87,10 +88,14 @@ export function validateRegisterFields(
   if (!input.owner.trim()) errors.owner = "Escribe tu nombre.";
   else if (input.owner.trim().length < 2)
     errors.owner = "Tu nombre debe tener al menos 2 caracteres.";
+  else if (Array.from(input.owner.trim()).length > PERSON_NAME_MAX)
+    errors.owner = `Usa máximo ${PERSON_NAME_MAX} caracteres.`;
   if (!input.storeName.trim())
     errors.storeName = "Escribe el nombre de tu negocio.";
   else if (input.storeName.trim().length < 2)
     errors.storeName = "El nombre del negocio debe tener al menos 2 caracteres.";
+  else if (Array.from(input.storeName.trim()).length > STORE_NAME_MAX)
+    errors.storeName = `Usa máximo ${STORE_NAME_MAX} caracteres.`;
   if (!input.email.trim()) errors.email = "Escribe tu correo electrónico.";
   else if (!isValidEmail(input.email))
     errors.email = "Escribe un correo electrónico válido.";

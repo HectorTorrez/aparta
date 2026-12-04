@@ -20,8 +20,8 @@ test("un cliente con varios apartados aparece una vez con la suma de sus saldos"
     }),
     reservation({
       id: "AP-1",
-      client: "Ana",
-      phone: "50370000001",
+      client: "  ana  ",
+      phone: "50370000002",
       total: 20.2,
       payments: [],
     }),
@@ -35,6 +35,7 @@ test("un cliente con varios apartados aparece una vez con la suma de sus saldos"
   ]);
   assert.equal(clients.length, 2);
   assert.deepEqual(clients[0], {
+    key: "ana|50370000002",
     name: "Ana",
     phone: "50370000002",
     pending: 50.3,
@@ -42,6 +43,22 @@ test("un cliente con varios apartados aparece una vez con la suma de sus saldos"
     reservationCount: 2,
   });
   assert.equal(clients[1].name, "Luis");
+});
+
+test("dos clientes con el mismo nombre y distinto teléfono se listan por separado", () => {
+  const clients = summarizeClients([
+    reservation({ id: "AP-2", client: "María José", phone: "50370000001" }),
+    reservation({ id: "AP-1", client: "María José", phone: "50370000002" }),
+  ]);
+  assert.equal(clients.length, 2);
+  assert.notEqual(clients[0].key, clients[1].key);
+});
+
+test("el nombre del cliente se muestra sin espacios de más", () => {
+  const [client] = summarizeClients([
+    reservation({ client: "  carlos   lópez ", phone: "50370000003" }),
+  ]);
+  assert.equal(client.name, "carlos lópez");
 });
 
 test("el directorio de ejemplo lista a cada cliente con su saldo", () => {

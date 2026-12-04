@@ -16,10 +16,10 @@ import {
 } from "../domain/clients";
 import { useStore, useStoreActions } from "../state/StoreProvider";
 import { C, cardElevation } from "../theme";
-import { initials, money } from "../utils/format";
-import { formatSalvadorPhone } from "../utils/phone";
+import { count, initials, money } from "../utils/format";
+import { formatStoredPhone } from "../utils/phone";
 
-const keyExtractor = (client: ClientSummary) => client.name;
+const keyExtractor = (client: ClientSummary) => client.key;
 
 const ClientRow = memo(function ClientRow({
   client,
@@ -47,9 +47,7 @@ const ClientRow = memo(function ClientRow({
           {client.name}
         </Text>
         <Text style={s.phone} numberOfLines={1}>
-          {client.phone
-            ? `+503 ${formatSalvadorPhone(client.phone)}`
-            : "Sin teléfono"}
+          {client.phone ? formatStoredPhone(client.phone) : "Sin teléfono"}
         </Text>
       </View>
       <View style={s.amount}>
@@ -140,7 +138,7 @@ export function ClientsScreen({
             )}
           </View>
           <Text style={s.count}>
-            {visible.length} cliente{visible.length !== 1 ? "s" : ""}
+            {count(visible.length)} cliente{visible.length !== 1 ? "s" : ""}
           </Text>
         </View>
       }

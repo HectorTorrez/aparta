@@ -1,7 +1,6 @@
 import { router } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import {
-  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -9,7 +8,12 @@ import {
   Text,
   View,
 } from "react-native";
-import { Btn, Icon, StatusPill } from "../components/ui";
+import {
+  Btn,
+  Icon,
+  ProductImage,
+  StatusPill,
+} from "../components/ui";
 import { getOverview } from "../domain/overview";
 import { isOverdue } from "../domain/reservations";
 import {
@@ -19,11 +23,15 @@ import {
 } from "../state/StoreProvider";
 import { C, cardElevation } from "../theme";
 import { dateLabel, today, weekdayLabel } from "../utils/dates";
-import { money } from "../utils/format";
+import { count, fitFontSize, money } from "../utils/format";
 
 const openDetail = (id: string) =>
   router.push({ pathname: "/detail", params: { id } });
 const openReservations = () => router.navigate("/apartados");
+const openReady = () =>
+  router.navigate({ pathname: "/apartados", params: { filter: "Pagados" } });
+const READY_PREVIEW = 3;
+const MISSING_PRODUCT = "Producto no disponible";
 const openNew = () => router.push("/new");
 const openProductForm = () => router.push("/product");
 
@@ -36,6 +44,10 @@ export function SummaryScreen() {
   const overview = useMemo(() => getOverview(store, day), [store, day]);
   const isNewBusiness = store.reservations.length === 0;
   const hasProducts = store.products.length > 0;
+  const readyPreview = overview.ready.slice(0, READY_PREVIEW);
+  const hiddenReady = overview.ready.length - readyPreview.length;
+  const pendingLabel = money(overview.pending);
+  const collectedLabel = money(overview.todayCollected);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -71,12 +83,12 @@ export function SummaryScreen() {
           </View>
         </View>
         <Text
-          style={s.balance}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.6}
+          style={[
+            s.balance,
+            { fontSize: fitFontSize(pendingLabel, 44, 11, 26) },
+          ]}
         >
-          {money(overview.pending)}
+          {pendingLabel}
         </Text>
         <Pressable
           accessibilityRole="button"
@@ -87,7 +99,7 @@ export function SummaryScreen() {
           ]}
         >
           <Text style={s.linkText}>
-            Ver {overview.activeCount} apartado
+            Ver {count(overview.activeCount)} apartado
             {overview.activeCount !== 1 ? "s" : ""} en curso
           </Text>
           <Icon name="arrow-forward" size={16} color="#DCE3CF" />
@@ -136,7 +148,7 @@ export function SummaryScreen() {
               <Text style={s.name}>1. Agrega tu primer producto</Text>
               <Text style={s.caption}>
                 {hasProducts
-                  ? `Listo · ${store.products.length} producto${store.products.length !== 1 ? "s" : ""} en catálogo`
+                  ? `Listo · ${count(store.products.length)} producto${store.products.length !== 1 ? "s" : ""} en catálogo`
                   : "Sube una foto, precio y si es pieza única o con stock"}
               </Text>
             </View>
@@ -168,25 +180,25 @@ export function SummaryScreen() {
           </View>
           <Text style={s.metricLabel}>Recibido hoy</Text>
           <Text
-            style={s.metricValue}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.6}
+            style={[
+              s.metricValue,
+              { fontSize: fitFontSize(collectedLabel, 24, 9, 16) },
+            ]}
           >
-            {money(overview.todayCollected)}
+            {collectedLabel}
           </Text>
           <Text style={s.metricNote}>Abonos de este día</Text>
         </View>
         <Pressable
           accessibilityRole="button"
-          onPress={openReservations}
+          onPress={openReady}
           style={({ pressed }) => [s.metric, pressed && s.pressed]}
         >
           <View style={[s.metricIcon, { backgroundColor: C.accentSoft }]}>
             <Icon name="bag-check-outline" color={C.accent} size={20} />
           </View>
           <Text style={s.metricLabel}>Listos para entregar</Text>
-          <Text style={s.metricValue}>{overview.ready.length}</Text>
+          <Text style={s.metricValue}>{count(overview.ready.length)}</Text>
           <Text style={s.metricNote}>Pagados por completo</Text>
         </Pressable>
       </View>
@@ -195,9 +207,9 @@ export function SummaryScreen() {
         <View style={s.panel}>
           <View style={s.panelHead}>
             <Text style={s.heading}>Listos para entregar</Text>
-            <StatusPill label={`${overview.ready.length}`} tone="green" />
+            <StatusPill label={count(overview.ready.length)} tone="green" />
           </View>
-          {overview.ready.map((item, idx) => {
+          {readyPreview.map((item, idx) => {
             const product = products.get(item.productId);
             return (
               <Pressable
@@ -206,17 +218,19 @@ export function SummaryScreen() {
                 onPress={() => openDetail(item.id)}
                 style={({ pressed }) => [
                   s.row,
-                  idx === overview.ready.length - 1 && s.rowLast,
+                  idx === readyPreview.length - 1 &&
+                    hiddenReady === 0 &&
+                    s.rowLast,
                   pressed && s.pressed,
                 ]}
               >
-                <Image source={{ uri: product?.image }} style={s.thumb} />
+                <ProductImage uri={product?.image} style={s.thumb} />
                 <View style={s.flex}>
-                  <Text style={s.name} numberOfLines={1}>
+                  <Text style={s.name} numberOfLines={2}>
                     {item.client}
                   </Text>
                   <Text style={s.caption} numberOfLines={1}>
-                    {product?.name}
+                    {product?.name ?? MISSING_PRODUCT}
                   </Text>
                 </View>
                 <StatusPill label="Pagado" tone="green" />
@@ -224,6 +238,18 @@ export function SummaryScreen() {
               </Pressable>
             );
           })}
+          {hiddenReady > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={openReady}
+              style={({ pressed }) => [s.moreLink, pressed && s.pressed]}
+            >
+              <Text style={s.moreText}>
+                Ver todos ({count(overview.ready.length)})
+              </Text>
+              <Icon name="arrow-forward" size={15} color={C.accent} />
+            </Pressable>
+          )}
         </View>
       )}
 
@@ -251,19 +277,22 @@ export function SummaryScreen() {
                       pressed && s.pressed,
                     ]}
                   >
-                    <Image source={{ uri: product?.image }} style={s.thumb} />
+                    <ProductImage uri={product?.image} style={s.thumb} />
                     <View style={s.flex}>
-                      <Text style={s.name} numberOfLines={1}>
+                      <Text style={s.name} numberOfLines={2}>
                         {item.client}
                       </Text>
-                      <Text style={s.caption} numberOfLines={1}>
-                        {product?.name}
+                      <Text
+                        style={[s.caption, overdue && s.dueOverdue]}
+                        numberOfLines={1}
+                      >
+                        {overdue
+                          ? `Vencido · ${product?.name ?? MISSING_PRODUCT}`
+                          : (product?.name ?? MISSING_PRODUCT)}
                       </Text>
                     </View>
                     <Text style={[s.due, overdue && s.dueOverdue]}>
-                      {overdue
-                        ? `Vencido · ${dateLabel(item.due)}`
-                        : dateLabel(item.due)}
+                      {dateLabel(item.due)}
                     </Text>
                     <Icon name="chevron-forward" size={15} color={C.muted} />
                   </Pressable>
@@ -295,7 +324,7 @@ export function SummaryScreen() {
                     <Icon name="arrow-down" size={14} color={C.green} />
                   </View>
                   <View style={s.flex}>
-                    <Text style={s.name} numberOfLines={1}>
+                    <Text style={s.name} numberOfLines={2}>
                       {payment.client}
                     </Text>
                     <Text style={s.caption}>{dateLabel(payment.date)}</Text>
@@ -315,7 +344,7 @@ const s = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40, gap: 18 },
   masthead: { gap: 4 },
   store: { fontSize: 16, fontWeight: "700", color: C.dark },
-  date: { fontSize: 13, color: C.secondary, textTransform: "capitalize" },
+  date: { fontSize: 13, color: C.secondary },
   balanceBlock: {
     backgroundColor: C.dark,
     borderRadius: 20,
@@ -473,6 +502,15 @@ const s = StyleSheet.create({
   caption: { fontSize: 12, color: C.secondary },
   due: { fontSize: 13, fontWeight: "600", color: C.dark },
   dueOverdue: { color: C.danger },
+  moreLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 14,
+    minHeight: 44,
+  },
+  moreText: { fontSize: 14, fontWeight: "600", color: C.accent },
   payment: {
     fontSize: 15,
     fontWeight: "700",

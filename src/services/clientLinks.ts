@@ -1,6 +1,7 @@
 import { Platform, Share } from "react-native";
 import type { Reservation, Store } from "../domain/types";
 import { createSnapshot, snapshotUrl } from "../domain/clientSnapshot";
+import { firstName } from "../utils/format";
 export async function shareClientLink(
   store: Store,
   item: Reservation,
@@ -15,7 +16,9 @@ export async function shareClientLink(
   }
   try {
     const url = snapshotUrl(base, createSnapshot(store, item));
-    const message = `Hola ${item.client.split(" ")[0]}, aquí puedes consultar tu apartado en ${store.name}.`;
+    const name = firstName(item.client);
+    const greeting = name ? `Hola ${name}` : "Hola";
+    const message = `${greeting}, aquí puedes consultar tu apartado en ${store.name || "nuestra tienda"}.`;
     if (Platform.OS === "web") {
       if (navigator.share)
         await navigator.share({

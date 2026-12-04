@@ -5,14 +5,24 @@ export type Snapshot = {
   store: string;
   generated: string;
 };
+export const MISSING_PRODUCT_NAME = "Producto apartado";
+
+const missingProduct = (reservation: Reservation): Product => ({
+  id: reservation.productId,
+  name: MISSING_PRODUCT_NAME,
+  category: "",
+  price: reservation.total,
+  image: "",
+  stock: 0,
+});
+
 export function createSnapshot(
   store: Store,
   reservation: Reservation,
 ): Snapshot {
   const product = store.products.find(
     (item) => item.id === reservation.productId,
-  );
-  if (!product) throw new Error("Producto no encontrado");
+  ) ?? missingProduct(reservation);
   return {
     reservation,
     product: {

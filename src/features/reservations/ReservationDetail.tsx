@@ -1,9 +1,17 @@
-import { Btn, Chip, Field, Icon, StatusPill } from "@/components/ui";
+import {
+  Btn,
+  Chip,
+  Field,
+  Icon,
+  ProductImage,
+  ProgressFill,
+  StatusPill,
+} from "@/components/ui";
 import {
   balance,
   createPayment,
   isOverdue,
-  progress,
+  progressPercent,
   settledOn,
   status,
 } from "@/domain/reservations";
@@ -14,6 +22,7 @@ import {
 } from "@/features/reservations/PaymentSummary";
 import { shareClientLink } from "@/services/clientLinks";
 import {
+  destructiveFeedback,
   errorFeedback,
   selectionFeedback,
   successFeedback,
@@ -34,10 +43,17 @@ import {
   quickPaymentAmounts,
   roundCents,
 } from "@/utils/numbers";
-import { formatSalvadorPhone } from "@/utils/phone";
+import { formatStoredPhone } from "@/utils/phone";
+import { EASE_OUT } from "@/components/motion";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { Alert, Image, Platform, StyleSheet, Text, View } from "react-native";
+import { Alert, Platform, StyleSheet, Text, View } from "react-native";
+import Animated, {
+  FadeIn,
+  LayoutAnimationConfig,
+} from "react-native-reanimated";
+
+const SETTLED_ENTER = FadeIn.duration(250).easing(EASE_OUT);
 
 export function ReservationDetail({
   reservationId,
@@ -62,7 +78,7 @@ export function ReservationDetail({
   const day = today();
   const remaining = balance(r);
   const overdue = isOverdue(r, day);
-  const pct = Math.round(progress(r) * 100);
+  const pct = progressPercent(r);
   const label = overdue ? "Vencido" : status(r);
   const pillTone = r.delivered
     ? "neutral"
@@ -115,7 +131,7 @@ export function ReservationDetail({
       : "Se eliminará este apartado y se devolverá 1 unidad al stock del producto.";
     const perform = () => {
       actions.cancelReservation(r.id);
-      successFeedback();
+      destructiveFeedback();
       router.back();
       notify("Apartado cancelado.");
     };
@@ -130,18 +146,18 @@ export function ReservationDetail({
   };
 
   return (
-    <>
+    <LayoutAnimationConfig skipEntering>
       <View style={s.card}>
         <View style={s.heroRow}>
-          <Image source={{ uri: product?.image }} style={s.detailImage} />
+          <ProductImage uri={product?.image} style={s.detailImage} />
           <View style={s.flex}>
             <View style={s.heroTop}>
-              <Text style={s.clientName} numberOfLines={1}>
+              <Text style={s.clientName}>
                 {r.client}
               </Text>
               <StatusPill label={label} tone={pillTone} />
             </View>
-            <Text style={s.productName} numberOfLines={1}>
+            <Text style={s.productName} numberOfLines={2}>
               {product?.name || "Producto no disponible"}
             </Text>
             <Text style={[s.smallLabel, overdue && s.overdueText]}>
@@ -149,7 +165,7 @@ export function ReservationDetail({
             </Text>
             {!!r.phone && (
               <Text style={s.smallLabel}>
-                WhatsApp: +503 {formatSalvadorPhone(r.phone)}
+                WhatsApp: {formatStoredPhone(r.phone)}
               </Text>
             )}
           </View>
@@ -163,7 +179,7 @@ export function ReservationDetail({
             <Text style={s.pctText}>{pct}%</Text>
           </View>
           <View style={s.progress}>
-            <View style={[s.progressFill, { width: `${pct}%` }]} />
+            <ProgressFill ratio={pct / 100} color={C.green} />
           </View>
         </View>
       </View>
@@ -229,7 +245,7 @@ export function ReservationDetail({
           />
         </View>
       ) : (
-        <View style={s.successBanner}>
+        <Animated.View entering={SETTLED_ENTER} style={s.successBanner}>
           <Icon name="checkmark-circle" size={22} color={C.green} />
           <View style={s.flex}>
             <Text style={s.successText}>
@@ -247,19 +263,21 @@ export function ReservationDetail({
                   : "Ya puedes entregar el producto y marcarlo abajo."}
             </Text>
           </View>
-        </View>
+        </Animated.View>
       )}
 
       {remaining === 0 && !r.delivered && (
-        <Btn
-          label="Marcar como entregado"
-          icon="bag-check-outline"
-          onPress={() => {
-            actions.markDelivered(r.id);
-            successFeedback();
-            notify("Entrega registrada.");
-          }}
-        />
+        <Animated.View entering={SETTLED_ENTER}>
+          <Btn
+            label="Marcar como entregado"
+            icon="bag-check-outline"
+            onPress={() => {
+              actions.markDelivered(r.id);
+              successFeedback();
+              notify("Entrega registrada.");
+            }}
+          />
+        </Animated.View>
       )}
 
       <View style={s.card}>
@@ -287,7 +305,7 @@ export function ReservationDetail({
           onPress={confirmCancel}
         />
       </View>
-    </>
+    </LayoutAnimationConfig>
   );
 }
 
@@ -303,10 +321,10 @@ const s = StyleSheet.create({
     gap: 16,
     ...cardElevation,
   },
-  heroRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  heroRow: { flexDirection: "row", alignItems: "flex-start", gap: 14 },
   heroTop: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     gap: 8,
   },

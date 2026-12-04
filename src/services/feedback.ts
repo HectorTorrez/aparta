@@ -18,3 +18,13 @@ export function errorFeedback() {
       Haptics.NotificationFeedbackType.Error,
     ).catch(() => {});
 }
+
+export function snapFeedback() {
+  if (Platform.OS !== "web")
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+}
+
+export function destructiveFeedback() {
+  if (Platform.OS !== "web")
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+}
