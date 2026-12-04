@@ -36,7 +36,8 @@ type ReservationDTO struct {
 	Payments  []PaymentDTO `json:"payments"`
 	Date      string       `json:"date"`
 	Due       string       `json:"due"`
-	Delivered bool         `json:"delivered,omitempty"`
+	Delivered   bool         `json:"delivered,omitempty"`
+	DeliveredAt string       `json:"deliveredAt,omitempty"`
 }
 
 type StoreDTO struct {
@@ -110,7 +111,7 @@ func (h *Handler) GetStore(w http.ResponseWriter, r *http.Request) {
 
 	resRows, err := h.db.Query(
 		r.Context(),
-		`SELECT id, client, phone, product_id, total::float8, date, due, delivered
+		`SELECT id, client, phone, product_id, total::float8, date, due, delivered, delivered_at
 		 FROM reservations WHERE user_id = $1 ORDER BY created_at DESC`,
 		claims.UserID,
 	)
@@ -126,7 +127,7 @@ func (h *Handler) GetStore(w http.ResponseWriter, r *http.Request) {
 		res.Payments = []PaymentDTO{}
 		if err := resRows.Scan(
 			&res.ID, &res.Client, &res.Phone, &res.ProductID,
-			&res.Total, &res.Date, &res.Due, &res.Delivered,
+			&res.Total, &res.Date, &res.Due, &res.Delivered, &res.DeliveredAt,
 		); err != nil {
 			writeError(w, http.StatusInternalServerError, "Error leyendo apartados.")
 			return
@@ -377,10 +378,22 @@ func (h *Handler) MarkDelivered(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reservationID := r.PathValue("id")
+	var body struct {
+		Date string `json:"date"`
+	}
+	if r.ContentLength != 0 {
+		if err := decodeJSON(r, &body); err != nil {
+			writeError(w, http.StatusBadRequest, "Datos de entrega inválidos.")
+			return
+		}
+	}
 	tag, err := h.db.Exec(
 		r.Context(),
-		`UPDATE reservations SET delivered = TRUE WHERE user_id = $1 AND id = $2`,
-		claims.UserID, reservationID,
+		`UPDATE reservations
+		 SET delivered_at = CASE WHEN delivered THEN delivered_at ELSE COALESCE(NULLIF($3, ''), TO_CHAR(NOW(), 'YYYY-MM-DD')) END,
+		     delivered = TRUE
+		 WHERE user_id = $1 AND id = $2`,
+		claims.UserID, reservationID, strings.TrimSpace(body.Date),
 	)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "No pudimos marcar la entrega.")

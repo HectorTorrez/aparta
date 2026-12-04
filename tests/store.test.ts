@@ -94,14 +94,15 @@ test("acciones sobre un apartado inexistente no cambian el negocio", () => {
     }),
     initialStore,
   );
-  assert.equal(markDelivered(initialStore, "nope"), initialStore);
+  assert.equal(markDelivered(initialStore, "nope", "2026-11-08"), initialStore);
 });
 
 test("marcar como entregado es idempotente", () => {
-  const once = markDelivered(initialStore, "AP-1022");
+  const once = markDelivered(initialStore, "AP-1022", "2026-11-08");
   assert.equal(once.reservations[2].delivered, true);
+  assert.equal(once.reservations[2].deliveredAt, "2026-11-08");
   assert.equal(
-    markDelivered(once, "AP-1022").reservations[2],
+    markDelivered(once, "AP-1022", "2026-11-09").reservations[2],
     once.reservations[2],
   );
 });

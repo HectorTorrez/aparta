@@ -4,6 +4,7 @@ import {
   createPayment,
   isOverdue,
   progress,
+  settledOn,
   status,
 } from "@/domain/reservations";
 import { validatePayment, validatePaymentField } from "@/domain/validation";
@@ -71,6 +72,7 @@ export function ReservationDetail({
   const error = touched ? validatePaymentField(amount, r) : undefined;
   const quickAmounts = quickPaymentAmounts(remaining);
   const typedAmount = parseAmount(amount);
+  const settledDate = settledOn(r);
   const nextBalance =
     Number.isFinite(typedAmount) && typedAmount > 0 && typedAmount <= remaining
       ? Math.max(0, roundCents(remaining - typedAmount))
@@ -237,8 +239,12 @@ export function ReservationDetail({
             </Text>
             <Text style={s.smallLabel}>
               {r.delivered
-                ? "Este apartado ya fue entregado al cliente."
-                : "Ya puedes entregar el producto y marcarlo abajo."}
+                ? r.deliveredAt
+                  ? `Entregado el ${dateLabel(r.deliveredAt)}.`
+                  : "Este apartado ya fue entregado al cliente."
+                : settledDate
+                  ? `Liquidado el ${dateLabel(settledDate)}. Ya puedes entregarlo.`
+                  : "Ya puedes entregar el producto y marcarlo abajo."}
             </Text>
           </View>
         </View>

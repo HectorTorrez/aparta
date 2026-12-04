@@ -17,5 +17,22 @@ services:
       timeout: 5s
       retries: 10
 
+  api:
+    build:
+      context: ./backend
+    container_name: aparta-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: "8080"
+      DATABASE_URL: postgres://aparta:aparta_dev_password@postgres:5432/aparta?sslmode=disable
+      JWT_SECRET: aparta-dev-jwt-secret-change-in-production
+      APPLE_CLIENT_IDS: com.aparta.app,host.exp.Exponent
+      SEED_DEMO: "true"
+    ports:
+      - "8080:8080"
+
 volumes:
   aparta_pgdata:

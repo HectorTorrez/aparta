@@ -108,9 +108,11 @@ export const recordPayment = (store: Store, id: string, payment: Payment) =>
     payments: [...reservation.payments, payment],
   }));
 
-export const markDelivered = (store: Store, id: string) =>
+export const markDelivered = (store: Store, id: string, date: string) =>
   updateReservation(store, id, (reservation) =>
-    reservation.delivered ? reservation : { ...reservation, delivered: true },
+    reservation.delivered
+      ? reservation
+      : { ...reservation, delivered: true, deliveredAt: date },
   );
 
 export const updateProfile = (

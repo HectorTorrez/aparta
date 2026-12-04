@@ -131,7 +131,7 @@ export function ProductPicker({
 
   return (
     <View style={s.wrapper}>
-      {selected && (
+      {selected && products.length > 1 && (
         <View style={s.selectedBanner}>
           <Image source={{ uri: selected.image }} style={s.selectedImage} />
           <View style={s.selectedInfo}>
@@ -211,7 +211,7 @@ export function ProductPicker({
           </ScrollView>
         )}
 
-        <View style={s.listContent}>
+        <View style={[s.listContent, products.length > 2 && s.listMinHeight]}>
           {inlineProducts.length === 0 ? (
             <View style={s.empty}>
               <Icon name="search-outline" size={24} color={C.muted} />
@@ -434,7 +434,8 @@ const s = StyleSheet.create({
     borderBottomWidth: 1,
     borderColor: C.borderSubtle,
   },
-  listContent: { padding: 8, gap: 6, minHeight: 164 },
+  listContent: { padding: 8, gap: 6 },
+  listMinHeight: { minHeight: 164 },
   moreBtn: {
     flexDirection: "row",
     alignItems: "center",

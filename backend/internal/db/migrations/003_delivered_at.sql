@@ -1,0 +1,1 @@
+ALTER TABLE reservations ADD COLUMN IF NOT EXISTS delivered_at TEXT NOT NULL DEFAULT '';

@@ -1,6 +1,6 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import Constants from "expo-constants";
-import { Platform } from "react-native";
+import { NativeModules, Platform } from "react-native";
 import {
   normalizeEmail,
   type AuthSession,
@@ -11,15 +11,28 @@ import {
 const DEFAULT_API_PORT = "8080";
 const DEFAULT_API_URL = `http://localhost:${DEFAULT_API_PORT}`;
 
-function resolveMetroHost(): string | null {
-  const hostUri =
-    Constants.expoConfig?.hostUri ||
-    (Constants as { expoGoConfig?: { debuggerHost?: string } }).expoGoConfig
-      ?.debuggerHost ||
-    "";
-  const host = hostUri.split(":")[0]?.trim();
+function extractHost(uri?: string | null): string | null {
+  if (!uri) return null;
+  const cleaned = uri.replace(/^[a-zA-Z+.-]+:\/\//, "");
+  const host = cleaned.split(/[/:?]/)[0]?.trim();
   if (!host || host === "localhost" || host === "127.0.0.1") return null;
   return host;
+}
+
+function resolveMetroHost(): string | null {
+  const candidates = [
+    Constants.expoConfig?.hostUri,
+    (Constants as { expoGoConfig?: { debuggerHost?: string } }).expoGoConfig
+      ?.debuggerHost,
+    Constants.linkingUri,
+    (NativeModules as { SourceCode?: { scriptURL?: string } }).SourceCode
+      ?.scriptURL,
+  ];
+  for (const candidate of candidates) {
+    const host = extractHost(candidate);
+    if (host) return host;
+  }
+  return null;
 }
 
 export const apiBaseUrl = () => {

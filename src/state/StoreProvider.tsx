@@ -41,6 +41,7 @@ import {
 } from "../services/storeApi";
 import { useAuthActions, useAuthReady, useAuthSession } from "./AuthProvider";
 import { useNotify } from "./ToastProvider";
+import { today } from "../utils/dates";
 
 const EMPTY_STORE: Store = {
   name: "",
@@ -273,11 +274,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       markDelivered: (id) => {
         let previous: Store | null = null;
+        const date = today();
         setStore((prev) => {
           previous = prev;
-          return markDelivered(prev, id);
+          return markDelivered(prev, id, date);
         });
-        void withFreshToken((token) => apiMarkDelivered(token, id)).catch(
+        void withFreshToken((token) => apiMarkDelivered(token, id, date)).catch(
           (cause) => {
             if (previous) setStore(previous);
             errorFeedback();

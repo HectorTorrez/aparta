@@ -15,8 +15,7 @@ export function FormScreen({ children }: { children: ReactNode }) {
       keyboardVerticalOffset={100}
     >
       <ScrollView
-        contentInsetAdjustmentBehavior="never"
-        automaticallyAdjustContentInsets={false}
+        contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         contentContainerStyle={[

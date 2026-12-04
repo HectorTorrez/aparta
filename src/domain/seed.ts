@@ -116,6 +116,7 @@ export const initialStore: Store = {
       date: "2026-11-02",
       due: "2026-11-16",
       delivered: true,
+      deliveredAt: "2026-11-05",
     },
   ],
 };

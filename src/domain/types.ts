@@ -19,6 +19,7 @@ export type Reservation = {
   date: string;
   due: string;
   delivered?: boolean;
+  deliveredAt?: string;
 };
 
 export type Store = {

@@ -36,7 +36,7 @@ func Connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 }
 
 func migrate(ctx context.Context, pool *pgxpool.Pool) error {
-	for _, name := range []string{"migrations/001_init.sql", "migrations/002_store.sql"} {
+	for _, name := range []string{"migrations/001_init.sql", "migrations/002_store.sql", "migrations/003_delivered_at.sql"} {
 		sqlBytes, err := migrationsFS.ReadFile(name)
 		if err != nil {
 			return fmt.Errorf("read migration %s: %w", name, err)

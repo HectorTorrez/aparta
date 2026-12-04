@@ -115,3 +115,55 @@ export const createPayment = (
   date: string,
   now: number,
 ): Payment => ({ id: `${now}`, amount: roundCents(amount), date });
+
+export type TimelineEvent =
+  | { kind: "created"; id: string; date: string; total: number }
+  | {
+      kind: "payment";
+      id: string;
+      date: string;
+      amount: number;
+      balanceAfter: number;
+      first: boolean;
+      settled: boolean;
+    }
+  | { kind: "delivered"; id: string; date: string | undefined };
+
+export function paymentTimeline(reservation: Reservation): TimelineEvent[] {
+  const events: TimelineEvent[] = [
+    {
+      kind: "created",
+      id: `created-${reservation.id}`,
+      date: reservation.date,
+      total: reservation.total,
+    },
+  ];
+  let paidSoFar = 0;
+  reservation.payments.forEach((payment, index) => {
+    const wasSettled = paidSoFar >= reservation.total;
+    paidSoFar = roundCents(paidSoFar + payment.amount);
+    const balanceAfter = Math.max(0, roundCents(reservation.total - paidSoFar));
+    events.push({
+      kind: "payment",
+      id: payment.id,
+      date: payment.date,
+      amount: payment.amount,
+      balanceAfter,
+      first: index === 0,
+      settled: !wasSettled && balanceAfter === 0,
+    });
+  });
+  if (reservation.delivered)
+    events.push({
+      kind: "delivered",
+      id: `delivered-${reservation.id}`,
+      date: reservation.deliveredAt,
+    });
+  return events;
+}
+
+export function settledOn(reservation: Reservation): string | undefined {
+  for (const event of paymentTimeline(reservation))
+    if (event.kind === "payment" && event.settled) return event.date;
+  return undefined;
+}

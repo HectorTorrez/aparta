@@ -78,11 +78,12 @@ export function apiRecordPayment(
 export function apiMarkDelivered(
   token: string,
   reservationId: string,
+  date: string,
 ): Promise<{ ok: boolean }> {
   return authedJson<{ ok: boolean }>(
     `/reservations/${encodeURIComponent(reservationId)}/deliver`,
     token,
-    { method: "POST" },
+    { method: "POST", body: { date } },
   );
 }
 
