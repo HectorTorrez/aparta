@@ -9,6 +9,7 @@ import {
   PaymentHistory,
 } from "../features/reservations/PaymentSummary";
 import { C } from "../theme";
+import { dateTimeLabel } from "../utils/dates";
 import { money } from "../utils/format";
 export function ClientView({
   publicView,
@@ -60,8 +61,8 @@ export function ClientView({
           <PaymentSummary item={reservation} />
           <PaymentHistory item={reservation} />
           <Text style={s.disclaimer}>
-            Saldo al {new Date(generated).toLocaleString("es-SV")}. Si
-            realizaste otro abono, solicita un enlace actualizado a tu vendedor.
+            Saldo al {dateTimeLabel(generated)}. Si realizaste otro abono,
+            solicita un enlace actualizado a tu vendedor.
           </Text>
         </View>
         {onBack && (

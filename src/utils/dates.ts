@@ -15,6 +15,19 @@ const weekdayFormatter = new Intl.DateTimeFormat("es-SV", {
   weekday: "long",
 });
 
+const dateTimeFormatter = new Intl.DateTimeFormat("es-SV", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+const monthFormatter = new Intl.DateTimeFormat("es-SV", {
+  month: "long",
+  year: "numeric",
+});
+
 export const atLocalNoon = (date: string) => new Date(`${date}T12:00:00`);
 
 export const dateLabel = (date: string) =>
@@ -25,10 +38,42 @@ export const longDateLabel = (date: string) =>
 
 export const weekdayLabel = (date: Date) => weekdayFormatter.format(date);
 
+export const dateTimeLabel = (timestamp: string | number) =>
+  dateTimeFormatter.format(new Date(timestamp));
+
+export const monthYearLabel = (year: number, monthIndex: number) =>
+  monthFormatter.format(new Date(year, monthIndex, 1, 12));
+
+export type CalendarCell = { iso: string; day: number } | null;
+
+export function buildMonthGrid(
+  year: number,
+  monthIndex: number,
+): CalendarCell[] {
+  const firstDay = new Date(year, monthIndex, 1, 12);
+  const leadingEmpty = (firstDay.getDay() + 6) % 7;
+  const daysInMonth = new Date(year, monthIndex + 1, 0, 12).getDate();
+  const cells: CalendarCell[] = Array.from({ length: leadingEmpty }, () => null);
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    cells.push({
+      iso: `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
+      day,
+    });
+  }
+  while (cells.length < 42) cells.push(null);
+  return cells;
+}
+
 export const formatLocalDate = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
 export const today = () => formatLocalDate(new Date());
+
+export function addDays(isoDate: string, days: number) {
+  const date = atLocalNoon(isoDate);
+  date.setDate(date.getDate() + days);
+  return formatLocalDate(date);
+}
 
 export function isIsoDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;

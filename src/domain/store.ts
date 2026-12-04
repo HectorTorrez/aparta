@@ -3,7 +3,7 @@ import type { ValidProduct, ValidReservation } from "./validation.ts";
 import type { Payment, Product, Reservation, Store } from "./types.ts";
 
 export function createProduct(input: ValidProduct, now: number): Product {
-  return { id: `p${now}`, stock: 0, ...input };
+  return { id: `p${now}`, ...input };
 }
 
 export function createReservation(
@@ -29,13 +29,66 @@ export const addProduct = (store: Store, product: Product): Store => ({
   products: [...store.products, product],
 });
 
-export const addReservation = (
+export function updateProductStock(
   store: Store,
-  reservation: Reservation,
-): Store => ({
-  ...store,
-  reservations: [reservation, ...store.reservations],
-});
+  productId: string,
+  stock: number,
+): Store {
+  const nextStock = Math.max(0, Math.floor(stock));
+  const index = store.products.findIndex((item) => item.id === productId);
+  if (index === -1 || store.products[index].stock === nextStock) return store;
+  const products = store.products.slice();
+  products[index] = { ...products[index], stock: nextStock };
+  return { ...store, products };
+}
+
+export function deleteProduct(store: Store, productId: string): Store {
+  const products = store.products.filter((item) => item.id !== productId);
+  return products.length === store.products.length
+    ? store
+    : { ...store, products };
+}
+
+export function cancelReservation(store: Store, reservationId: string): Store {
+  const target = store.reservations.find((item) => item.id === reservationId);
+  if (!target) return store;
+  const reservations = store.reservations.filter(
+    (item) => item.id !== reservationId,
+  );
+  if (target.delivered) return { ...store, reservations };
+  const productIndex = store.products.findIndex(
+    (item) => item.id === target.productId,
+  );
+  if (productIndex === -1) return { ...store, reservations };
+  const products = store.products.slice();
+  products[productIndex] = {
+    ...products[productIndex],
+    stock: products[productIndex].stock + 1,
+  };
+  return { ...store, products, reservations };
+}
+
+export function addReservation(store: Store, reservation: Reservation): Store {
+  const index = store.products.findIndex(
+    (product) => product.id === reservation.productId,
+  );
+  if (index === -1 || store.products[index].stock <= 0) {
+    return {
+      ...store,
+      reservations: [reservation, ...store.reservations],
+    };
+  }
+  const products = store.products.slice();
+  products[index] = {
+    ...products[index],
+    stock: Math.max(0, products[index].stock - 1),
+  };
+  return {
+    ...store,
+    products,
+    reservations: [reservation, ...store.reservations],
+  };
+}
 
 function updateReservation(
   store: Store,

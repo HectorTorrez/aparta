@@ -2,6 +2,7 @@ import { Stack, router } from "expo-router";
 import { Pressable, StyleSheet } from "react-native";
 import { C } from "../../theme";
 import { Icon } from "../ui";
+
 export function TabStack({
   title,
   action,
@@ -14,15 +15,10 @@ export function TabStack({
       screenOptions={{
         title,
         headerShown: true,
-        headerTitleStyle: { color: C.dark },
+        headerTitleStyle: { color: C.dark, fontSize: 17, fontWeight: "700" },
         headerLargeTitleEnabled: false,
         headerShadowVisible: false,
         headerStyle: { backgroundColor: C.bg },
-        headerLargeTitleStyle: {
-          color: C.dark,
-          fontSize: 34,
-          fontWeight: "700",
-        },
         headerTintColor: C.dark,
         contentStyle: { backgroundColor: C.bg },
         headerRight: () => (
@@ -35,13 +31,14 @@ export function TabStack({
                   ? "Agregar producto"
                   : "Nuevo apartado"
             }
+            hitSlop={8}
             onPress={() => router.push(`/${action}`)}
-            style={s.action}
+            style={({ pressed }) => [s.action, pressed && s.pressed]}
           >
             <Icon
-              name={action === "profile" ? "person-outline" : "add"}
+              name={action === "profile" ? "person-circle-outline" : "add"}
               color={C.dark}
-              size={24}
+              size={action === "profile" ? 26 : 24}
             />
           </Pressable>
         ),
@@ -51,6 +48,7 @@ export function TabStack({
     </Stack>
   );
 }
+
 const s = StyleSheet.create({
   action: {
     minWidth: 44,
@@ -58,4 +56,5 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  pressed: { opacity: 0.55 },
 });

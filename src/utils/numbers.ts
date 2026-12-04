@@ -6,3 +6,37 @@ export function parseAmount(input: string): number {
   if (!/^\d+(\.\d+)?$|^\.\d+$/.test(normalized)) return Number.NaN;
   return roundCents(Number(normalized));
 }
+
+export function sanitizeDecimalInput(input: string): string {
+  const cleaned = input.replace(/,/g, ".").replace(/[^\d.]/g, "");
+  const dotIndex = cleaned.indexOf(".");
+  if (dotIndex === -1) return cleaned;
+  const whole = cleaned.slice(0, dotIndex);
+  const decimals = cleaned.slice(dotIndex + 1).replace(/\./g, "").slice(0, 2);
+  return `${whole}.${decimals}`;
+}
+
+export function sanitizeIntegerInput(input: string): string {
+  return input.replace(/\D/g, "").slice(0, 4);
+}
+
+export function parseStock(input?: string): number {
+  if (input === undefined || !input.trim()) return 1;
+  if (!/^\d+$/.test(input.trim())) return Number.NaN;
+  return Number.parseInt(input.trim(), 10);
+}
+
+export function formatAmountInput(value: number): string {
+  const rounded = roundCents(value);
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
+}
+
+export function quickPaymentAmounts(remaining: number): number[] {
+  if (!(remaining > 0)) return [];
+  const candidates = [5, 10, 20, 50].filter((value) => value < remaining);
+  const half = roundCents(remaining / 2);
+  if (candidates.length < 2 && half >= 1 && half < remaining && !candidates.includes(half)) {
+    candidates.push(half);
+  }
+  return candidates.sort((a, b) => a - b).slice(0, 3);
+}

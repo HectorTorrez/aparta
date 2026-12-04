@@ -1,16 +1,82 @@
 import { C, commonStyles } from "@/theme";
+import { sanitizeDecimalInput } from "@/utils/numbers";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type AccessibilityRole,
+  type AccessibilityState,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import {
   createCSSAnimatedComponent,
   cubicBezier,
   useReducedMotion,
 } from "react-native-reanimated";
 
-import Ionicons from "@expo/vector-icons/Ionicons";
 const pressEasing = cubicBezier(0.23, 1, 0.32, 1);
 const ButtonSurface = createCSSAnimatedComponent(View);
+
+export function PressableScale({
+  children,
+  onPress,
+  style,
+  scale = 0.98,
+  disabled = false,
+  hitSlop = 4,
+  accessibilityRole = "button",
+  accessibilityLabel,
+  accessibilityState,
+}: {
+  children: React.ReactNode;
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+  scale?: number;
+  disabled?: boolean;
+  hitSlop?: number;
+  accessibilityRole?: AccessibilityRole;
+  accessibilityLabel?: string;
+  accessibilityState?: AccessibilityState;
+}) {
+  const [pressed, setPressed] = useState(false);
+  const reduced = useReducedMotion();
+  return (
+    <Pressable
+      accessibilityRole={accessibilityRole}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled, ...accessibilityState }}
+      disabled={disabled}
+      onPress={onPress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      hitSlop={hitSlop}
+      pressRetentionOffset={16}
+    >
+      <ButtonSurface
+        style={[
+          style,
+          {
+            transform: [{ scale: pressed && !reduced ? scale : 1 }],
+            opacity: disabled ? 0.45 : pressed ? 0.9 : 1,
+            transitionProperty: ["transform", "opacity"],
+            transitionDuration: reduced ? "0ms" : "120ms",
+            transitionTimingFunction: pressEasing,
+          },
+        ]}
+      >
+        {children}
+      </ButtonSurface>
+    </Pressable>
+  );
+}
+
 export type IconName = React.ComponentProps<typeof Ionicons>["name"];
+
 export const Icon = ({
   name,
   size = 20,
@@ -20,6 +86,84 @@ export const Icon = ({
   size?: number;
   color?: string;
 }) => <Ionicons name={name} size={size} color={color} />;
+
+export function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return (
+    <View style={s.errorRow} accessibilityRole="alert">
+      <Icon name="alert-circle" size={15} color={C.danger} />
+      <Text style={s.errorText}>{message}</Text>
+    </View>
+  );
+}
+
+export function StatusPill({
+  label,
+  tone = "neutral",
+}: {
+  label: string;
+  tone?: "neutral" | "accent" | "green";
+}) {
+  return (
+    <View
+      style={[
+        s.pill,
+        tone === "accent" && s.pillAccent,
+        tone === "green" && s.pillGreen,
+      ]}
+    >
+      <View
+        style={[
+          s.pillDot,
+          tone === "accent" && { backgroundColor: C.accent },
+          tone === "green" && { backgroundColor: C.green },
+        ]}
+      />
+      <Text
+        style={[
+          s.pillText,
+          tone === "accent" && { color: C.accent },
+          tone === "green" && { color: C.green },
+        ]}
+      >
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+export function Chip({
+  label,
+  selected = false,
+  onPress,
+  icon,
+}: {
+  label: string;
+  selected?: boolean;
+  onPress: () => void;
+  icon?: IconName;
+}) {
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      scale={0.96}
+      hitSlop={6}
+      style={[s.chip, selected && s.chipSelected]}
+    >
+      {icon && (
+        <Icon
+          name={icon}
+          size={14}
+          color={selected ? "#fff" : C.secondary}
+        />
+      )}
+      <Text style={[s.chipText, selected && s.chipTextSelected]}>{label}</Text>
+    </PressableScale>
+  );
+}
+
 export function Btn({
   label,
   onPress,
@@ -27,6 +171,7 @@ export function Btn({
   secondary = false,
   small = false,
   disabled = false,
+  tone = "dark",
 }: {
   label: string;
   onPress: () => void;
@@ -34,6 +179,7 @@ export function Btn({
   secondary?: boolean;
   small?: boolean;
   disabled?: boolean;
+  tone?: "dark" | "accent";
 }) {
   const [pressed, setPressed] = useState(false);
   const reduced = useReducedMotion();
@@ -51,11 +197,12 @@ export function Btn({
       <ButtonSurface
         style={[
           s.button,
+          tone === "accent" && !secondary && s.accentButton,
           secondary && s.secondary,
           small && s.smallButton,
           {
-            transform: [{ scale: pressed && !reduced ? 0.97 : 1 }],
-            opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
+            transform: [{ scale: pressed && !reduced ? 0.98 : 1 }],
+            opacity: disabled ? 0.45 : pressed ? 0.88 : 1,
             transitionProperty: ["transform", "opacity"],
             transitionDuration: reduced ? "0ms" : "120ms",
             transitionTimingFunction: pressEasing,
@@ -63,44 +210,127 @@ export function Btn({
         ]}
       >
         {icon && (
-          <Icon name={icon} size={17} color={secondary ? C.dark : "#fff"} />
+          <Icon
+            name={icon}
+            size={small ? 16 : 18}
+            color={secondary ? C.dark : "#fff"}
+          />
         )}
-        <Text style={[s.buttonText, secondary && { color: C.dark }]}>
+        <Text
+          style={[
+            s.buttonText,
+            small && s.smallButtonText,
+            secondary && { color: C.dark },
+          ]}
+        >
           {label}
         </Text>
       </ButtonSurface>
     </Pressable>
   );
 }
-export const Field = ({
+
+export function Field({
   label,
   value,
   set,
   placeholder,
   numeric = false,
+  prefix,
+  error,
+  helper,
+  optional = false,
+  onBlur,
+  autoCapitalize,
+  maxLength,
 }: {
   label: string;
   value: string;
   set: (v: string) => void;
   placeholder?: string;
   numeric?: boolean;
-}) => (
-  <View style={{ gap: 8 }}>
-    <Text style={s.fieldLabel}>{label}</Text>
-    <TextInput
-      style={s.field}
-      accessibilityLabel={label}
-      value={value}
-      onChangeText={set}
-      placeholder={placeholder}
-      placeholderTextColor="#96998D"
-      keyboardType={numeric ? "decimal-pad" : "default"}
-    />
-  </View>
-);
+  prefix?: string;
+  error?: string;
+  helper?: string;
+  optional?: boolean;
+  onBlur?: () => void;
+  autoCapitalize?: "none" | "sentences" | "words" | "characters";
+  maxLength?: number;
+}) {
+  const [focused, setFocused] = useState(false);
+  const handleChange = (text: string) => {
+    set(numeric ? sanitizeDecimalInput(text) : text);
+  };
+  return (
+    <View style={s.fieldGroup}>
+      <View style={s.labelRow}>
+        <Text style={s.fieldLabel}>{label}</Text>
+        {optional && <Text style={s.optionalTag}>Opcional</Text>}
+      </View>
+      <View
+        style={[
+          s.fieldControl,
+          focused && s.fieldFocused,
+          !!error && s.fieldError,
+        ]}
+      >
+        {prefix && <Text style={s.prefix}>{prefix}</Text>}
+        <TextInput
+          style={s.fieldInput}
+          accessibilityLabel={label}
+          value={value}
+          onChangeText={handleChange}
+          onFocus={() => setFocused(true)}
+          onBlur={() => {
+            setFocused(false);
+            onBlur?.();
+          }}
+          placeholder={placeholder}
+          placeholderTextColor="#96998D"
+          keyboardType={numeric ? "decimal-pad" : "default"}
+          autoCapitalize={autoCapitalize ?? (numeric ? "none" : "sentences")}
+          maxLength={maxLength}
+        />
+        <View style={s.clearSlot}>
+          {value.length > 0 && focused && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Limpiar ${label}`}
+              hitSlop={10}
+              onPress={() => set("")}
+              style={s.clearButton}
+            >
+              <Icon name="close-circle" size={18} color={C.muted} />
+            </Pressable>
+          )}
+        </View>
+      </View>
+      {error ? (
+        <FieldError message={error} />
+      ) : helper ? (
+        <Text style={s.smallLabel}>{helper}</Text>
+      ) : null}
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
   ...commonStyles,
-  smallButton: { paddingVertical: 10, paddingHorizontal: 14 },
+  fieldGroup: { gap: 7 },
+  labelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  optionalTag: { fontSize: 12, color: C.muted, fontWeight: "500" },
+  smallButton: {
+    minHeight: 42,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+  },
+  smallButtonText: { fontSize: 14 },
   button: {
     flexDirection: "row",
     alignItems: "center",
@@ -108,27 +338,102 @@ const s = StyleSheet.create({
     gap: 8,
     backgroundColor: C.dark,
     minHeight: 52,
-    borderRadius: 8,
-    paddingVertical: 15,
+    borderRadius: 12,
+    paddingVertical: 14,
     paddingHorizontal: 18,
-    boxShadow: "none",
   },
+  accentButton: { backgroundColor: C.accent },
   secondary: {
-    backgroundColor: "transparent",
+    backgroundColor: C.surface,
     borderWidth: 1,
     borderColor: C.border,
-    boxShadow: "none",
   },
   buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
-  field: {
-    borderWidth: 1,
-    borderColor: "#DADCD2",
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    minHeight: 54,
-    paddingVertical: 15,
-    fontSize: 17,
-    color: "#30332B",
-    backgroundColor: "#fff",
+  fieldControl: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderWidth: 1.5,
+    borderColor: C.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    minHeight: 52,
+    backgroundColor: C.surface,
   },
+  fieldFocused: { borderColor: C.dark, backgroundColor: "#FDFDFB" },
+  fieldError: { borderColor: C.danger, backgroundColor: C.dangerSoft },
+  prefix: {
+    fontSize: 17,
+    fontWeight: "600",
+    color: C.secondary,
+  },
+  fieldInput: {
+    flex: 1,
+    fontSize: 16,
+    color: C.dark,
+    paddingVertical: 13,
+    minWidth: 0,
+    outlineWidth: 0,
+  },
+  clearSlot: {
+    width: 26,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  clearButton: { padding: 4 },
+  errorRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  errorText: {
+    flex: 1,
+    color: C.danger,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "500",
+  },
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 12,
+    minHeight: 36,
+    borderRadius: 999,
+    backgroundColor: C.wash,
+    borderWidth: 1,
+    borderColor: C.borderSubtle,
+    justifyContent: "center",
+  },
+  chipSelected: {
+    backgroundColor: C.dark,
+    borderColor: C.dark,
+  },
+  chipPressed: { opacity: 0.72 },
+  chipText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: C.dark,
+    fontVariant: ["tabular-nums"],
+  },
+  chipTextSelected: { color: "#fff" },
+  pill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: C.wash,
+    alignSelf: "flex-start",
+  },
+  pillAccent: { backgroundColor: C.accentSoft },
+  pillGreen: { backgroundColor: C.greenSoft },
+  pillDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: C.secondary,
+  },
+  pillText: { fontSize: 11, fontWeight: "600", color: C.secondary },
 });

@@ -1,4 +1,5 @@
 export type DateFieldProps = {
   value: string;
-  onChange: (date: string) => void;
+  onChange: (value: string) => void;
+  error?: string;
 };

@@ -1,5 +1,5 @@
 import { isIsoDate } from "../utils/dates.ts";
-import { parseAmount } from "../utils/numbers.ts";
+import { parseAmount, parseStock } from "../utils/numbers.ts";
 import { storedSalvadorPhone } from "../utils/phone.ts";
 import { DEFAULT_CATEGORY } from "./products.ts";
 import { balance } from "./reservations.ts";
@@ -13,15 +13,19 @@ export type ProductInput = {
   price: string;
   category: string;
   image: string;
+  stock?: string;
 };
 
-export type ValidProduct = Omit<Product, "id" | "stock">;
+export type ValidProduct = Omit<Product, "id">;
 
 export function validateProduct(input: ProductInput): Result<ValidProduct> {
   const name = input.name.trim();
   const price = parseAmount(input.price);
+  const stock = parseStock(input.stock);
   if (!name) return fail("Escribe el nombre del producto.");
   if (!(price > 0)) return fail("Escribe un precio mayor a cero.");
+  if (!(stock >= 1))
+    return fail("Escribe una cantidad disponible de al menos 1.");
   if (!input.image)
     return fail("Elige una foto de la galería o toma una foto del producto.");
   return pass({
@@ -29,6 +33,7 @@ export function validateProduct(input: ProductInput): Result<ValidProduct> {
     price,
     category: input.category.trim() || DEFAULT_CATEGORY,
     image: input.image,
+    stock,
   });
 }
 
@@ -58,6 +63,8 @@ export function validateReservation(
   const deposit = input.deposit.trim() ? parseAmount(input.deposit) : 0;
   if (!client || !product)
     return fail("Escribe el nombre del cliente y elige un producto.");
+  if (product.stock <= 0)
+    return fail("Este producto ya no tiene unidades disponibles.");
   if (!(deposit >= 0) || deposit > product.price)
     return fail("El abono debe estar entre $0 y el precio del producto.");
   if (input.due && (!isIsoDate(input.due) || input.due < today))
@@ -83,6 +90,94 @@ export function validatePayment(
       "Ingresa un monto mayor a cero y menor o igual al saldo pendiente.",
     );
   return pass(amount);
+}
+
+export type ProductFieldErrors = {
+  name?: string;
+  price?: string;
+  stock?: string;
+  image?: string;
+};
+
+export type ReservationFieldErrors = {
+  client?: string;
+  phone?: string;
+  productId?: string;
+  deposit?: string;
+  due?: string;
+};
+
+export type ProfileFieldErrors = {
+  owner?: string;
+  name?: string;
+};
+
+export function hasFieldErrors(
+  errors: Record<string, string | undefined>,
+): boolean {
+  return Object.values(errors).some(Boolean);
+}
+
+export function validateProductFields(input: ProductInput): ProductFieldErrors {
+  const errors: ProductFieldErrors = {};
+  const name = input.name.trim();
+  const price = parseAmount(input.price);
+  const stock = parseStock(input.stock);
+  if (!name) errors.name = "Escribe el nombre del producto.";
+  else if (name.length < 2)
+    errors.name = "El nombre debe tener al menos 2 caracteres.";
+  if (!input.price.trim()) errors.price = "Escribe el precio de venta.";
+  else if (!(price > 0)) errors.price = "Escribe un precio mayor a cero.";
+  if (!(stock >= 1))
+    errors.stock = "Escribe una cantidad disponible de al menos 1.";
+  if (!input.image)
+    errors.image =
+      "Elige una foto de la galería o toma una foto del producto.";
+  return errors;
+}
+
+export function validateReservationFields(
+  input: ReservationInput,
+  products: ProductIndex,
+  today: string,
+): ReservationFieldErrors {
+  const errors: ReservationFieldErrors = {};
+  const client = input.client.trim();
+  const product = products.get(input.productId);
+  if (!client) errors.client = "Escribe el nombre del cliente.";
+  else if (client.length < 2)
+    errors.client = "El nombre debe tener al menos 2 caracteres.";
+  if (!product) errors.productId = "Elige un producto del catálogo.";
+  else if (product.stock <= 0)
+    errors.productId = "Este producto ya no tiene unidades disponibles.";
+  if (input.phone && input.phone.length !== 8)
+    errors.phone = "Escribe los 8 dígitos del teléfono o deja el campo vacío.";
+  if (input.deposit.trim()) {
+    const deposit = parseAmount(input.deposit);
+    if (!(deposit >= 0))
+      errors.deposit = "Escribe un monto válido (ej. 10.00).";
+    else if (product && deposit > product.price)
+      errors.deposit = "El abono no puede superar el precio del producto.";
+  }
+  if (input.due && (!isIsoDate(input.due) || input.due < today))
+    errors.due = "Elige una fecha de entrega a partir de hoy.";
+  return errors;
+}
+
+export function validatePaymentField(
+  input: string,
+  reservation: Reservation,
+): string | undefined {
+  if (!input.trim()) return "Ingresa el monto del abono.";
+  const result = validatePayment(input, reservation);
+  return result.ok ? undefined : result.error;
+}
+
+export function validateProfileFields(input: ProfileInput): ProfileFieldErrors {
+  const errors: ProfileFieldErrors = {};
+  if (!input.owner.trim()) errors.owner = "Escribe tu nombre.";
+  if (!input.name.trim()) errors.name = "Escribe el nombre de tu negocio.";
+  return errors;
 }
 
 export type ProfileInput = { owner: string; name: string };

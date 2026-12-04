@@ -2,24 +2,32 @@ import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import {
   FlatList,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
-import { Btn, Icon } from "../../components/ui";
+import { Btn, Chip, Icon } from "../../components/ui";
 import {
   RESERVATION_FILTERS,
+  countReservationsByFilter,
   filterReservations,
   type ReservationFilter,
 } from "../../domain/reservations";
 import type { Reservation } from "../../domain/types";
 import { selectionFeedback } from "../../services/feedback";
-import { useProductIndex, useStore } from "../../state/StoreProvider";
+import {
+  useProductIndex,
+  useStore,
+  useStoreActions,
+} from "../../state/StoreProvider";
 import { C } from "../../theme";
 import { ReservationRow } from "./ReservationRow";
+
 const keyExtractor = (item: Reservation) => item.id;
+
 export function ReservationList({
   openNew,
   onSelect,
@@ -29,9 +37,25 @@ export function ReservationList({
 }) {
   const { reservations } = useStore();
   const products = useProductIndex();
+  const actions = useStoreActions();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ReservationFilter>("En curso");
+  const [refreshing, setRefreshing] = useState(false);
   const deferredQuery = useDeferredValue(query);
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await actions.refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [actions]);
+
+  const counts = useMemo(
+    () => countReservationsByFilter(reservations),
+    [reservations],
+  );
   const filtered = useMemo(
     () => filterReservations(reservations, products, filter, deferredQuery),
     [reservations, products, filter, deferredQuery],
@@ -46,35 +70,43 @@ export function ReservationList({
     ),
     [products, onSelect],
   );
+
   return (
     <FlatList
       data={filtered}
       keyExtractor={keyExtractor}
-      contentInsetAdjustmentBehavior="automatic"
+      contentInsetAdjustmentBehavior="never"
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={s.content}
       initialNumToRender={12}
       maxToRenderPerBatch={12}
       windowSize={7}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => void handleRefresh()}
+          tintColor={C.accent}
+        />
+      }
       ListHeaderComponent={
         <View style={s.header}>
-          <Text style={s.emptyText}>
-            Consulta un apartado para registrar abonos, ver el saldo o confirmar
-            la entrega.
-          </Text>
-          <Btn label="Crear apartado" icon="add" onPress={openNew} />
+          <Btn
+            label="Crear apartado"
+            icon="add"
+            tone="accent"
+            onPress={openNew}
+          />
           <View style={s.search}>
-            <Icon name="search" size={19} />
+            <Icon name="search-outline" size={18} color={C.muted} />
             <TextInput
               accessibilityLabel="Buscar apartados"
               value={query}
               onChangeText={setQuery}
-              placeholder="Cliente o producto"
+              placeholder="Buscar por cliente, producto o folio…"
               placeholderTextColor="#96998D"
               style={s.input}
               returnKeyType="search"
-              clearButtonMode="while-editing"
             />
             {query.length > 0 && (
               <Pressable
@@ -83,7 +115,7 @@ export function ReservationList({
                 hitSlop={12}
                 onPress={() => setQuery("")}
               >
-                <Icon name="close-circle" size={18} />
+                <Icon name="close-circle" size={18} color={C.muted} />
               </Pressable>
             )}
           </View>
@@ -93,37 +125,34 @@ export function ReservationList({
             contentContainerStyle={s.filters}
           >
             {RESERVATION_FILTERS.map((value) => (
-              <Pressable
-                accessibilityRole="tab"
-                accessibilityState={{ selected: filter === value }}
+              <Chip
                 key={value}
+                label={`${value} (${counts[value]})`}
+                selected={filter === value}
                 onPress={() => {
                   if (filter !== value) {
                     selectionFeedback();
                     setFilter(value);
                   }
                 }}
-                style={[s.filter, filter === value && s.selected]}
-              >
-                <Text
-                  style={[s.filterText, filter === value && s.selectedText]}
-                >
-                  {value}
-                </Text>
-              </Pressable>
+              />
             ))}
           </ScrollView>
           <Text style={s.count}>
-            {filtered.length} apartado{filtered.length !== 1 ? "s" : ""}
+            Mostrando {filtered.length} apartado
+            {filtered.length !== 1 ? "s" : ""}
           </Text>
         </View>
       }
       renderItem={renderReservation}
       ListEmptyComponent={
         <View style={s.empty}>
+          <View style={s.emptyIcon}>
+            <Icon name="wallet-outline" size={26} color={C.accent} />
+          </View>
           <Text style={s.emptyTitle}>Nada por aquí todavía</Text>
           <Text style={s.emptyText}>
-            Prueba otro filtro o crea un apartado.
+            Prueba otro filtro o crea un apartado nuevo.
           </Text>
           <Btn label="Nuevo apartado" icon="add" onPress={openNew} />
         </View>
@@ -131,33 +160,39 @@ export function ReservationList({
     />
   );
 }
+
 const s = StyleSheet.create({
-  content: { padding: 24, paddingTop: 12, paddingBottom: 32 },
-  header: { gap: 16, paddingBottom: 4 },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 36 },
+  header: { gap: 14, paddingBottom: 12 },
   search: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: C.wash,
-    borderRadius: 6,
-    paddingHorizontal: 12,
+    backgroundColor: C.surface,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
     minHeight: 46,
   },
-  input: { flex: 1, fontSize: 17, color: C.dark, paddingVertical: 10 },
-  filters: { gap: 24, borderBottomWidth: 1, borderColor: C.border },
-  filter: {
-    paddingHorizontal: 0,
-    paddingVertical: 12,
-    minHeight: 44,
-    justifyContent: "center",
-    borderBottomWidth: 2,
-    borderColor: "transparent",
+  input: {
+    flex: 1,
+    fontSize: 16,
+    color: C.dark,
+    paddingVertical: 10,
+    outlineWidth: 0,
   },
-  selected: { borderColor: C.dark },
-  filterText: { fontSize: 14, color: C.secondary, fontWeight: "500" },
-  selectedText: { color: C.dark, fontWeight: "600" },
-  count: { fontSize: 13, color: C.secondary },
-  empty: { paddingVertical: 48, gap: 18, alignItems: "center" },
-  emptyTitle: { fontSize: 19, fontWeight: "600", color: C.dark },
-  emptyText: { fontSize: 15, color: C.secondary, textAlign: "center" },
+  filters: { gap: 8 },
+  count: { fontSize: 12, fontWeight: "600", color: C.secondary },
+  empty: { paddingVertical: 44, gap: 12, alignItems: "center" },
+  emptyIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    backgroundColor: C.accentSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyTitle: { fontSize: 18, fontWeight: "700", color: C.dark },
+  emptyText: { fontSize: 14, color: C.secondary, textAlign: "center" },
 });

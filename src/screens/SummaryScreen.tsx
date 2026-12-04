@@ -1,10 +1,23 @@
 import { router } from "expo-router";
-import { useMemo } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Btn, Icon } from "../components/ui";
+import { useCallback, useMemo, useState } from "react";
+import {
+  Image,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { Btn, Icon, StatusPill } from "../components/ui";
 import { getOverview } from "../domain/overview";
-import { useProductIndex, useStore } from "../state/StoreProvider";
-import { C } from "../theme";
+import { isOverdue } from "../domain/reservations";
+import {
+  useProductIndex,
+  useStore,
+  useStoreActions,
+} from "../state/StoreProvider";
+import { C, cardElevation } from "../theme";
 import { dateLabel, today, weekdayLabel } from "../utils/dates";
 import { money } from "../utils/format";
 
@@ -13,20 +26,43 @@ const openDetail = (id: string) =>
 const openReservations = () => router.navigate("/apartados");
 const openNew = () => router.push("/new");
 const openProductForm = () => router.push("/product");
+
 export function SummaryScreen() {
   const store = useStore();
   const products = useProductIndex();
+  const actions = useStoreActions();
+  const [refreshing, setRefreshing] = useState(false);
   const day = today();
   const overview = useMemo(() => getOverview(store, day), [store, day]);
+  const isNewBusiness = store.reservations.length === 0;
+  const hasProducts = store.products.length > 0;
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await actions.refresh();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [actions]);
+
   return (
     <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
+      contentInsetAdjustmentBehavior="never"
       contentContainerStyle={s.content}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => void handleRefresh()}
+          tintColor={C.accent}
+        />
+      }
     >
       <View style={s.masthead}>
-        <Text style={s.store}>{store.name}</Text>
+        <Text style={s.store}>{store.name || "Mi negocio"}</Text>
         <Text style={s.date}>{weekdayLabel(new Date())}</Text>
       </View>
+
       <View style={s.balanceBlock}>
         <View style={s.cardHeader}>
           <Text style={s.label}>Pendiente de cobrar</Text>
@@ -47,19 +83,88 @@ export function SummaryScreen() {
           onPress={openReservations}
           style={({ pressed }) => [
             s.activeLink,
-            { opacity: pressed ? 0.5 : 1 },
+            { opacity: pressed ? 0.6 : 1 },
           ]}
         >
           <Text style={s.linkText}>
-            Ver {overview.activeCount} apartados en curso
+            Ver {overview.activeCount} apartado
+            {overview.activeCount !== 1 ? "s" : ""} en curso
           </Text>
-          <Icon name="arrow-forward" size={16} color="#fff" />
+          <Icon name="arrow-forward" size={16} color="#DCE3CF" />
         </Pressable>
       </View>
+
+      <View style={s.quickActions}>
+        <View style={s.flex}>
+          <Btn
+            label="Nuevo apartado"
+            icon="add"
+            tone="accent"
+            onPress={openNew}
+          />
+        </View>
+        <View style={s.flex}>
+          <Btn
+            label="Producto"
+            icon="pricetag-outline"
+            secondary
+            onPress={openProductForm}
+          />
+        </View>
+      </View>
+
+      {isNewBusiness && (
+        <View style={s.onboardingCard}>
+          <Text style={s.heading}>Empieza en 2 pasos</Text>
+          <Text style={s.caption}>
+            Lleva el control de tus ventas por apartado sin cuadernos ni
+            enredos.
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={openProductForm}
+            style={({ pressed }) => [s.stepRow, pressed && s.pressed]}
+          >
+            <View style={[s.stepDot, hasProducts && s.stepDotDone]}>
+              <Icon
+                name={hasProducts ? "checkmark" : "pricetag-outline"}
+                size={15}
+                color={hasProducts ? "#fff" : C.accent}
+              />
+            </View>
+            <View style={s.flex}>
+              <Text style={s.name}>1. Agrega tu primer producto</Text>
+              <Text style={s.caption}>
+                {hasProducts
+                  ? `Listo · ${store.products.length} producto${store.products.length !== 1 ? "s" : ""} en catálogo`
+                  : "Sube una foto, precio y si es pieza única o con stock"}
+              </Text>
+            </View>
+            <Icon name="chevron-forward" size={16} color={C.muted} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={hasProducts ? openNew : openProductForm}
+            style={({ pressed }) => [s.stepRow, pressed && s.pressed]}
+          >
+            <View style={s.stepDot}>
+              <Icon name="wallet-outline" size={15} color={C.accent} />
+            </View>
+            <View style={s.flex}>
+              <Text style={s.name}>2. Crea tu primer apartado</Text>
+              <Text style={s.caption}>
+                Registra al cliente, su abono inicial y compártele el enlace
+              </Text>
+            </View>
+            <Icon name="chevron-forward" size={16} color={C.muted} />
+          </Pressable>
+        </View>
+      )}
+
       <View style={s.metrics}>
         <View style={s.metric}>
-          <View style={s.metricIcon}>
-            <Icon name="trending-up-outline" color={C.green} size={22} />
+          <View style={[s.metricIcon, { backgroundColor: C.greenSoft }]}>
+            <Icon name="trending-up-outline" color={C.green} size={20} />
           </View>
           <Text style={s.metricLabel}>Recibido hoy</Text>
           <Text
@@ -72,121 +177,150 @@ export function SummaryScreen() {
           </Text>
           <Text style={s.metricNote}>Abonos de este día</Text>
         </View>
-        <View style={s.metric}>
-          <View style={s.metricIcon}>
-            <Icon name="bag-check-outline" color={C.accent} size={22} />
+        <Pressable
+          accessibilityRole="button"
+          onPress={openReservations}
+          style={({ pressed }) => [s.metric, pressed && s.pressed]}
+        >
+          <View style={[s.metricIcon, { backgroundColor: C.accentSoft }]}>
+            <Icon name="bag-check-outline" color={C.accent} size={20} />
           </View>
           <Text style={s.metricLabel}>Listos para entregar</Text>
           <Text style={s.metricValue}>{overview.ready.length}</Text>
           <Text style={s.metricNote}>Pagados por completo</Text>
-        </View>
+        </Pressable>
       </View>
-      <View style={s.actionCard}>
-        <Text style={s.heading}>Reserva un producto para tu cliente</Text>
-        <Text style={s.caption}>
-          Elige el producto, agrega al cliente y registra su primer abono.
-          Después puedes llevar el control de sus pagos en Apartados.
-        </Text>
-        <Btn label="Crear apartado" icon="add" onPress={openNew} />
-        <Btn
-          label="Agregar producto al catálogo"
-          icon="pricetag-outline"
-          secondary
-          onPress={openProductForm}
-        />
-      </View>
+
       {overview.ready.length > 0 && (
-        <View style={s.section}>
-          <View style={s.sectionHead}>
+        <View style={s.panel}>
+          <View style={s.panelHead}>
             <Text style={s.heading}>Listos para entregar</Text>
-            <Text style={s.sectionCount}>{overview.ready.length}</Text>
+            <StatusPill label={`${overview.ready.length}`} tone="green" />
           </View>
-          {overview.ready.map((item) => (
-            <Pressable
-              accessibilityRole="button"
-              key={item.id}
-              onPress={() => openDetail(item.id)}
-              style={({ pressed }) => [
-                s.delivery,
-                { opacity: pressed ? 0.5 : 1 },
-              ]}
-            >
-              <View style={s.deliveryMark} />
-              <View style={s.flex}>
-                <Text style={s.name}>{item.client}</Text>
-                <Text style={s.caption}>
-                  {products.get(item.productId)?.name}
-                </Text>
-              </View>
-              <Text style={s.paid}>Pagado</Text>
-              <Icon name="chevron-forward" size={15} />
-            </Pressable>
-          ))}
+          {overview.ready.map((item, idx) => {
+            const product = products.get(item.productId);
+            return (
+              <Pressable
+                accessibilityRole="button"
+                key={item.id}
+                onPress={() => openDetail(item.id)}
+                style={({ pressed }) => [
+                  s.row,
+                  idx === overview.ready.length - 1 && s.rowLast,
+                  pressed && s.pressed,
+                ]}
+              >
+                <Image source={{ uri: product?.image }} style={s.thumb} />
+                <View style={s.flex}>
+                  <Text style={s.name} numberOfLines={1}>
+                    {item.client}
+                  </Text>
+                  <Text style={s.caption} numberOfLines={1}>
+                    {product?.name}
+                  </Text>
+                </View>
+                <StatusPill label="Pagado" tone="green" />
+                <Icon name="chevron-forward" size={15} color={C.muted} />
+              </Pressable>
+            );
+          })}
         </View>
       )}
-      <View style={s.section}>
-        <View style={s.sectionHead}>
-          <Text style={s.heading}>Próximas entregas</Text>
-          <Text style={s.sectionNote}>AGENDA</Text>
-        </View>
-        {overview.upcoming.length === 0 ? (
-          <Text style={s.empty}>Sin entregas programadas.</Text>
-        ) : (
-          overview.upcoming.map((item) => (
-            <Pressable
-              accessibilityRole="button"
-              key={item.id}
-              onPress={() => openDetail(item.id)}
-              style={({ pressed }) => [s.row, { opacity: pressed ? 0.5 : 1 }]}
-            >
-              <View style={s.flex}>
-                <Text style={s.name}>{item.client}</Text>
-                <Text style={s.caption}>
-                  {products.get(item.productId)?.name}
-                </Text>
-              </View>
-              <Text style={s.due}>{dateLabel(item.due)}</Text>
-            </Pressable>
-          ))
-        )}
-      </View>
-      <View style={s.section}>
-        <View style={s.sectionHead}>
-          <Text style={s.heading}>Últimos abonos</Text>
-          <Text style={s.sectionNote}>MOVIMIENTOS</Text>
-        </View>
-        {overview.recentPayments.length === 0 ? (
-          <Text style={s.empty}>Aún no hay abonos registrados.</Text>
-        ) : (
-          overview.recentPayments.map((payment) => (
-            <Pressable
-              accessibilityRole="button"
-              key={`${payment.reservationId}-${payment.id}`}
-              onPress={() => openDetail(payment.reservationId)}
-              style={({ pressed }) => [s.row, { opacity: pressed ? 0.5 : 1 }]}
-            >
-              <View style={s.flex}>
-                <Text style={s.name}>{payment.client}</Text>
-                <Text style={s.caption}>{dateLabel(payment.date)}</Text>
-              </View>
-              <Text style={s.payment}>+{money(payment.amount)}</Text>
-            </Pressable>
-          ))
-        )}
-      </View>
+
+      {!isNewBusiness && (
+        <>
+          <View style={s.panel}>
+            <View style={s.panelHead}>
+              <Text style={s.heading}>Próximas entregas</Text>
+              <Text style={s.sectionNote}>AGENDA</Text>
+            </View>
+            {overview.upcoming.length === 0 ? (
+              <Text style={s.empty}>Sin entregas programadas.</Text>
+            ) : (
+              overview.upcoming.map((item, idx) => {
+                const product = products.get(item.productId);
+                const overdue = isOverdue(item, day);
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    key={item.id}
+                    onPress={() => openDetail(item.id)}
+                    style={({ pressed }) => [
+                      s.row,
+                      idx === overview.upcoming.length - 1 && s.rowLast,
+                      pressed && s.pressed,
+                    ]}
+                  >
+                    <Image source={{ uri: product?.image }} style={s.thumb} />
+                    <View style={s.flex}>
+                      <Text style={s.name} numberOfLines={1}>
+                        {item.client}
+                      </Text>
+                      <Text style={s.caption} numberOfLines={1}>
+                        {product?.name}
+                      </Text>
+                    </View>
+                    <Text style={[s.due, overdue && s.dueOverdue]}>
+                      {overdue
+                        ? `Vencido · ${dateLabel(item.due)}`
+                        : dateLabel(item.due)}
+                    </Text>
+                    <Icon name="chevron-forward" size={15} color={C.muted} />
+                  </Pressable>
+                );
+              })
+            )}
+          </View>
+
+          <View style={s.panel}>
+            <View style={s.panelHead}>
+              <Text style={s.heading}>Últimos abonos</Text>
+              <Text style={s.sectionNote}>MOVIMIENTOS</Text>
+            </View>
+            {overview.recentPayments.length === 0 ? (
+              <Text style={s.empty}>Aún no hay abonos registrados.</Text>
+            ) : (
+              overview.recentPayments.map((payment, idx) => (
+                <Pressable
+                  accessibilityRole="button"
+                  key={`${payment.reservationId}-${payment.id}`}
+                  onPress={() => openDetail(payment.reservationId)}
+                  style={({ pressed }) => [
+                    s.row,
+                    idx === overview.recentPayments.length - 1 && s.rowLast,
+                    pressed && s.pressed,
+                  ]}
+                >
+                  <View style={s.paymentDot}>
+                    <Icon name="arrow-down" size={14} color={C.green} />
+                  </View>
+                  <View style={s.flex}>
+                    <Text style={s.name} numberOfLines={1}>
+                      {payment.client}
+                    </Text>
+                    <Text style={s.caption}>{dateLabel(payment.date)}</Text>
+                  </View>
+                  <Text style={s.payment}>+{money(payment.amount)}</Text>
+                </Pressable>
+              ))
+            )}
+          </View>
+        </>
+      )}
     </ScrollView>
   );
 }
+
 const s = StyleSheet.create({
-  content: { padding: 20, paddingTop: 18, paddingBottom: 40, gap: 20 },
-  masthead: { gap: 5 },
-  store: { fontSize: 14, fontWeight: "600", color: C.dark },
-  date: { fontSize: 12, color: C.secondary, textTransform: "capitalize" },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40, gap: 18 },
+  masthead: { gap: 4 },
+  store: { fontSize: 16, fontWeight: "700", color: C.dark },
+  date: { fontSize: 13, color: C.secondary, textTransform: "capitalize" },
   balanceBlock: {
     backgroundColor: C.dark,
-    borderRadius: 18,
+    borderRadius: 20,
     padding: 22,
-    gap: 16,
+    gap: 14,
   },
   cardHeader: {
     flexDirection: "row",
@@ -198,32 +332,15 @@ const s = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: "#41463A",
+    backgroundColor: C.darkSoft,
     alignItems: "center",
     justifyContent: "center",
   },
-  metricIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: C.wash,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 4,
-  },
-  actionCard: {
-    backgroundColor: C.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 20,
-    gap: 14,
-  },
-  label: { fontSize: 16, fontWeight: "500", color: "#E1E5D9", flex: 1 },
+  label: { fontSize: 15, fontWeight: "500", color: "#DCE3CF", flex: 1 },
   balance: {
-    fontSize: 48,
-    fontWeight: "400",
-    letterSpacing: -2,
+    fontSize: 44,
+    fontWeight: "600",
+    letterSpacing: -1.8,
     color: "#fff",
     fontVariant: ["tabular-nums"],
   },
@@ -231,10 +348,42 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderColor: C.darkSoft,
     minHeight: 36,
   },
-  linkText: { fontSize: 14, color: "#E1E5D9", flex: 1 },
-  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 14 },
+  linkText: { fontSize: 14, fontWeight: "500", color: "#DCE3CF", flex: 1 },
+  quickActions: { flexDirection: "row", gap: 10 },
+  onboardingCard: {
+    backgroundColor: C.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: C.border,
+    padding: 18,
+    gap: 12,
+    ...cardElevation,
+  },
+  stepRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 12,
+    borderRadius: 14,
+    backgroundColor: C.bg,
+    borderWidth: 1,
+    borderColor: C.borderSubtle,
+  },
+  stepDot: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: C.accentSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stepDotDone: { backgroundColor: C.green },
+  metrics: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   metric: {
     flexGrow: 1,
     flexBasis: 140,
@@ -243,68 +392,96 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.border,
     borderRadius: 18,
-    padding: 18,
-    gap: 9,
+    padding: 16,
+    gap: 6,
+    ...cardElevation,
   },
-  metricNote: { fontSize: 12, color: C.secondary, lineHeight: 18 },
-  metricLabel: { fontSize: 12, color: C.secondary },
+  metricIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  metricLabel: { fontSize: 12, fontWeight: "600", color: C.secondary },
   metricValue: {
-    fontSize: 26,
-    fontWeight: "500",
-    letterSpacing: -0.8,
+    fontSize: 24,
+    fontWeight: "700",
+    letterSpacing: -0.6,
     color: C.dark,
     fontVariant: ["tabular-nums"],
   },
-  section: { gap: 0 },
-  sectionHead: {
+  metricNote: { fontSize: 12, color: C.secondary },
+  panel: {
+    backgroundColor: C.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: C.border,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 6,
+    ...cardElevation,
+  },
+  panelHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingBottom: 14,
+    paddingBottom: 12,
     borderBottomWidth: 1,
-    borderColor: C.dark,
+    borderColor: C.borderSubtle,
     gap: 10,
   },
   heading: {
     fontSize: 16,
-    fontWeight: "600",
+    fontWeight: "700",
     color: C.dark,
-    letterSpacing: -0.3,
+    letterSpacing: -0.2,
   },
-  sectionNote: { fontSize: 9, letterSpacing: 1, color: C.secondary },
-  sectionCount: { fontSize: 12, color: C.secondary },
+  sectionNote: {
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 1,
+    color: C.muted,
+  },
   row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingVertical: 17,
+    paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: C.border,
+    borderColor: C.borderSubtle,
   },
-  delivery: {
-    flexDirection: "row",
+  rowLast: { borderBottomWidth: 0 },
+  pressed: { opacity: 0.65 },
+  thumb: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: C.wash,
+  },
+  paymentDot: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: C.greenSoft,
     alignItems: "center",
-    gap: 12,
-    paddingVertical: 18,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: C.border,
+    justifyContent: "center",
   },
-  deliveryMark: { width: 3, height: 30, backgroundColor: C.accent },
-  flex: { flex: 1, gap: 5 },
-  name: { fontSize: 15, fontWeight: "500", color: C.dark },
-  caption: { fontSize: 12, color: C.secondary, lineHeight: 17 },
-  paid: { fontSize: 12, color: C.green },
-  due: { fontSize: 13, color: C.secondary },
+  flex: { flex: 1, gap: 3, minWidth: 0 },
+  name: { fontSize: 15, fontWeight: "600", color: C.dark },
+  caption: { fontSize: 12, color: C.secondary },
+  due: { fontSize: 13, fontWeight: "600", color: C.dark },
+  dueOverdue: { color: C.danger },
   payment: {
-    fontSize: 16,
-    fontWeight: "500",
-    color: C.dark,
+    fontSize: 15,
+    fontWeight: "700",
+    color: C.green,
     fontVariant: ["tabular-nums"],
   },
   empty: {
-    paddingVertical: 20,
+    paddingVertical: 18,
     fontSize: 14,
     color: C.secondary,
-    lineHeight: 21,
   },
 });

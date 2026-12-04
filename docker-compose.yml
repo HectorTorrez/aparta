@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: aparta-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aparta
+      POSTGRES_PASSWORD: aparta_dev_password
+      POSTGRES_DB: aparta
+    ports:
+      - "5432:5432"
+    volumes:
+      - aparta_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aparta -d aparta"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  aparta_pgdata:

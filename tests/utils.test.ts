@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { takeFirst } from "../src/utils/collections.ts";
-import { isIsoDate } from "../src/utils/dates.ts";
+import { addDays, buildMonthGrid, isIsoDate } from "../src/utils/dates.ts";
 import { createDebouncedWriter } from "../src/utils/debounce.ts";
-import { roundCents } from "../src/utils/numbers.ts";
+import {
+  formatAmountInput,
+  quickPaymentAmounts,
+  roundCents,
+  sanitizeDecimalInput,
+} from "../src/utils/numbers.ts";
 import { normalizeSearch } from "../src/utils/search.ts";
 import { initials, money } from "../src/utils/format.ts";
 
@@ -88,4 +93,33 @@ test("los formatos de texto y montos son estables", () => {
   assert.equal(money(1234.5), "$1,234.50");
   assert.equal(initials("maría  josé fernández"), "MJ");
   assert.equal(initials(""), "");
+});
+
+test("sanitizeDecimalInput limpia texto, comas y decimales extra", () => {
+  assert.equal(sanitizeDecimalInput("35,50"), "35.50");
+  assert.equal(sanitizeDecimalInput("$12.345abc"), "12.34");
+  assert.equal(sanitizeDecimalInput("1.2.3"), "1.23");
+  assert.equal(sanitizeDecimalInput("abc"), "");
+  assert.equal(formatAmountInput(25), "25");
+  assert.equal(formatAmountInput(25.5), "25.50");
+});
+
+test("quickPaymentAmounts sugiere montos menores al saldo", () => {
+  assert.deepEqual(quickPaymentAmounts(60), [5, 10, 20]);
+  assert.deepEqual(quickPaymentAmounts(8), [4, 5]);
+  assert.deepEqual(quickPaymentAmounts(0), []);
+});
+
+test("addDays suma días locales correctamente", () => {
+  assert.equal(addDays("2026-11-28", 7), "2026-12-05");
+  assert.equal(addDays("2028-02-28", 1), "2028-02-29");
+});
+
+test("buildMonthGrid arma siempre 6 semanas fijas empezando en lunes", () => {
+  const grid = buildMonthGrid(2026, 11);
+  assert.equal(grid.length, 42);
+  const days = grid.filter((cell) => cell !== null);
+  assert.equal(days.length, 31);
+  assert.equal(days[0]?.iso, "2026-12-01");
+  assert.equal(days[30]?.iso, "2026-12-31");
 });

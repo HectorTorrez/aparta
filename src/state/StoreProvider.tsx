@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -7,14 +8,15 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AppState, Platform } from "react-native";
 import { indexProducts } from "../domain/products";
-import { initialStore } from "../domain/seed";
 import {
   addProduct,
   addReservation,
+  cancelReservation,
+  deleteProduct,
   markDelivered,
   recordPayment,
+  updateProductStock,
   updateProfile,
 } from "../domain/store";
 import type {
@@ -24,15 +26,36 @@ import type {
   Reservation,
   Store,
 } from "../domain/types";
-import { loadStore, saveStore } from "../services/storage";
-import { createDebouncedWriter } from "../utils/debounce";
+import { refreshAuthSession } from "../services/authApi";
+import { errorFeedback } from "../services/feedback";
+import {
+  apiCancelReservation,
+  apiCreateProduct,
+  apiCreateReservation,
+  apiDeleteProduct,
+  apiMarkDelivered,
+  apiRecordPayment,
+  apiUpdateProductStock,
+  apiUpdateProfile,
+  fetchStore,
+} from "../services/storeApi";
+import { useAuthActions, useAuthReady, useAuthSession } from "./AuthProvider";
 import { useNotify } from "./ToastProvider";
 
-const SAVE_DELAY = 300;
+const EMPTY_STORE: Store = {
+  name: "",
+  owner: "",
+  products: [],
+  reservations: [],
+};
 
 export type StoreActions = {
+  refresh: () => Promise<void>;
   addProduct: (product: Product) => void;
+  updateProductStock: (productId: string, stock: number) => void;
+  deleteProduct: (productId: string) => void;
   addReservation: (reservation: Reservation) => void;
+  cancelReservation: (reservationId: string) => void;
   recordPayment: (reservationId: string, payment: Payment) => void;
   markDelivered: (reservationId: string) => void;
   updateProfile: (profile: { name: string; owner: string }) => void;
@@ -44,28 +67,65 @@ const ActionsContext = createContext<StoreActions | null>(null);
 const ReadyContext = createContext(false);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
+  const session = useAuthSession();
+  const authReady = useAuthReady();
+  const authActions = useAuthActions();
   const notify = useNotify();
-  const [store, setStore] = useState(initialStore);
+  const [store, setStore] = useState<Store>(EMPTY_STORE);
   const [ready, setReady] = useState(false);
-  const loaded = useRef<Store>(initialStore);
-  const writer = useMemo(
-    () =>
-      createDebouncedWriter(saveStore, SAVE_DELAY, () =>
-        notify("No se pudo guardar en este dispositivo."),
-      ),
-    [notify],
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+
+  const withFreshToken = useCallback(
+    async <T,>(run: (token: string) => Promise<T>): Promise<T> => {
+      const current = sessionRef.current;
+      if (!current) throw new Error("Debes iniciar sesión.");
+      try {
+        return await run(current.accessToken);
+      } catch (cause) {
+        const status =
+          typeof cause === "object" && cause !== null && "status" in cause
+            ? (cause as { status?: number }).status
+            : undefined;
+        if (status === 401 && current.refreshToken) {
+          const refreshed = await refreshAuthSession(current.refreshToken);
+          await authActions.setSession(refreshed);
+          return run(refreshed.accessToken);
+        }
+        throw cause;
+      }
+    },
+    [authActions],
   );
 
   useEffect(() => {
+    if (!authReady) return;
+    if (!session) {
+      setStore(EMPTY_STORE);
+      setReady(true);
+      return;
+    }
     let mounted = true;
-    loadStore()
-      .then((data) => {
-        if (!mounted) return;
-        loaded.current = data;
-        setStore(data);
+    setReady(false);
+    withFreshToken((token) => fetchStore(token))
+      .then((remote) => {
+        if (mounted) setStore(remote);
       })
-      .catch(() => {
-        if (mounted) notify("No pudimos recuperar los datos guardados.");
+      .catch((cause) => {
+        if (!mounted) return;
+        setStore({
+          name: session.user.storeName,
+          owner: session.user.owner,
+          products: [],
+          reservations: [],
+        });
+        errorFeedback();
+        notify(
+          cause instanceof Error
+            ? cause.message
+            : "No pudimos cargar los datos de tu cuenta.",
+          "error",
+        );
       })
       .finally(() => {
         if (mounted) setReady(true);
@@ -73,24 +133,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, [notify]);
-
-  useEffect(() => {
-    if (ready && store !== loaded.current) writer.schedule(store);
-  }, [store, ready, writer]);
-
-  useEffect(() => {
-    const flush = () => void writer.flush();
-    const subscription = AppState.addEventListener("change", (state) => {
-      if (state !== "active") flush();
-    });
-    if (Platform.OS === "web") window.addEventListener("pagehide", flush);
-    return () => {
-      subscription.remove();
-      if (Platform.OS === "web") window.removeEventListener("pagehide", flush);
-      flush();
-    };
-  }, [writer]);
+  }, [authReady, session?.user.id, withFreshToken, notify]);
 
   const products = useMemo(
     () => indexProducts(store.products),
@@ -99,16 +142,175 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const actions = useMemo<StoreActions>(
     () => ({
-      addProduct: (product) => setStore((prev) => addProduct(prev, product)),
-      addReservation: (reservation) =>
-        setStore((prev) => addReservation(prev, reservation)),
-      recordPayment: (id, payment) =>
-        setStore((prev) => recordPayment(prev, id, payment)),
-      markDelivered: (id) => setStore((prev) => markDelivered(prev, id)),
-      updateProfile: (profile) =>
-        setStore((prev) => updateProfile(prev, profile)),
+      refresh: async () => {
+        if (!sessionRef.current) return;
+        try {
+          const remote = await withFreshToken((token) => fetchStore(token));
+          setStore(remote);
+        } catch (cause) {
+          errorFeedback();
+          notify(
+            cause instanceof Error
+              ? cause.message
+              : "No pudimos actualizar tus datos.",
+            "error",
+          );
+        }
+      },
+      addProduct: (product) => {
+        let previous: Store | null = null;
+        setStore((prev) => {
+          previous = prev;
+          return addProduct(prev, product);
+        });
+        void withFreshToken((token) => apiCreateProduct(token, product)).catch(
+          (cause) => {
+            if (previous) setStore(previous);
+            errorFeedback();
+            notify(
+              cause instanceof Error
+                ? cause.message
+                : "No pudimos guardar el producto.",
+              "error",
+            );
+          },
+        );
+      },
+      updateProductStock: (productId, stock) => {
+        let previous: Store | null = null;
+        setStore((prev) => {
+          previous = prev;
+          return updateProductStock(prev, productId, stock);
+        });
+        void withFreshToken((token) =>
+          apiUpdateProductStock(token, productId, stock),
+        ).catch((cause) => {
+          if (previous) setStore(previous);
+          errorFeedback();
+          notify(
+            cause instanceof Error
+              ? cause.message
+              : "No pudimos actualizar el stock.",
+            "error",
+          );
+        });
+      },
+      deleteProduct: (productId) => {
+        let previous: Store | null = null;
+        setStore((prev) => {
+          previous = prev;
+          return deleteProduct(prev, productId);
+        });
+        void withFreshToken((token) =>
+          apiDeleteProduct(token, productId),
+        ).catch((cause) => {
+          if (previous) setStore(previous);
+          errorFeedback();
+          notify(
+            cause instanceof Error
+              ? cause.message
+              : "No pudimos eliminar el producto.",
+            "error",
+          );
+        });
+      },
+      addReservation: (reservation) => {
+        let previous: Store | null = null;
+        setStore((prev) => {
+          previous = prev;
+          return addReservation(prev, reservation);
+        });
+        void withFreshToken((token) =>
+          apiCreateReservation(token, reservation),
+        ).catch((cause) => {
+          if (previous) setStore(previous);
+          errorFeedback();
+          notify(
+            cause instanceof Error
+              ? cause.message
+              : "No pudimos crear el apartado.",
+            "error",
+          );
+        });
+      },
+      cancelReservation: (reservationId) => {
+        let previous: Store | null = null;
+        setStore((prev) => {
+          previous = prev;
+          return cancelReservation(prev, reservationId);
+        });
+        void withFreshToken((token) =>
+          apiCancelReservation(token, reservationId),
+        ).catch((cause) => {
+          if (previous) setStore(previous);
+          errorFeedback();
+          notify(
+            cause instanceof Error
+              ? cause.message
+              : "No pudimos cancelar el apartado.",
+            "error",
+          );
+        });
+      },
+      recordPayment: (id, payment) => {
+        let previous: Store | null = null;
+        setStore((prev) => {
+          previous = prev;
+          return recordPayment(prev, id, payment);
+        });
+        void withFreshToken((token) =>
+          apiRecordPayment(token, id, payment),
+        ).catch((cause) => {
+          if (previous) setStore(previous);
+          errorFeedback();
+          notify(
+            cause instanceof Error
+              ? cause.message
+              : "No pudimos registrar el abono.",
+            "error",
+          );
+        });
+      },
+      markDelivered: (id) => {
+        let previous: Store | null = null;
+        setStore((prev) => {
+          previous = prev;
+          return markDelivered(prev, id);
+        });
+        void withFreshToken((token) => apiMarkDelivered(token, id)).catch(
+          (cause) => {
+            if (previous) setStore(previous);
+            errorFeedback();
+            notify(
+              cause instanceof Error
+                ? cause.message
+                : "No pudimos marcar la entrega.",
+              "error",
+            );
+          },
+        );
+      },
+      updateProfile: (profile) => {
+        let previous: Store | null = null;
+        setStore((prev) => {
+          previous = prev;
+          return updateProfile(prev, profile);
+        });
+        void withFreshToken((token) => apiUpdateProfile(token, profile)).catch(
+          (cause) => {
+            if (previous) setStore(previous);
+            errorFeedback();
+            notify(
+              cause instanceof Error
+                ? cause.message
+                : "No pudimos actualizar tu negocio.",
+              "error",
+            );
+          },
+        );
+      },
     }),
-    [],
+    [withFreshToken, notify],
   );
 
   return (

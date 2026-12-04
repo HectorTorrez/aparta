@@ -32,6 +32,12 @@ export const status = (reservation: Reservation): ReservationStatus =>
 export const isReadyForDelivery = (reservation: Reservation) =>
   !reservation.delivered && balance(reservation) === 0;
 
+export const isOverdue = (reservation: Reservation, today: string) =>
+  !reservation.delivered &&
+  balance(reservation) > 0 &&
+  Boolean(reservation.due) &&
+  reservation.due < today;
+
 export const progress = (reservation: Reservation) =>
   reservation.total > 0
     ? Math.min(1, paid(reservation) / reservation.total)
@@ -83,6 +89,25 @@ export function filterReservations(
           needle,
         )),
   );
+}
+
+export function countReservationsByFilter(
+  reservations: readonly Reservation[],
+): Record<ReservationFilter, number> {
+  let active = 0;
+  let paidCount = 0;
+  let delivered = 0;
+  for (const reservation of reservations) {
+    if (reservation.delivered) delivered += 1;
+    else if (balance(reservation) === 0) paidCount += 1;
+    else active += 1;
+  }
+  return {
+    Todos: reservations.length,
+    "En curso": active,
+    Pagados: paidCount,
+    Entregados: delivered,
+  };
 }
 
 export const createPayment = (

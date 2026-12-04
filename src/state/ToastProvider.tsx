@@ -9,20 +9,33 @@ import {
 
 const TOAST_DURATION = 4200;
 
-const ToastMessageContext = createContext("");
-const NotifyContext = createContext<(message: string) => void>(() => {});
+export type ToastTone = "success" | "error";
+
+export type ToastState = {
+  id: number;
+  message: string;
+  tone: ToastTone;
+} | null;
+
+const ToastMessageContext = createContext<ToastState>(null);
+const NotifyContext = createContext<(message: string, tone?: ToastTone) => void>(
+  () => {},
+);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [message, setMessage] = useState("");
-  const notify = useCallback((next: string) => setMessage(next), []);
-  useEffect(() => {
+  const [toast, setToast] = useState<ToastState>(null);
+  const notify = useCallback((message: string, tone: ToastTone = "success") => {
     if (!message) return;
-    const timeout = setTimeout(() => setMessage(""), TOAST_DURATION);
+    setToast({ id: Date.now(), message, tone });
+  }, []);
+  useEffect(() => {
+    if (!toast) return;
+    const timeout = setTimeout(() => setToast(null), TOAST_DURATION);
     return () => clearTimeout(timeout);
-  }, [message]);
+  }, [toast]);
   return (
     <NotifyContext.Provider value={notify}>
-      <ToastMessageContext.Provider value={message}>
+      <ToastMessageContext.Provider value={toast}>
         {children}
       </ToastMessageContext.Provider>
     </NotifyContext.Provider>

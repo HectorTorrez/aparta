@@ -1,0 +1,144 @@
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { passwordStrength } from "../../domain/auth";
+import { C, commonStyles } from "../../theme";
+import { FieldError, Icon } from "../ui";
+
+export function PasswordField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  error,
+  onBlur,
+  showStrength = false,
+  autoComplete = "current-password",
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  error?: string;
+  onBlur?: () => void;
+  showStrength?: boolean;
+  autoComplete?: "current-password" | "new-password";
+}) {
+  const [focused, setFocused] = useState(false);
+  const [hidden, setHidden] = useState(true);
+  const strength = showStrength ? passwordStrength(value) : null;
+  const barColor =
+    strength?.score === 3
+      ? C.green
+      : strength?.score === 2
+        ? "#C98A2B"
+        : C.danger;
+
+  return (
+    <View style={s.group}>
+      <Text style={commonStyles.fieldLabel}>{label}</Text>
+      <View
+        style={[
+          s.control,
+          focused && s.controlFocused,
+          !!error && s.controlError,
+        ]}
+      >
+        <TextInput
+          accessibilityLabel={label}
+          value={value}
+          onChangeText={onChange}
+          onFocus={() => setFocused(true)}
+          onBlur={() => {
+            setFocused(false);
+            onBlur?.();
+          }}
+          placeholder={placeholder}
+          placeholderTextColor="#96998D"
+          secureTextEntry={hidden}
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete={autoComplete}
+          style={s.input}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={hidden ? "Mostrar contraseña" : "Ocultar contraseña"}
+          hitSlop={10}
+          onPress={() => setHidden((prev) => !prev)}
+          style={s.toggle}
+        >
+          <Icon
+            name={hidden ? "eye-outline" : "eye-off-outline"}
+            size={20}
+            color={C.secondary}
+          />
+        </Pressable>
+      </View>
+      {showStrength && (
+        <View style={s.strengthRow}>
+          <View style={s.bars}>
+            {[1, 2, 3].map((step) => (
+              <View
+                key={step}
+                style={[
+                  s.bar,
+                  strength &&
+                    strength.score >= step && { backgroundColor: barColor },
+                ]}
+              />
+            ))}
+          </View>
+          <Text
+            style={[
+              s.strengthLabel,
+              { color: strength && strength.score > 0 ? barColor : C.muted },
+            ]}
+          >
+            {strength && strength.score > 0 ? strength.label : "Seguridad"}
+          </Text>
+        </View>
+      )}
+      <FieldError message={error} />
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  group: { gap: 7 },
+  control: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderWidth: 1.5,
+    borderColor: C.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    minHeight: 52,
+    backgroundColor: C.surface,
+  },
+  controlFocused: { borderColor: C.dark, backgroundColor: "#FDFDFB" },
+  controlError: { borderColor: C.danger, backgroundColor: C.dangerSoft },
+  input: {
+    flex: 1,
+    fontSize: 16,
+    color: C.dark,
+    paddingVertical: 13,
+    minWidth: 0,
+    outlineWidth: 0,
+  },
+  toggle: { padding: 4 },
+  strengthRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    minHeight: 18,
+  },
+  bars: { flex: 1, flexDirection: "row", gap: 6 },
+  bar: {
+    flex: 1,
+    height: 4,
+    borderRadius: 999,
+    backgroundColor: C.wash,
+  },
+  strengthLabel: { fontSize: 12, fontWeight: "600", minWidth: 64, textAlign: "right" },
+});

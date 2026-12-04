@@ -14,6 +14,8 @@
     },
     "ios": {
       "supportsTablet": true,
+      "usesAppleSignIn": true,
+      "bundleIdentifier": "com.aparta.app",
       "infoPlist": {
         "CADisableMinimumFrameDurationOnPhone": true
       }
@@ -23,7 +25,14 @@
     },
     "plugins": [
       "expo-router",
+      "expo-apple-authentication",
       "@react-native-community/datetimepicker",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Permite que Aparta use Face ID para iniciar sesión más rápido."
+        }
+      ],
       [
         "expo-image-picker",
         {

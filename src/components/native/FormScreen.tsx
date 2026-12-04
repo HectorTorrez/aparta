@@ -15,12 +15,13 @@ export function FormScreen({ children }: { children: ReactNode }) {
       keyboardVerticalOffset={100}
     >
       <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         contentContainerStyle={[
           s.content,
-          { paddingBottom: insets.bottom + 32 },
+          { paddingBottom: Math.max(insets.bottom, 12) + 8 },
         ]}
       >
         {children}
@@ -30,5 +31,5 @@ export function FormScreen({ children }: { children: ReactNode }) {
 }
 const s = StyleSheet.create({
   root: { flex: 1 },
-  content: { padding: 20, gap: 24 },
+  content: { paddingHorizontal: 20, paddingTop: 10, gap: 20 },
 });

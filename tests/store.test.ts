@@ -5,11 +5,14 @@ import { initialStore } from "../src/domain/seed.ts";
 import {
   addProduct,
   addReservation,
+  cancelReservation,
   createProduct,
   createReservation,
+  deleteProduct,
   markDelivered,
   parseStoredStore,
   recordPayment,
+  updateProductStock,
   updateProfile,
 } from "../src/domain/store.ts";
 
@@ -46,18 +49,18 @@ test("un apartado sin abono empieza sin pagos", () => {
 
 test("los apartados nuevos van primero y los productos nuevos al final", () => {
   const reservation = { ...initialStore.reservations[0], id: "AP-NEW" };
-  assert.equal(
-    addReservation(initialStore, reservation).reservations[0].id,
-    "AP-NEW",
-  );
+  const afterReservation = addReservation(initialStore, reservation);
+  assert.equal(afterReservation.reservations[0].id, "AP-NEW");
+  assert.equal(afterReservation.products[0].stock, initialStore.products[0].stock - 1);
+  assert.equal(afterReservation.products[1], initialStore.products[1]);
   const product = createProduct(
-    { name: "Gorra", price: 10, category: "Otros", image: "x" },
+    { name: "Gorra", price: 10, category: "Otros", image: "x", stock: 1 },
     5,
   );
   const next = addProduct(initialStore, product);
   assert.deepEqual(next.products.at(-1), {
     id: "p5",
-    stock: 0,
+    stock: 1,
     name: "Gorra",
     price: 10,
     category: "Otros",
@@ -125,4 +128,29 @@ test("los datos guardados se validan al cargarlos", () => {
   assert.throws(() => parseStoredStore("null"), /inválidos/);
   assert.throws(() => parseStoredStore('{"name":"x"}'), /inválidos/);
   assert.throws(() => parseStoredStore("{roto"));
+});
+
+test("actualizar stock y eliminar producto mantienen inmutables los demás", () => {
+  const restocked = updateProductStock(initialStore, "p1", 15);
+  assert.equal(restocked.products[0].stock, 15);
+  assert.equal(restocked.products[1], initialStore.products[1]);
+  assert.equal(updateProductStock(initialStore, "p1", 8), initialStore);
+
+  const deleted = deleteProduct(initialStore, "p1");
+  assert.equal(deleted.products.length, initialStore.products.length - 1);
+  assert.equal(deleteProduct(initialStore, "nope"), initialStore);
+});
+
+test("cancelar un apartado no entregado devuelve 1 unidad al stock", () => {
+  const active = initialStore.reservations[0];
+  const afterCancel = cancelReservation(initialStore, active.id);
+  assert.equal(
+    afterCancel.reservations.length,
+    initialStore.reservations.length - 1,
+  );
+  assert.equal(afterCancel.products[0].stock, initialStore.products[0].stock + 1);
+
+  const delivered = initialStore.reservations.find((item) => item.delivered)!;
+  const afterDeliveredCancel = cancelReservation(initialStore, delivered.id);
+  assert.equal(afterDeliveredCancel.products, initialStore.products);
 });

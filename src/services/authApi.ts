@@ -1,0 +1,177 @@
+import * as AppleAuthentication from "expo-apple-authentication";
+import Constants from "expo-constants";
+import { Platform } from "react-native";
+import {
+  normalizeEmail,
+  type AuthSession,
+  type LoginInput,
+  type RegisterInput,
+} from "../domain/auth";
+
+const DEFAULT_API_PORT = "8080";
+const DEFAULT_API_URL = `http://localhost:${DEFAULT_API_PORT}`;
+
+function resolveMetroHost(): string | null {
+  const hostUri =
+    Constants.expoConfig?.hostUri ||
+    (Constants as { expoGoConfig?: { debuggerHost?: string } }).expoGoConfig
+      ?.debuggerHost ||
+    "";
+  const host = hostUri.split(":")[0]?.trim();
+  if (!host || host === "localhost" || host === "127.0.0.1") return null;
+  return host;
+}
+
+export const apiBaseUrl = () => {
+  const configured = (process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_URL)
+    .trim()
+    .replace(/\/+$/, "");
+  if (
+    Platform.OS !== "web" &&
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(configured)
+  ) {
+    const metroHost = resolveMetroHost();
+    if (metroHost) {
+      return configured.replace(/localhost|127\.0\.0\.1/i, metroHost);
+    }
+  }
+  return configured;
+};
+
+export function authHeaders(accessToken: string): Record<string, string> {
+  return {
+    Authorization: `Bearer ${accessToken}`,
+    "Content-Type": "application/json",
+  };
+}
+
+async function requestJson<T>(
+  path: string,
+  options: { method: string; body?: unknown; token?: string },
+): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl()}${path}`, {
+      method: options.method,
+      headers: options.token
+        ? authHeaders(options.token)
+        : { "Content-Type": "application/json" },
+      body:
+        options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    });
+  } catch {
+    throw new Error(
+      "No pudimos conectar con el servidor. Verifica que el backend esté corriendo.",
+    );
+  }
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message =
+      typeof payload?.error === "string"
+        ? payload.error
+        : typeof payload?.message === "string"
+          ? payload.message
+          : "No pudimos completar la solicitud. Intenta de nuevo.";
+    throw new Error(message);
+  }
+  return payload as T;
+}
+
+export function loginWithEmail(input: LoginInput): Promise<AuthSession> {
+  return requestJson<AuthSession>("/auth/login", {
+    method: "POST",
+    body: {
+      email: normalizeEmail(input.email),
+      password: input.password,
+    },
+  });
+}
+
+export function registerWithEmail(input: RegisterInput): Promise<AuthSession> {
+  return requestJson<AuthSession>("/auth/register", {
+    method: "POST",
+    body: {
+      owner: input.owner.trim(),
+      storeName: input.storeName.trim(),
+      email: normalizeEmail(input.email),
+      password: input.password,
+    },
+  });
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  await requestJson<{ ok: boolean }>("/auth/forgot-password", {
+    method: "POST",
+    body: { email: normalizeEmail(email) },
+  });
+}
+
+export async function loginWithSocial(
+  provider: "google" | "apple",
+): Promise<AuthSession | null> {
+  if (provider !== "apple") {
+    throw new Error("Este proveedor no está habilitado por el momento.");
+  }
+  if (Platform.OS !== "ios") {
+    throw new Error("Iniciar sesión con Apple está disponible solo en iOS.");
+  }
+  const available = await AppleAuthentication.isAvailableAsync();
+  if (!available) {
+    throw new Error("Sign in with Apple no está disponible en este dispositivo.");
+  }
+  try {
+    const credential = await AppleAuthentication.signInAsync({
+      requestedScopes: [
+        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+        AppleAuthentication.AppleAuthenticationScope.EMAIL,
+      ],
+    });
+    if (!credential.identityToken) {
+      throw new Error("Apple no devolvió un token de identidad válido.");
+    }
+    const fullName = [
+      credential.fullName?.givenName,
+      credential.fullName?.familyName,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return requestJson<AuthSession>("/auth/apple", {
+      method: "POST",
+      body: {
+        identityToken: credential.identityToken,
+        email: credential.email || "",
+        fullName,
+      },
+    });
+  } catch (cause) {
+    if (
+      typeof cause === "object" &&
+      cause !== null &&
+      "code" in cause &&
+      cause.code === "ERR_REQUEST_CANCELED"
+    ) {
+      return null;
+    }
+    throw cause;
+  }
+}
+
+export function refreshAuthSession(refreshToken: string): Promise<AuthSession> {
+  return requestJson<AuthSession>("/auth/refresh", {
+    method: "POST",
+    body: { refreshToken },
+  });
+}
+
+export async function logoutAuthSession(
+  accessToken: string,
+  refreshToken?: string,
+): Promise<void> {
+  try {
+    await requestJson<{ ok: boolean }>("/auth/logout", {
+      method: "POST",
+      token: accessToken,
+      body: refreshToken ? { refreshToken } : {},
+    });
+  } catch {}
+}

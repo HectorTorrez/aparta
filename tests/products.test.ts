@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  ALL_CATEGORIES,
+  availableProducts,
+  filterProducts,
+  productCategories,
+  stockLabel,
+} from "../src/domain/products.ts";
+import { countReservationsByFilter } from "../src/domain/reservations.ts";
+import { initialStore } from "../src/domain/seed.ts";
+
+test("productCategories devuelve categorías únicas en orden", () => {
+  const categories = productCategories(initialStore.products);
+  assert.ok(categories.length > 0);
+  assert.equal(new Set(categories).size, categories.length);
+});
+
+test("filterProducts filtra por búsqueda sin acentos y por categoría", () => {
+  const all = filterProducts(initialStore.products, "", ALL_CATEGORIES);
+  assert.equal(all.length, initialStore.products.length);
+
+  const first = initialStore.products[0];
+  const byCategory = filterProducts(initialStore.products, "", first.category);
+  assert.ok(byCategory.length > 0);
+  assert.ok(byCategory.every((item) => item.category === first.category));
+
+  const byName = filterProducts(
+    initialStore.products,
+    first.name.slice(0, 4).toUpperCase(),
+    ALL_CATEGORIES,
+  );
+  assert.ok(byName.some((item) => item.id === first.id));
+});
+
+test("countReservationsByFilter suma correctamente todos los estados", () => {
+  const counts = countReservationsByFilter(initialStore.reservations);
+  assert.equal(
+    counts["En curso"] + counts.Pagados + counts.Entregados,
+    counts.Todos,
+  );
+  assert.equal(counts.Todos, initialStore.reservations.length);
+});
+
+test("availableProducts oculta productos agotados y stockLabel describe disponibilidad", () => {
+  const mixed = [
+    { ...initialStore.products[0], stock: 0 },
+    { ...initialStore.products[1], stock: 1 },
+    { ...initialStore.products[2], stock: 4 },
+  ];
+  assert.equal(availableProducts(mixed).length, 2);
+  assert.equal(stockLabel(0), "Agotado");
+  assert.equal(stockLabel(1), "Pieza única");
+  assert.equal(stockLabel(4), "4 disponibles");
+});

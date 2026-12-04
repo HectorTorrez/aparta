@@ -1,10 +1,10 @@
-import { memo } from "react";
 import { Icon } from "@/components/ui";
 import { balance, paid } from "@/domain/reservations";
 import type { Reservation } from "@/domain/types";
 import { C, commonStyles } from "@/theme";
 import { dateLabel } from "@/utils/dates";
 import { money } from "@/utils/format";
+import { memo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
 export const PaymentSummary = memo(function PaymentSummary({
@@ -12,27 +12,58 @@ export const PaymentSummary = memo(function PaymentSummary({
 }: {
   item: Reservation;
 }) {
+  const paidTotal = paid(item);
+  const remaining = balance(item);
   return (
     <View style={s.paymentSummary}>
-      <View>
-        <Text style={s.smallLabel}>Total</Text>
-        <Text style={s.summaryValue}>{money(item.total)}</Text>
-      </View>
-      <View>
-        <Text style={s.smallLabel}>Abonado</Text>
-        <Text style={[s.summaryValue, { color: C.green }]}>
-          {money(paid(item))}
+      <View style={s.metricCol}>
+        <Text style={s.smallLabel} numberOfLines={1}>
+          Total
+        </Text>
+        <Text
+          style={s.summaryValue}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.72}
+        >
+          {money(item.total)}
         </Text>
       </View>
-      <View>
-        <Text style={s.smallLabel}>Por pagar</Text>
-        <Text style={[s.summaryValue, { color: C.accent }]}>
-          {money(balance(item))}
+      <View style={s.divider} />
+      <View style={s.metricCol}>
+        <Text style={s.smallLabel} numberOfLines={1}>
+          Abonado
+        </Text>
+        <Text
+          style={[s.summaryValue, { color: C.green }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.72}
+        >
+          {money(paidTotal)}
+        </Text>
+      </View>
+      <View style={s.divider} />
+      <View style={s.metricCol}>
+        <Text style={s.smallLabel} numberOfLines={1}>
+          Por pagar
+        </Text>
+        <Text
+          style={[
+            s.summaryValue,
+            { color: remaining > 0 ? C.accent : C.green },
+          ]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.72}
+        >
+          {money(remaining)}
         </Text>
       </View>
     </View>
   );
 });
+
 export const PaymentHistory = memo(function PaymentHistory({
   item,
 }: {
@@ -40,17 +71,31 @@ export const PaymentHistory = memo(function PaymentHistory({
 }) {
   return (
     <View style={s.history}>
-      <Text style={s.sectionHeading}>Historial de abonos</Text>
+      <View style={s.historyHead}>
+        <Text style={s.sectionHeading}>Historial de abonos</Text>
+        <Text style={s.smallLabel}>
+          {item.payments.length} pago{item.payments.length !== 1 ? "s" : ""}
+        </Text>
+      </View>
       {item.payments.length === 0 ? (
-        <Text style={s.body}>Todavía no hay abonos registrados.</Text>
+        <View style={s.emptyHistory}>
+          <Icon name="receipt-outline" size={20} color={C.muted} />
+          <Text style={s.body}>Todavía no hay abonos registrados.</Text>
+        </View>
       ) : (
         item.payments
           .slice()
           .reverse()
           .map((p, i) => (
-            <View key={p.id} style={s.historyRow}>
+            <View
+              key={p.id}
+              style={[
+                s.historyRow,
+                i === item.payments.length - 1 && s.historyRowLast,
+              ]}
+            >
               <View style={s.historyIcon}>
-                <Icon name="checkmark" size={16} color={C.green} />
+                <Icon name="checkmark" size={14} color={C.green} />
               </View>
               <View style={s.flex}>
                 <Text style={s.itemTitle}>Abono recibido</Text>
@@ -61,44 +106,74 @@ export const PaymentHistory = memo(function PaymentHistory({
                     : "Pago registrado"}
                 </Text>
               </View>
-              <Text style={s.itemTitle}>{money(p.amount)}</Text>
+              <Text style={s.amountText}>+{money(p.amount)}</Text>
             </View>
           ))
       )}
     </View>
   );
 });
+
 const s = StyleSheet.create({
   ...commonStyles,
-  history: { gap: 15 },
+  history: { gap: 12 },
+  historyHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   flex: { flex: 1 },
   paymentSummary: {
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 22,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: C.border,
+    paddingVertical: 16,
+    paddingHorizontal: 14,
+    backgroundColor: C.bg,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: C.borderSubtle,
     gap: 8,
   },
+  metricCol: { flex: 1, gap: 4 },
+  divider: {
+    width: 1,
+    height: 32,
+    backgroundColor: C.border,
+  },
   summaryValue: {
-    fontSize: 19,
-    fontWeight: "600",
+    fontSize: 18,
+    fontWeight: "700",
     color: C.dark,
-    marginTop: 9,
+    fontVariant: ["tabular-nums"],
+  },
+  emptyHistory: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 12,
   },
   historyRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
+    paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: C.border,
   },
+  historyRowLast: { borderBottomWidth: 0, paddingBottom: 0 },
   historyIcon: {
-    width: 24,
-    height: 24,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: C.greenSoft,
     alignItems: "center",
     justifyContent: "center",
+  },
+  amountText: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: C.green,
+    fontVariant: ["tabular-nums"],
   },
 });

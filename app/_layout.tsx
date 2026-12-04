@@ -1,5 +1,6 @@
 import { Slot, Stack, router, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -11,9 +12,15 @@ import { useReducedMotion } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Toast } from "../src/components/Toast";
 import { Icon } from "../src/components/ui";
+import {
+  AuthProvider,
+  useAuthReady,
+  useAuthSession,
+} from "../src/state/AuthProvider";
 import { StoreProvider, useStoreReady } from "../src/state/StoreProvider";
 import { ToastProvider } from "../src/state/ToastProvider";
 import { C } from "../src/theme";
+
 function CloseSheet() {
   return (
     <Pressable
@@ -26,15 +33,31 @@ function CloseSheet() {
     </Pressable>
   );
 }
+
 function RootNavigation() {
-  const ready = useStoreReady();
+  const storeReady = useStoreReady();
+  const authReady = useAuthReady();
+  const session = useAuthSession();
+  const segments = useSegments();
   const reduced = useReducedMotion();
-  if (!ready)
+  const inAuthGroup = segments[0] === "(auth)";
+
+  useEffect(() => {
+    if (!authReady || !storeReady) return;
+    if (!session && !inAuthGroup) {
+      router.replace("/(auth)/login");
+    } else if (session && inAuthGroup) {
+      router.replace("/");
+    }
+  }, [authReady, storeReady, session, inAuthGroup]);
+
+  if (!storeReady || !authReady)
     return (
       <View style={s.loading}>
         <ActivityIndicator color={C.accent} />
       </View>
     );
+
   return (
     <>
       <StatusBar style="dark" />
@@ -48,6 +71,7 @@ function RootNavigation() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="apartado" options={{ headerShown: false }} />
         <Stack.Screen name="detail" options={{ title: "Apartado" }} />
         <Stack.Screen
@@ -97,6 +121,7 @@ function RootNavigation() {
     </>
   );
 }
+
 export default function RootLayout() {
   const segments = useSegments();
   if (segments[0] === "apartado")
@@ -109,13 +134,16 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ToastProvider>
-        <StoreProvider>
-          <RootNavigation />
-        </StoreProvider>
+        <AuthProvider>
+          <StoreProvider>
+            <RootNavigation />
+          </StoreProvider>
+        </AuthProvider>
       </ToastProvider>
     </SafeAreaProvider>
   );
 }
+
 const s = StyleSheet.create({
   loading: {
     flex: 1,

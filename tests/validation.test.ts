@@ -3,10 +3,15 @@ import test from "node:test";
 import { indexProducts } from "../src/domain/products.ts";
 import { initialStore } from "../src/domain/seed.ts";
 import {
+  hasFieldErrors,
   validatePayment,
+  validatePaymentField,
   validateProduct,
+  validateProductFields,
   validateProfile,
+  validateProfileFields,
   validateReservation,
+  validateReservationFields,
 } from "../src/domain/validation.ts";
 import { parseAmount } from "../src/utils/numbers.ts";
 
@@ -46,8 +51,38 @@ test("un producto válido se limpia y usa la categoría por defecto", () => {
         price: 12.5,
         category: "Otros",
         image: "file:///a.jpg",
+        stock: 1,
       },
     },
+  );
+  assert.deepEqual(
+    validateProduct({
+      name: "Gorra",
+      price: "12",
+      category: "Ropa",
+      image: "file:///a.jpg",
+      stock: "5",
+    }),
+    {
+      ok: true,
+      value: {
+        name: "Gorra",
+        price: 12,
+        category: "Ropa",
+        image: "file:///a.jpg",
+        stock: 5,
+      },
+    },
+  );
+  assert.equal(
+    validateProduct({
+      name: "Gorra",
+      price: "12",
+      category: "Ropa",
+      image: "file:///a.jpg",
+      stock: "0",
+    }).ok,
+    false,
   );
 });
 
@@ -129,4 +164,48 @@ test("el perfil requiere ambos nombres", () => {
     ok: false,
     error: "Completa ambos nombres.",
   });
+});
+
+test("la validación por campo identifica cada error de forma independiente", () => {
+  const reservationErrors = validateReservationFields(
+    {
+      client: "A",
+      phone: "7000",
+      productId: "missing",
+      deposit: "abc",
+      due: "2026-11-01",
+    },
+    products,
+    today,
+  );
+  assert.equal(hasFieldErrors(reservationErrors), true);
+  assert.ok(reservationErrors.client);
+  assert.ok(reservationErrors.phone);
+  assert.ok(reservationErrors.productId);
+  assert.ok(reservationErrors.deposit);
+  assert.ok(reservationErrors.due);
+
+  const validErrors = validateReservationFields(
+    reservationInput,
+    products,
+    today,
+  );
+  assert.equal(hasFieldErrors(validErrors), false);
+
+  const productErrors = validateProductFields({
+    name: "",
+    price: "",
+    category: "",
+    image: "",
+  });
+  assert.ok(productErrors.name);
+  assert.ok(productErrors.price);
+  assert.ok(productErrors.image);
+
+  assert.ok(validatePaymentField("", initialStore.reservations[0]));
+  assert.equal(validatePaymentField("10", initialStore.reservations[0]), undefined);
+
+  const profileErrors = validateProfileFields({ owner: "", name: "" });
+  assert.ok(profileErrors.owner);
+  assert.ok(profileErrors.name);
 });

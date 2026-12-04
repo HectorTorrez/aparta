@@ -1,0 +1,314 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  isSessionExpired,
+  type AuthSession,
+  type AuthUser,
+  type LoginInput,
+  type RegisterInput,
+} from "../domain/auth";
+import {
+  loginWithEmail,
+  loginWithSocial,
+  logoutAuthSession,
+  refreshAuthSession,
+  registerWithEmail,
+  requestPasswordReset,
+} from "../services/authApi";
+import {
+  clearAuthSession,
+  loadAuthSession,
+  loadBiometricSessions,
+  removeBiometricSession,
+  saveAuthSession,
+  upsertBiometricSession,
+} from "../services/authStorage";
+import {
+  authenticateWithBiometrics,
+  getBiometricCapability,
+  type BiometricCapability,
+} from "../services/biometrics";
+
+export type BiometricStatus = {
+  capability: BiometricCapability;
+  enabled: boolean;
+  count: number;
+};
+
+export type BiometricSignInResult =
+  | { kind: "cancelled" }
+  | { kind: "signed_in"; session: AuthSession }
+  | { kind: "choose"; accounts: AuthUser[] };
+
+export type AuthActions = {
+  signIn: (input: LoginInput) => Promise<AuthSession>;
+  register: (input: RegisterInput) => Promise<AuthSession>;
+  signInWithSocial: (
+    provider: "google" | "apple",
+  ) => Promise<AuthSession | null>;
+  signInWithBiometrics: () => Promise<BiometricSignInResult>;
+  completeBiometricAccount: (userId: string) => Promise<AuthSession>;
+  setBiometricEnabled: (enabled: boolean) => Promise<boolean>;
+  requestReset: (email: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  setSession: (session: AuthSession) => Promise<void>;
+};
+
+const DEFAULT_BIOMETRICS: BiometricStatus = {
+  capability: {
+    available: false,
+    label: "Biometría",
+    icon: "finger-print-outline",
+  },
+  enabled: false,
+  count: 0,
+};
+
+const SessionContext = createContext<AuthSession | null>(null);
+const ActionsContext = createContext<AuthActions | null>(null);
+const BiometricsContext = createContext<BiometricStatus>(DEFAULT_BIOMETRICS);
+const ReadyContext = createContext(false);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [session, setSessionState] = useState<AuthSession | null>(null);
+  const [biometricSessions, setBiometricSessions] = useState<AuthSession[]>([]);
+  const [capability, setCapability] = useState<BiometricCapability>(
+    DEFAULT_BIOMETRICS.capability,
+  );
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    Promise.all([
+      loadAuthSession(),
+      loadBiometricSessions(),
+      getBiometricCapability(),
+    ])
+      .then(async ([stored, bioList, bioCap]) => {
+        if (!mounted) return;
+        setCapability(bioCap);
+        setBiometricSessions(bioList);
+        if (!stored) return;
+        if (!isSessionExpired(stored)) {
+          setSessionState(stored);
+          return;
+        }
+        if (stored.refreshToken) {
+          try {
+            const refreshed = await refreshAuthSession(stored.refreshToken);
+            if (!mounted) return;
+            await saveAuthSession(refreshed);
+            if (bioList.some((item) => item.user.id === refreshed.user.id)) {
+              const updated = await upsertBiometricSession(refreshed);
+              if (mounted) setBiometricSessions(updated);
+            }
+            setSessionState(refreshed);
+            return;
+          } catch {}
+        }
+        await clearAuthSession();
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (mounted) setReady(true);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const hasCurrentUserBiometric = useMemo(
+    () =>
+      session !== null &&
+      biometricSessions.some((item) => item.user.id === session.user.id),
+    [session, biometricSessions],
+  );
+
+  const biometrics = useMemo<BiometricStatus>(
+    () => ({
+      capability,
+      count: biometricSessions.length,
+      enabled:
+        capability.available &&
+        (session === null
+          ? biometricSessions.length > 0
+          : hasCurrentUserBiometric),
+    }),
+    [capability, biometricSessions.length, session, hasCurrentUserBiometric],
+  );
+
+  const stateRef = useRef({
+    session,
+    biometricSessions,
+    capability,
+    hasCurrentUserBiometric,
+  });
+  stateRef.current = {
+    session,
+    biometricSessions,
+    capability,
+    hasCurrentUserBiometric,
+  };
+
+  const actions = useMemo<AuthActions>(() => {
+    const activateSession = async (
+      target: AuthSession,
+    ): Promise<AuthSession> => {
+      let restored = target;
+      if (isSessionExpired(restored) && restored.refreshToken) {
+        restored = await refreshAuthSession(restored.refreshToken);
+        const updated = await upsertBiometricSession(restored);
+        setBiometricSessions(updated);
+      }
+      await saveAuthSession(restored);
+      setSessionState(restored);
+      return restored;
+    };
+
+    return {
+      signIn: async (input) => {
+        const next = await loginWithEmail(input);
+        await saveAuthSession(next);
+        if (
+          stateRef.current.biometricSessions.some(
+            (item) => item.user.id === next.user.id,
+          )
+        ) {
+          const updated = await upsertBiometricSession(next);
+          setBiometricSessions(updated);
+        }
+        setSessionState(next);
+        return next;
+      },
+      register: async (input) => {
+        const next = await registerWithEmail(input);
+        await saveAuthSession(next);
+        setSessionState(next);
+        return next;
+      },
+      signInWithSocial: async (provider) => {
+        const next = await loginWithSocial(provider);
+        if (next) {
+          await saveAuthSession(next);
+          if (
+            stateRef.current.biometricSessions.some(
+              (item) => item.user.id === next.user.id,
+            )
+          ) {
+            const updated = await upsertBiometricSession(next);
+            setBiometricSessions(updated);
+          }
+          setSessionState(next);
+        }
+        return next;
+      },
+      signInWithBiometrics: async () => {
+        const { capability: cap, biometricSessions: list } = stateRef.current;
+        if (!cap.available || list.length === 0) {
+          throw new Error(
+            "Inicia sesión primero y activa la biometría en tu perfil.",
+          );
+        }
+        const check = await authenticateWithBiometrics(
+          `Ingresar a Aparta con ${cap.label}`,
+        );
+        if (!check.ok) {
+          if (check.error) throw new Error(check.error);
+          return { kind: "cancelled" };
+        }
+        if (list.length > 1) {
+          return {
+            kind: "choose",
+            accounts: list.map((item) => item.user),
+          };
+        }
+        const restored = await activateSession(list[0]);
+        return { kind: "signed_in", session: restored };
+      },
+      completeBiometricAccount: async (userId) => {
+        const target = stateRef.current.biometricSessions.find(
+          (item) => item.user.id === userId,
+        );
+        if (!target) {
+          throw new Error("No encontramos esta cuenta guardada.");
+        }
+        return activateSession(target);
+      },
+      setBiometricEnabled: async (enabled) => {
+        const { session: current, capability: cap } = stateRef.current;
+        if (!current) return false;
+        if (!enabled) {
+          const updated = await removeBiometricSession(current.user.id);
+          setBiometricSessions(updated);
+          return false;
+        }
+        if (!cap.available) return false;
+        const check = await authenticateWithBiometrics(
+          `Activar inicio de sesión con ${cap.label}`,
+        );
+        if (!check.ok) {
+          if (check.error) throw new Error(check.error);
+          return false;
+        }
+        const updated = await upsertBiometricSession(current);
+        setBiometricSessions(updated);
+        return true;
+      },
+      requestReset: async (email) => {
+        await requestPasswordReset(email);
+      },
+      signOut: async () => {
+        const { session: current, hasCurrentUserBiometric: keepRefresh } =
+          stateRef.current;
+        setSessionState(null);
+        await clearAuthSession();
+        if (current && !keepRefresh) {
+          await logoutAuthSession(current.accessToken, current.refreshToken);
+        }
+      },
+      setSession: async (next) => {
+        await saveAuthSession(next);
+        if (
+          stateRef.current.biometricSessions.some(
+            (item) => item.user.id === next.user.id,
+          )
+        ) {
+          const updated = await upsertBiometricSession(next);
+          setBiometricSessions(updated);
+        }
+        setSessionState(next);
+      },
+    };
+  }, []);
+
+  return (
+    <ReadyContext.Provider value={ready}>
+      <BiometricsContext.Provider value={biometrics}>
+        <ActionsContext.Provider value={actions}>
+          <SessionContext.Provider value={session}>
+            {children}
+          </SessionContext.Provider>
+        </ActionsContext.Provider>
+      </BiometricsContext.Provider>
+    </ReadyContext.Provider>
+  );
+}
+
+export const useAuthSession = () => useContext(SessionContext);
+
+export const useAuthBiometrics = () => useContext(BiometricsContext);
+
+export const useAuthReady = () => useContext(ReadyContext);
+
+export const useAuthActions = () => {
+  const actions = useContext(ActionsContext);
+  if (!actions) throw new Error("useAuthActions requires AuthProvider");
+  return actions;
+};
