@@ -1,8 +1,8 @@
 import {
   GroupedField,
   GroupedSection,
-  groupedStyles,
 } from "@/components/grouped";
+import { groupedStyles } from "@/components/groupedStyles";
 import { Btn, FieldError, Icon } from "@/components/ui";
 import { hasAuthErrors, validateLoginFields } from "@/domain/auth";
 import {
@@ -28,8 +28,6 @@ import { SocialAuthButtons } from "./SocialAuthButtons";
 
 const openRegister = () => router.replace("/(auth)/register");
 const openForgot = () => router.push("/(auth)/forgot-password");
-const DEMO_EMAIL = "demo@aparta.sv";
-const DEMO_PASSWORD = "Aparta2026!";
 
 type TouchedFields = { email?: boolean; password?: boolean };
 
@@ -184,20 +182,6 @@ export function LoginScreen() {
           <Text style={s.link}>¿Olvidaste tu contraseña?</Text>
         </Pressable>
       </View>
-
-      {__DEV__ && (
-        <Btn
-          label="Rellenar cuenta demo"
-          secondary
-          small
-          disabled={busy}
-          onPress={() => {
-            selectionFeedback();
-            setEmail(DEMO_EMAIL);
-            setPassword(DEMO_PASSWORD);
-          }}
-        />
-      )}
 
       <SocialAuthButtons busy={busy} onApple={() => void handleApple()} />
 

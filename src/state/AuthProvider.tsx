@@ -150,12 +150,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     capability,
     hasCurrentUserBiometric,
   });
-  stateRef.current = {
-    session,
-    biometricSessions,
-    capability,
-    hasCurrentUserBiometric,
-  };
+  useEffect(() => {
+    stateRef.current = {
+      session,
+      biometricSessions,
+      capability,
+      hasCurrentUserBiometric,
+    };
+  }, [session, biometricSessions, capability, hasCurrentUserBiometric]);
 
   const actions = useMemo<AuthActions>(() => {
     const activateSession = async (

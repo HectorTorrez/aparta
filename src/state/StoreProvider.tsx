@@ -76,11 +76,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const notify = useNotify();
   const [store, setStore] = useState<Store>(EMPTY_STORE);
   const [ready, setReady] = useState(false);
+  const storeRef = useRef(EMPTY_STORE);
   const sessionRef = useRef(session);
-  sessionRef.current = session;
   const fixture = useFixture();
   const fixtureRef = useRef(fixture);
-  fixtureRef.current = fixture;
+
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
+  useEffect(() => {
+    fixtureRef.current = fixture;
+  }, [fixture]);
+
+  const replaceStore = useCallback((next: Store) => {
+    storeRef.current = next;
+    setStore(next);
+  }, []);
+
+  const reportError = useCallback(
+    (cause: unknown, fallback: string) => {
+      errorFeedback();
+      notify(cause instanceof Error ? cause.message : fallback, "error");
+    },
+    [notify],
+  );
 
   const withFreshToken = useCallback(
     async <T,>(run: (token: string) => Promise<T>): Promise<T> => {
@@ -112,16 +132,34 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [withFreshToken],
   );
 
+  const optimistic = useCallback(
+    (
+      transition: (current: Store) => Store,
+      request: (token: string) => Promise<unknown>,
+      failureMessage: string,
+    ) => {
+      const previous = storeRef.current;
+      replaceStore(transition(previous));
+      void sync(request).catch((cause: unknown) => {
+        replaceStore(previous);
+        reportError(cause, failureMessage);
+      });
+    },
+    [replaceStore, sync, reportError],
+  );
+
+  const userId = session?.user.id;
+
   useEffect(() => {
     if (!authReady) return;
     const fixed = fixtureStore(fixture, today());
     if (fixed) {
-      setStore(fixed);
+      replaceStore(fixed);
       setReady(true);
       return;
     }
-    if (!session) {
-      setStore(EMPTY_STORE);
+    if (!userId) {
+      replaceStore(EMPTY_STORE);
       setReady(true);
       return;
     }
@@ -129,23 +167,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setReady(false);
     withFreshToken((token) => fetchStore(token))
       .then((remote) => {
-        if (mounted) setStore(remote);
+        if (mounted) replaceStore(remote);
       })
-      .catch((cause) => {
+      .catch((cause: unknown) => {
         if (!mounted) return;
-        setStore({
-          name: session.user.storeName,
-          owner: session.user.owner,
+        const user = sessionRef.current?.user;
+        replaceStore({
+          name: user?.storeName ?? "",
+          owner: user?.owner ?? "",
           products: [],
           reservations: [],
         });
-        errorFeedback();
-        notify(
-          cause instanceof Error
-            ? cause.message
-            : "No pudimos cargar los datos de tu cuenta.",
-          "error",
-        );
+        reportError(cause, "No pudimos cargar los datos de tu cuenta.");
       })
       .finally(() => {
         if (mounted) setReady(true);
@@ -153,7 +186,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, [authReady, session?.user.id, fixture, withFreshToken, notify]);
+  }, [authReady, userId, fixture, withFreshToken, replaceStore, reportError]);
 
   const products = useMemo(
     () => indexProducts(store.products),
@@ -165,178 +198,68 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       refresh: async () => {
         const fixed = fixtureStore(fixtureRef.current, today());
         if (fixed) {
-          setStore(fixed);
+          replaceStore(fixed);
           return;
         }
         if (!sessionRef.current) return;
         try {
-          const remote = await withFreshToken((token) => fetchStore(token));
-          setStore(remote);
+          replaceStore(await withFreshToken((token) => fetchStore(token)));
         } catch (cause) {
-          errorFeedback();
-          notify(
-            cause instanceof Error
-              ? cause.message
-              : "No pudimos actualizar tus datos.",
-            "error",
-          );
+          reportError(cause, "No pudimos actualizar tus datos.");
         }
       },
-      addProduct: (product) => {
-        let previous: Store | null = null;
-        setStore((prev) => {
-          previous = prev;
-          return addProduct(prev, product);
-        });
-        void sync((token) => apiCreateProduct(token, product)).catch(
-          (cause) => {
-            if (previous) setStore(previous);
-            errorFeedback();
-            notify(
-              cause instanceof Error
-                ? cause.message
-                : "No pudimos guardar el producto.",
-              "error",
-            );
-          },
-        );
-      },
-      updateProductStock: (productId, stock) => {
-        let previous: Store | null = null;
-        setStore((prev) => {
-          previous = prev;
-          return updateProductStock(prev, productId, stock);
-        });
-        void sync((token) =>
-          apiUpdateProductStock(token, productId, stock),
-        ).catch((cause) => {
-          if (previous) setStore(previous);
-          errorFeedback();
-          notify(
-            cause instanceof Error
-              ? cause.message
-              : "No pudimos actualizar el stock.",
-            "error",
-          );
-        });
-      },
-      deleteProduct: (productId) => {
-        let previous: Store | null = null;
-        setStore((prev) => {
-          previous = prev;
-          return deleteProduct(prev, productId);
-        });
-        void sync((token) =>
-          apiDeleteProduct(token, productId),
-        ).catch((cause) => {
-          if (previous) setStore(previous);
-          errorFeedback();
-          notify(
-            cause instanceof Error
-              ? cause.message
-              : "No pudimos eliminar el producto.",
-            "error",
-          );
-        });
-      },
-      addReservation: (reservation) => {
-        let previous: Store | null = null;
-        setStore((prev) => {
-          previous = prev;
-          return addReservation(prev, reservation);
-        });
-        void sync((token) =>
-          apiCreateReservation(token, reservation),
-        ).catch((cause) => {
-          if (previous) setStore(previous);
-          errorFeedback();
-          notify(
-            cause instanceof Error
-              ? cause.message
-              : "No pudimos crear el apartado.",
-            "error",
-          );
-        });
-      },
-      cancelReservation: (reservationId) => {
-        let previous: Store | null = null;
-        setStore((prev) => {
-          previous = prev;
-          return cancelReservation(prev, reservationId);
-        });
-        void sync((token) =>
-          apiCancelReservation(token, reservationId),
-        ).catch((cause) => {
-          if (previous) setStore(previous);
-          errorFeedback();
-          notify(
-            cause instanceof Error
-              ? cause.message
-              : "No pudimos cancelar el apartado.",
-            "error",
-          );
-        });
-      },
-      recordPayment: (id, payment) => {
-        let previous: Store | null = null;
-        setStore((prev) => {
-          previous = prev;
-          return recordPayment(prev, id, payment);
-        });
-        void sync((token) =>
-          apiRecordPayment(token, id, payment),
-        ).catch((cause) => {
-          if (previous) setStore(previous);
-          errorFeedback();
-          notify(
-            cause instanceof Error
-              ? cause.message
-              : "No pudimos registrar el abono.",
-            "error",
-          );
-        });
-      },
+      addProduct: (product) =>
+        optimistic(
+          (current) => addProduct(current, product),
+          (token) => apiCreateProduct(token, product),
+          "No pudimos guardar el producto.",
+        ),
+      updateProductStock: (productId, stock) =>
+        optimistic(
+          (current) => updateProductStock(current, productId, stock),
+          (token) => apiUpdateProductStock(token, productId, stock),
+          "No pudimos actualizar el stock.",
+        ),
+      deleteProduct: (productId) =>
+        optimistic(
+          (current) => deleteProduct(current, productId),
+          (token) => apiDeleteProduct(token, productId),
+          "No pudimos eliminar el producto.",
+        ),
+      addReservation: (reservation) =>
+        optimistic(
+          (current) => addReservation(current, reservation),
+          (token) => apiCreateReservation(token, reservation),
+          "No pudimos crear el apartado.",
+        ),
+      cancelReservation: (reservationId) =>
+        optimistic(
+          (current) => cancelReservation(current, reservationId),
+          (token) => apiCancelReservation(token, reservationId),
+          "No pudimos cancelar el apartado.",
+        ),
+      recordPayment: (id, payment) =>
+        optimistic(
+          (current) => recordPayment(current, id, payment),
+          (token) => apiRecordPayment(token, id, payment),
+          "No pudimos registrar el abono.",
+        ),
       markDelivered: (id) => {
-        let previous: Store | null = null;
         const date = today();
-        setStore((prev) => {
-          previous = prev;
-          return markDelivered(prev, id, date);
-        });
-        void sync((token) => apiMarkDelivered(token, id, date)).catch(
-          (cause) => {
-            if (previous) setStore(previous);
-            errorFeedback();
-            notify(
-              cause instanceof Error
-                ? cause.message
-                : "No pudimos marcar la entrega.",
-              "error",
-            );
-          },
+        optimistic(
+          (current) => markDelivered(current, id, date),
+          (token) => apiMarkDelivered(token, id, date),
+          "No pudimos marcar la entrega.",
         );
       },
-      updateProfile: (profile) => {
-        let previous: Store | null = null;
-        setStore((prev) => {
-          previous = prev;
-          return updateProfile(prev, profile);
-        });
-        void sync((token) => apiUpdateProfile(token, profile)).catch(
-          (cause) => {
-            if (previous) setStore(previous);
-            errorFeedback();
-            notify(
-              cause instanceof Error
-                ? cause.message
-                : "No pudimos actualizar tu negocio.",
-              "error",
-            );
-          },
-        );
-      },
+      updateProfile: (profile) =>
+        optimistic(
+          (current) => updateProfile(current, profile),
+          (token) => apiUpdateProfile(token, profile),
+          "No pudimos actualizar tu negocio.",
+        ),
     }),
-    [withFreshToken, sync, notify],
+    [withFreshToken, replaceStore, reportError, optimistic],
   );
 
   return (

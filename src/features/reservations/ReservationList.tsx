@@ -3,13 +3,13 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
-import { Btn, Chip, Icon } from "../../components/ui";
+import { ChipList } from "../../components/ChipList";
+import { Btn, Icon } from "../../components/ui";
 import {
   RESERVATION_FILTERS,
   countReservationsByFilter,
@@ -19,7 +19,6 @@ import {
   type ReservationFilter,
 } from "../../domain/reservations";
 import type { Reservation } from "../../domain/types";
-import { selectionFeedback } from "../../services/feedback";
 import {
   useProductIndex,
   useStore,
@@ -69,6 +68,10 @@ export function ReservationList({
   const counts = useMemo(
     () => countReservationsByFilter(reservations),
     [reservations],
+  );
+  const filterLabel = useCallback(
+    (value: ReservationFilter) => `${value} ${count(counts[value])}`,
+    [counts],
   );
   const owed = useMemo(() => totalBalance(reservations), [reservations]);
   const filtered = useMemo(
@@ -136,25 +139,13 @@ export function ReservationList({
               </Pressable>
             )}
           </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
+          <ChipList
+            options={RESERVATION_FILTERS}
+            selected={filter}
+            onSelect={setFilter}
+            labelFor={filterLabel}
             contentContainerStyle={s.filters}
-          >
-            {RESERVATION_FILTERS.map((value) => (
-              <Chip
-                key={value}
-                label={`${value} ${count(counts[value])}`}
-                selected={filter === value}
-                onPress={() => {
-                  if (filter !== value) {
-                    selectionFeedback();
-                    setFilter(value);
-                  }
-                }}
-              />
-            ))}
-          </ScrollView>
+          />
         </View>
       }
       renderItem={renderReservation}

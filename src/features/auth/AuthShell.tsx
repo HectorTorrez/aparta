@@ -1,8 +1,10 @@
-import { ProgressFill } from "@/components/ui";
+import { Icon, ProgressFill } from "@/components/ui";
+import { router } from "expo-router";
 import type { ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,6 +12,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { C, commonStyles } from "../../theme";
+
+const goBack = () => router.back();
 
 export function AuthShell({
   title,
@@ -29,10 +33,20 @@ export function AuthShell({
   children: ReactNode;
 }) {
   return (
-    <SafeAreaView
-      edges={showBrand ? ["top", "bottom"] : ["bottom"]}
-      style={s.root}
-    >
+    <SafeAreaView edges={["top", "bottom"]} style={s.root}>
+      {!showBrand && router.canGoBack() && (
+        <View style={s.topBar}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Atrás"
+            hitSlop={12}
+            onPress={goBack}
+            style={({ pressed }) => [s.back, pressed && s.pressed]}
+          >
+            <Icon name="chevron-back" size={24} color={C.accent} />
+          </Pressable>
+        </View>
+      )}
       <KeyboardAvoidingView
         style={s.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -74,6 +88,18 @@ export function AuthShell({
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
+  topBar: {
+    height: 36,
+    paddingHorizontal: 12,
+    justifyContent: "center",
+  },
+  back: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pressed: { opacity: 0.55 },
   flex: { flex: 1 },
   scroll: {
     flexGrow: 1,
@@ -86,13 +112,13 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   scrollCompact: {
-    paddingTop: 6,
+    paddingTop: 4,
     justifyContent: "flex-start",
   },
   container: {
     width: "100%",
     maxWidth: 440,
-    gap: 24,
+    gap: 20,
   },
   progressTrack: {
     height: 4,
@@ -100,7 +126,7 @@ const s = StyleSheet.create({
     backgroundColor: C.wash,
     overflow: "hidden",
   },
-  header: { gap: 6 },
+  header: { gap: 4 },
   brand: {
     fontSize: 34,
     fontWeight: "700",
@@ -109,9 +135,9 @@ const s = StyleSheet.create({
     marginBottom: 4,
   },
   title: {
-    fontSize: 34,
+    fontSize: 30,
     fontWeight: "700",
-    letterSpacing: -1,
+    letterSpacing: -0.8,
     color: C.dark,
   },
   subtitle: {

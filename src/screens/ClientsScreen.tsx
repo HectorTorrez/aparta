@@ -17,15 +17,12 @@ import {
   type ClientProfile,
 } from "../domain/clients";
 import { useStore, useStoreActions } from "../state/StoreProvider";
-import { C, TAB_BAR_CLEARANCE, WALLET_COLORS } from "../theme";
+import { C, TAB_BAR_CLEARANCE } from "../theme";
 import { today } from "../utils/dates";
 import { count, initials, money } from "../utils/format";
-import { stableIndex } from "../utils/hash";
+import { avatarColor } from "./avatarColor";
 
 const keyExtractor = (profile: ClientProfile) => profile.key;
-
-export const avatarColor = (key: string) =>
-  WALLET_COLORS[stableIndex(key, WALLET_COLORS.length)];
 
 const ClientRow = memo(function ClientRow({
   profile,

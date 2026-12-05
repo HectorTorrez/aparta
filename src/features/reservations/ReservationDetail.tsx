@@ -1,12 +1,10 @@
 import { GroupedRow, GroupedSection } from "@/components/grouped";
 import { Icon, PressableScale, ProductImage, ProgressFill } from "@/components/ui";
 import {
-  balance,
-  isOverdue,
-  paid,
-  progress,
-  status,
-} from "@/domain/reservations";
+  describeReservationDetail,
+  type ReservationDetailView,
+} from "@/domain/reservationDetail";
+import type { Product, Reservation } from "@/domain/types";
 import { PaymentHistory } from "@/features/reservations/PaymentSummary";
 import {
   destructiveFeedback,
@@ -22,11 +20,9 @@ import {
   useStoreActions,
 } from "@/state/StoreProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C, WALLET_COLORS } from "@/theme";
-import { dateLabel, longDateLabel, today } from "@/utils/dates";
-import { fitFontSize, money } from "@/utils/format";
-import { stableIndex } from "@/utils/hash";
-import { formatStoredPhone } from "@/utils/phone";
+import { C } from "@/theme";
+import { today } from "@/utils/dates";
+import { fitFontSize } from "@/utils/format";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import {
@@ -40,6 +36,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { reservationColor } from "./walletCardLayout";
 
 const HERO_HEIGHT = 380;
 const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -48,66 +45,152 @@ const glassBlur = {
   backdropFilter: "blur(20px)",
 } as unknown as ViewStyle;
 
-export function ReservationDetail({
-  reservationId,
+function confirmDestructive(title: string, message: string, onConfirm: () => void) {
+  if (Platform.OS === "web") {
+    if (typeof window !== "undefined" && window.confirm(message)) onConfirm();
+    return;
+  }
+  Alert.alert(title, message, [
+    { text: "Volver", style: "cancel" },
+    { text: "Cancelar apartado", style: "destructive", onPress: onConfirm },
+  ]);
+}
+
+function MissingReservation() {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[s.missing, { paddingTop: insets.top + 60 }]}>
+      <Text style={s.missingText}>No encontramos este apartado.</Text>
+      <Pressable accessibilityRole="button" onPress={goBack}>
+        <Text style={s.link}>Volver</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function DetailHero({ color, image }: { color: string; image?: string }) {
+  return (
+    <View style={[s.hero, { backgroundColor: color }]}>
+      {image ? (
+        <ProductImage uri={image} style={s.heroImage} />
+      ) : (
+        <View style={s.heroFallback}>
+          <Icon name="bag-handle-outline" size={64} color="rgba(255,255,255,0.6)" />
+        </View>
+      )}
+      <View style={s.heroShade} />
+    </View>
+  );
+}
+
+function DetailTitle({
+  client,
+  view,
 }: {
-  reservationId: string;
+  client: string;
+  view: ReservationDetailView;
 }) {
+  return (
+    <View style={s.titleBlock}>
+      <View style={s.titleRow}>
+        <Text style={s.client} numberOfLines={2}>
+          {client}
+        </Text>
+        <View style={[s.pill, view.overdue && s.pillDanger]}>
+          <Text style={[s.pillText, view.overdue && s.danger]}>
+            {view.statusLabel}
+          </Text>
+        </View>
+      </View>
+      <Text style={s.product}>{view.productLine}</Text>
+    </View>
+  );
+}
+
+function BalanceSummary({ view }: { view: ReservationDetailView }) {
+  return (
+    <View style={s.balance}>
+      <View style={s.balanceRow}>
+        <View style={s.balanceMain}>
+          <Text style={s.balanceLabel}>{view.amountCaption}</Text>
+          <Text
+            style={[
+              s.balanceValue,
+              { fontSize: fitFontSize(view.amountLabel, 40, 10, 26) },
+            ]}
+            numberOfLines={1}
+          >
+            {view.amountLabel}
+          </Text>
+        </View>
+        {view.paidLine ? <Text style={s.balanceOf}>{view.paidLine}</Text> : null}
+      </View>
+      <View style={s.track}>
+        <ProgressFill ratio={view.progress} color={C.accent} />
+      </View>
+    </View>
+  );
+}
+
+function DetailActions({
+  view,
+  onPay,
+  onDeliver,
+  onMessage,
+}: {
+  view: ReservationDetailView;
+  onPay: () => void;
+  onDeliver: () => void;
+  onMessage: () => void;
+}) {
+  if (view.primaryAction === "none") return null;
+  const primaryLabel =
+    view.primaryAction === "pay" ? "Registrar abono" : "Marcar como entregado";
+  return (
+    <View style={s.actions}>
+      <PressableScale
+        accessibilityLabel={primaryLabel}
+        onPress={view.primaryAction === "pay" ? onPay : onDeliver}
+        style={s.primary}
+      >
+        <Text style={s.primaryText}>{primaryLabel}</Text>
+      </PressableScale>
+      {view.canMessage ? (
+        <PressableScale
+          accessibilityLabel="Enviar por WhatsApp"
+          onPress={onMessage}
+          style={s.secondary}
+        >
+          <Icon name="paper-plane-outline" size={18} color={C.accent} />
+          <Text style={s.secondaryText}>Enviar</Text>
+        </PressableScale>
+      ) : null}
+    </View>
+  );
+}
+
+function useReservationHandlers(
+  item: Reservation,
+  product: Product | undefined,
+) {
   const store = useStore();
-  const products = useProductIndex();
   const actions = useStoreActions();
   const notify = useNotify();
-  const insets = useSafeAreaInsets();
-
-  const r = useMemo(
-    () => store.reservations.find((item) => item.id === reservationId),
-    [store.reservations, reservationId],
-  );
-  const product = r ? products.get(r.productId) : undefined;
-
-  if (!r)
-    return (
-      <View style={[s.missing, { paddingTop: insets.top + 60 }]}>
-        <Text style={s.missingText}>No encontramos este apartado.</Text>
-        <Pressable accessibilityRole="button" onPress={goBack}>
-          <Text style={s.link}>Volver</Text>
-        </Pressable>
-      </View>
-    );
-
-  const day = today();
-  const remaining = balance(r);
-  const overdue = isOverdue(r, day);
-  const remainingLabel = money(remaining > 0 ? remaining : r.total);
-  const statusLabel = r.delivered
-    ? "Entregado"
-    : overdue
-      ? "Vencido"
-      : remaining === 0
-        ? "Pagado"
-        : status(r) === "En curso"
-          ? "Al corriente"
-          : status(r);
-  const statusDanger = overdue;
-  const heroColor = WALLET_COLORS[stableIndex(r.id, WALLET_COLORS.length)];
+  const storeName = store.name || "Mi negocio";
 
   const openPayment = () =>
-    router.push({ pathname: "/pay", params: { id: r.id } });
+    router.push({ pathname: "/pay", params: { id: item.id } });
 
   const deliver = () => {
-    actions.markDelivered(r.id);
+    actions.markDelivered(item.id);
     successFeedback();
     notify("Entrega registrada.");
   };
 
-  const handleWhatsApp = async () => {
+  const sendWhatsApp = async () => {
     selectionFeedback();
     try {
-      const opened = await openWhatsAppReminder(
-        store.name || "Mi negocio",
-        r,
-        product,
-      );
+      const opened = await openWhatsAppReminder(storeName, item, product);
       if (!opened) notify("Este apartado no tiene WhatsApp registrado.", "error");
     } catch {
       errorFeedback();
@@ -116,164 +199,111 @@ export function ReservationDetail({
   };
 
   const share = () =>
-    void shareReservationSummary(store.name || "Mi negocio", r, product, notify);
+    void shareReservationSummary(storeName, item, product, notify);
 
   const confirmCancel = () => {
-    const message = r.delivered
+    const message = item.delivered
       ? "Este apartado se eliminará del historial."
       : "Se eliminará este apartado y se devolverá 1 unidad al stock del producto.";
-    const perform = () => {
-      actions.cancelReservation(r.id);
+    confirmDestructive("¿Cancelar apartado?", message, () => {
+      actions.cancelReservation(item.id);
       destructiveFeedback();
       goBack();
       notify("Apartado cancelado.");
-    };
-    if (Platform.OS === "web") {
-      if (typeof window !== "undefined" && window.confirm(message)) perform();
-      return;
-    }
-    Alert.alert("¿Cancelar apartado?", message, [
-      { text: "Volver", style: "cancel" },
-      { text: "Cancelar apartado", style: "destructive", onPress: perform },
-    ]);
+    });
   };
+
+  return {
+    openPayment,
+    deliver,
+    sendWhatsApp: () => void sendWhatsApp(),
+    share,
+    confirmCancel,
+  };
+}
+
+function ReservationDetailContent({
+  item,
+  product,
+}: {
+  item: Reservation;
+  product: Product | undefined;
+}) {
+  const insets = useSafeAreaInsets();
+  const view = describeReservationDetail(item, product, today());
+  const handlers = useReservationHandlers(item, product);
 
   return (
     <View style={s.root}>
       <ScrollView
         contentInsetAdjustmentBehavior="never"
-        contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+        contentContainerStyle={s.scrollContent}
         style={s.root}
       >
-        <View style={[s.hero, { backgroundColor: heroColor }]}>
-          {product?.image ? (
-            <ProductImage uri={product.image} style={s.heroImage} />
-          ) : (
-            <View style={s.heroFallback}>
-              <Icon name="bag-handle-outline" size={64} color="rgba(255,255,255,0.6)" />
-            </View>
-          )}
-          <View style={s.heroShade} />
-        </View>
+        <DetailHero color={reservationColor(item.id)} image={product?.image} />
 
         <View style={s.body}>
-          <View style={s.titleBlock}>
-            <View style={s.titleRow}>
-              <Text style={s.client} numberOfLines={2}>
-                {r.client}
-              </Text>
-              <View style={[s.pill, statusDanger && s.pillDanger]}>
-                <Text style={[s.pillText, statusDanger && s.danger]}>
-                  {statusLabel}
-                </Text>
-              </View>
-            </View>
-            <Text style={s.product}>
-              {product?.name || "Producto no disponible"}
-              {r.due && !r.delivered
-                ? ` · entrega el ${longDateLabel(r.due)}`
-                : ""}
-            </Text>
-          </View>
-
-          <View style={s.balance}>
-            <View style={s.balanceRow}>
-              <View style={s.balanceMain}>
-                <Text style={s.balanceLabel}>
-                  {remaining > 0 ? "Resta" : "Total pagado"}
-                </Text>
-                <Text
-                  style={[
-                    s.balanceValue,
-                    { fontSize: fitFontSize(remainingLabel, 40, 10, 26) },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {remainingLabel}
-                </Text>
-              </View>
-              {remaining > 0 && (
-                <Text style={s.balanceOf}>
-                  pagado {money(paid(r))} de {money(r.total)}
-                </Text>
-              )}
-            </View>
-            <View style={s.track}>
-              <ProgressFill ratio={progress(r)} color={C.accent} />
-            </View>
-          </View>
-
-          {!r.delivered && (
-            <View style={s.actions}>
-              <PressableScale
-                accessibilityLabel={
-                  remaining > 0 ? "Registrar abono" : "Marcar como entregado"
-                }
-                onPress={remaining > 0 ? openPayment : deliver}
-                style={s.primary}
-              >
-                <Text style={s.primaryText}>
-                  {remaining > 0 ? "Registrar abono" : "Marcar como entregado"}
-                </Text>
-              </PressableScale>
-              {!!r.phone && (
-                <PressableScale
-                  accessibilityLabel="Enviar por WhatsApp"
-                  onPress={() => void handleWhatsApp()}
-                  style={s.secondary}
-                >
-                  <Icon name="paper-plane-outline" size={18} color={C.accent} />
-                  <Text style={s.secondaryText}>Enviar</Text>
-                </PressableScale>
-              )}
-            </View>
-          )}
+          <DetailTitle client={item.client} view={view} />
+          <BalanceSummary view={view} />
+          <DetailActions
+            view={view}
+            onPay={handlers.openPayment}
+            onDeliver={handlers.deliver}
+            onMessage={handlers.sendWhatsApp}
+          />
 
           <GroupedSection background={C.bg}>
-              <GroupedRow
-                label="Entrega"
-                value={
-                  r.delivered
-                    ? r.deliveredAt
-                      ? `Entregado ${dateLabel(r.deliveredAt)}`
-                      : "Entregado"
-                    : r.due
-                      ? dateLabel(r.due)
-                      : "Por coordinar"
-                }
-              />
-              <GroupedRow
-                label="WhatsApp"
-                value={r.phone ? formatStoredPhone(r.phone) : "Sin número"}
-              />
-              <GroupedRow label="Folio" value={r.id} />
-              <GroupedRow label="Apartado el" value={dateLabel(r.date)} />
+            <GroupedRow label="Entrega" value={view.deliveryLabel} />
+            <GroupedRow label="WhatsApp" value={view.phoneLabel} />
+            <GroupedRow label="Folio" value={item.id} />
+            <GroupedRow label="Apartado el" value={view.createdLabel} />
           </GroupedSection>
 
-          <PaymentHistory item={r} />
+          <PaymentHistory item={item} />
 
           <GroupedSection background={C.bg}>
-              <GroupedRow
-                label="Compartir resumen"
-                icon="share-outline"
-                onPress={share}
-                chevron={false}
-              />
-              <GroupedRow
-                label="Cancelar apartado"
-                danger
-                onPress={confirmCancel}
-                chevron={false}
-              />
+            <GroupedRow
+              label="Compartir resumen"
+              icon="share-outline"
+              onPress={handlers.share}
+              chevron={false}
+            />
+            <GroupedRow
+              label="Cancelar apartado"
+              danger
+              onPress={handlers.confirmCancel}
+              chevron={false}
+            />
           </GroupedSection>
         </View>
+        <View style={{ height: insets.bottom + 32 }} />
       </ScrollView>
 
       <View style={[s.topBar, { top: insets.top + 8 }]} pointerEvents="box-none">
         <GlassButton icon="chevron-back" label="Atrás" onPress={goBack} />
-        <GlassButton icon="share-outline" label="Compartir resumen" onPress={share} />
+        <GlassButton icon="share-outline" label="Compartir resumen" onPress={handlers.share} />
       </View>
     </View>
+  );
+}
+
+export function ReservationDetail({
+  reservationId,
+}: {
+  reservationId: string;
+}) {
+  const { reservations } = useStore();
+  const products = useProductIndex();
+  const item = useMemo(
+    () => reservations.find((entry) => entry.id === reservationId),
+    [reservations, reservationId],
+  );
+  if (!item) return <MissingReservation />;
+  return (
+    <ReservationDetailContent
+      item={item}
+      product={products.get(item.productId)}
+    />
   );
 }
 
@@ -301,6 +331,7 @@ function GlassButton({
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.surface },
+  scrollContent: { flexGrow: 1 },
   missing: { flex: 1, alignItems: "center", gap: 12, backgroundColor: C.surface },
   missingText: { fontSize: 17, color: C.secondary },
   link: { fontSize: 17, color: C.accent, fontWeight: "600" },

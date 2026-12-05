@@ -1,4 +1,4 @@
-import { normalizeSearch } from "../utils/search.ts";
+import { containsSearch, normalizeSearch } from "../utils/search.ts";
 import { roundCents } from "../utils/numbers.ts";
 import type { Payment, Product, ProductIndex, Reservation } from "./types.ts";
 
@@ -96,7 +96,8 @@ export function filterReservations(
     (reservation) =>
       matchesFilter(reservation, filter) &&
       (!needle ||
-        searchKey(reservation, products.get(reservation.productId)).includes(
+        containsSearch(
+          searchKey(reservation, products.get(reservation.productId)),
           needle,
         )),
   );

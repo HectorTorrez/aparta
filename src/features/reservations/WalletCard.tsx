@@ -1,24 +1,14 @@
 import { memo } from "react";
 import { ImageBackground, StyleSheet, Text, View } from "react-native";
 import { PressableScale, ProgressFill } from "../../components/ui";
-import {
-  balance,
-  isOverdue,
-  progress,
-} from "../../domain/reservations";
+import { describeWalletCard } from "../../domain/walletCard";
 import type { Product, Reservation } from "../../domain/types";
-import { C, WALLET_COLORS } from "../../theme";
-import { dateLabel } from "../../utils/dates";
-import { money } from "../../utils/format";
-import { stableIndex } from "../../utils/hash";
-
-export const WALLET_CARD_HEIGHT = 220;
-export const WALLET_CARD_PEEK = 66;
-
-export const walletColor = (item: Reservation) =>
-  item.delivered
-    ? C.muted
-    : WALLET_COLORS[stableIndex(item.id, WALLET_COLORS.length)];
+import { C } from "../../theme";
+import {
+  WALLET_CARD_HEIGHT,
+  WALLET_CARD_PEEK,
+  walletColor,
+} from "./walletCardLayout";
 
 export const WalletCard = memo(function WalletCard({
   item,
@@ -33,56 +23,43 @@ export const WalletCard = memo(function WalletCard({
   stacked: boolean;
   onSelect: (id: string) => void;
 }) {
-  const remaining = balance(item);
-  const overdue = isOverdue(item, today);
-  const productName = product?.name || "Producto no disponible";
-  const owedLabel = item.delivered
-    ? "Entregado"
-    : remaining === 0
-      ? "Pagado"
-      : money(remaining);
+  const view = describeWalletCard(item, product, today);
   const color = walletColor(item);
-  const showPhoto = !stacked && !!product?.image;
+  const photo = stacked ? undefined : product?.image;
 
   const body = (
     <>
-      {showPhoto && <View style={s.shade} />}
+      {photo ? <View style={s.shade} /> : null}
       <View style={s.top}>
         <View style={s.titles}>
           <Text style={s.client} numberOfLines={1}>
             {item.client}
           </Text>
-          <Text style={[s.product, overdue && s.overdue]} numberOfLines={1}>
-            {overdue ? `${productName} · venció el ${dateLabel(item.due)}` : productName}
+          <Text style={[s.product, view.overdue && s.overdue]} numberOfLines={1}>
+            {view.productLine}
           </Text>
         </View>
-        <Text style={s.owed}>{owedLabel}</Text>
+        <Text style={s.owed}>{view.owedLabel}</Text>
       </View>
       <View style={s.bottom}>
-        <Text style={s.label}>
-          {remaining > 0 ? "Resta" : "Total pagado"}
-        </Text>
+        <Text style={s.label}>{view.amountCaption}</Text>
         <View style={s.amountRow}>
           <Text style={s.amount} numberOfLines={1}>
-            {money(remaining > 0 ? remaining : item.total)}
+            {view.amountLabel}
           </Text>
-          <Text style={s.of}>
-            {remaining > 0 ? `de ${money(item.total)}` : ""}
-          </Text>
+          <Text style={s.of}>{view.totalLabel}</Text>
         </View>
         <View style={s.track}>
-          <ProgressFill ratio={progress(item)} color="#fff" />
+          <ProgressFill ratio={view.progress} color="#fff" />
         </View>
-        {!!item.due && !item.delivered && (
-          <Text style={s.due}>Entrega {dateLabel(item.due)}</Text>
-        )}
+        {view.dueLabel ? <Text style={s.due}>{view.dueLabel}</Text> : null}
       </View>
     </>
   );
 
   return (
     <PressableScale
-      accessibilityLabel={`${item.client}, ${productName}. ${owedLabel}${overdue ? ", vencido" : ""}`}
+      accessibilityLabel={view.accessibilityLabel}
       onPress={() => onSelect(item.id)}
       scale={0.985}
       style={[
@@ -91,9 +68,9 @@ export const WalletCard = memo(function WalletCard({
         stacked && s.stacked,
       ]}
     >
-      {showPhoto ? (
+      {photo ? (
         <ImageBackground
-          source={{ uri: product.image }}
+          source={{ uri: photo }}
           style={s.fill}
           imageStyle={s.image}
         >

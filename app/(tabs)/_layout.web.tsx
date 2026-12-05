@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router";
-import { GlassTabBar, TAB_ITEMS } from "../../src/components/GlassTabBar";
+import { GlassTabBar } from "../../src/components/GlassTabBar";
+import { TAB_ITEMS } from "../../src/components/tabItems";
 
 const renderTabBar = (props: Parameters<typeof GlassTabBar>[0]) => (
   <GlassTabBar {...props} />

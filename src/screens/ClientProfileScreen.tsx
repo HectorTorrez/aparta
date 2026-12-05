@@ -7,7 +7,7 @@ import { Icon, PressableScale, type IconName } from "../components/ui";
 import { findClientProfile } from "../domain/clients";
 import { balance, isOverdue } from "../domain/reservations";
 import type { Product, Reservation } from "../domain/types";
-import { walletColor } from "../features/reservations/WalletCard";
+import { walletColor } from "../features/reservations/walletCardLayout";
 import { errorFeedback, selectionFeedback } from "../services/feedback";
 import { shareReservationSummary } from "../services/reservationSummary";
 import { openWhatsAppReminder } from "../services/whatsapp";
@@ -17,7 +17,7 @@ import { C, TAB_BAR_CLEARANCE } from "../theme";
 import { dateLabel, monthLabel, today } from "../utils/dates";
 import { count, firstName, initials, money } from "../utils/format";
 import { salvadorLocalDigits } from "../utils/phone";
-import { avatarColor } from "./ClientsScreen";
+import { avatarColor } from "./avatarColor";
 
 const openDetail = (id: string) =>
   router.push({ pathname: "/detail", params: { id } });

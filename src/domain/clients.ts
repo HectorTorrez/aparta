@@ -52,6 +52,20 @@ export function filterClients(
   );
 }
 
+export function suggestClients(
+  clients: readonly ClientSummary[],
+  query: string,
+  limit = 3,
+): ClientSummary[] {
+  const trimmed = query.trim();
+  if (!trimmed) return [];
+  const matches = filterClients(clients, trimmed);
+  const exactOnly =
+    matches.length === 1 &&
+    matches[0].name.toLowerCase() === trimmed.toLowerCase();
+  return exactOnly ? [] : matches.slice(0, limit);
+}
+
 export type ClientProfile = {
   key: string;
   name: string;

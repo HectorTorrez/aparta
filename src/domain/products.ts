@@ -1,5 +1,5 @@
 import { count } from "../utils/format.ts";
-import { normalizeSearch } from "../utils/search.ts";
+import { containsSearch, normalizeSearch } from "../utils/search.ts";
 import type { Product, ProductIndex } from "./types.ts";
 
 export const indexProducts = (products: readonly Product[]): ProductIndex =>
@@ -54,7 +54,7 @@ export function filterProducts(
   if (!needle && !filterByCategory) return [...products];
   return products.filter((product) => {
     if (filterByCategory && categoryOf(product) !== category) return false;
-    return !needle || productSearchKey(product).includes(needle);
+    return !needle || containsSearch(productSearchKey(product), needle);
   });
 }
 

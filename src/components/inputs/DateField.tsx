@@ -15,6 +15,7 @@ import {
   addDays,
   atLocalNoon,
   buildMonthGrid,
+  type CalendarDayCell,
   longDateLabel,
   monthYearLabel,
   today,
@@ -33,46 +34,171 @@ const PRESETS = [
   { label: "+30 días", days: 30 },
 ];
 
-export function DateField({
+type Cursor = { year: number; month: number };
+
+const cursorFor = (iso: string): Cursor => {
+  const base = atLocalNoon(iso);
+  return { year: base.getFullYear(), month: base.getMonth() };
+};
+
+function displayLabel(value: string, currentDay: string) {
+  if (!value) return "";
+  if (value === currentDay) return `Hoy · ${longDateLabel(value)}`;
+  return longDateLabel(value);
+}
+
+function CalendarDay({
+  cell,
+  currentDay,
   value,
-  onChange,
-  error,
-  variant = "field",
-  label: rowLabel = "Entrega",
-}: DateFieldProps) {
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const isCompact = width < 560;
-  const currentDay = today();
-  const minYear = Number(currentDay.slice(0, 4));
-  const minMonth = Number(currentDay.slice(5, 7)) - 1;
-  const [open, setOpen] = useState(false);
-  const [cursor, setCursor] = useState(() => {
-    const base = atLocalNoon(value || currentDay);
-    return { year: base.getFullYear(), month: base.getMonth() };
-  });
+  onPick,
+}: {
+  cell: CalendarDayCell;
+  currentDay: string;
+  value: string;
+  onPick: (iso: string) => void;
+}) {
+  const isPast = cell.iso < currentDay;
+  const isToday = cell.iso === currentDay;
+  const isSelected = cell.iso === value;
+  const highlightToday = isToday && !isSelected;
+  return (
+    <View style={s.daySlot}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={longDateLabel(cell.iso)}
+        accessibilityState={{ selected: isSelected, disabled: isPast }}
+        disabled={isPast}
+        hitSlop={4}
+        onPress={() => onPick(cell.iso)}
+        style={({ pressed }) => [
+          s.dayCircle,
+          highlightToday && s.dayToday,
+          isSelected && s.daySelected,
+          pressed && !isPast && s.pressed,
+        ]}
+      >
+        <Text
+          style={[
+            s.dayText,
+            isPast && s.dayPast,
+            highlightToday && s.dayTodayText,
+            isSelected && s.daySelectedText,
+          ]}
+        >
+          {cell.day}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
 
-  const label = value
-    ? value === currentDay
-      ? `Hoy · ${longDateLabel(value)}`
-      : longDateLabel(value)
-    : "";
-
+function CalendarGrid({
+  cursor,
+  currentDay,
+  value,
+  onPick,
+}: {
+  cursor: Cursor;
+  currentDay: string;
+  value: string;
+  onPick: (iso: string) => void;
+}) {
   const cells = useMemo(
     () => buildMonthGrid(cursor.year, cursor.month),
     [cursor.year, cursor.month],
   );
+  return (
+    <View style={s.grid}>
+      {cells.map((cell) =>
+        cell.iso === null ? (
+          <View key={cell.key} style={s.daySlot} />
+        ) : (
+          <CalendarDay
+            key={cell.key}
+            cell={cell}
+            currentDay={currentDay}
+            value={value}
+            onPick={onPick}
+          />
+        ),
+      )}
+    </View>
+  );
+}
 
+function MonthBar({
+  cursor,
+  currentDay,
+  onShift,
+}: {
+  cursor: Cursor;
+  currentDay: string;
+  onShift: (delta: number) => void;
+}) {
+  const min = cursorFor(currentDay);
   const canGoPrev =
-    cursor.year > minYear ||
-    (cursor.year === minYear && cursor.month > minMonth);
+    cursor.year > min.year ||
+    (cursor.year === min.year && cursor.month > min.month);
+  return (
+    <View style={s.monthBar}>
+      <PressableScale
+        accessibilityLabel="Mes anterior"
+        disabled={!canGoPrev}
+        onPress={() => onShift(-1)}
+        scale={0.95}
+        hitSlop={8}
+        style={s.navBtn}
+      >
+        <Icon
+          name="chevron-back"
+          size={18}
+          color={canGoPrev ? C.dark : C.border}
+        />
+      </PressableScale>
+      <Text style={s.monthLabel}>
+        {monthYearLabel(cursor.year, cursor.month)}
+      </Text>
+      <PressableScale
+        accessibilityLabel="Mes siguiente"
+        onPress={() => onShift(1)}
+        scale={0.95}
+        hitSlop={8}
+        style={s.navBtn}
+      >
+        <Icon name="chevron-forward" size={18} color={C.dark} />
+      </PressableScale>
+    </View>
+  );
+}
 
-  const openCalendar = () => {
-    Keyboard.dismiss();
-    const base = atLocalNoon(value || currentDay);
-    setCursor({ year: base.getFullYear(), month: base.getMonth() });
-    setOpen(true);
-  };
+function CalendarSheet({
+  visible,
+  value,
+  currentDay,
+  initialCursor,
+  onPick,
+  onClear,
+  onClose,
+}: {
+  visible: boolean;
+  value: string;
+  currentDay: string;
+  initialCursor: Cursor;
+  onPick: (iso: string) => void;
+  onClear: () => void;
+  onClose: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isCompact = width < 560;
+  const [cursor, setCursor] = useState(initialCursor);
+  const [shownCursor, setShownCursor] = useState(initialCursor);
+
+  if (shownCursor !== initialCursor) {
+    setShownCursor(initialCursor);
+    setCursor(initialCursor);
+  }
 
   const shiftMonth = (delta: number) => {
     selectionFeedback();
@@ -82,16 +208,10 @@ export function DateField({
     });
   };
 
-  const pickDate = (iso: string) => {
-    selectionFeedback();
-    onChange(iso);
-    setOpen(false);
-  };
-
-  const sheet = (
+  return (
     <BottomSheet
-      visible={open}
-      onClose={() => setOpen(false)}
+      visible={visible}
+      onClose={onClose}
       closeLabel="Cerrar calendario"
       docked={isCompact}
       style={[
@@ -113,7 +233,7 @@ export function DateField({
         </View>
         <PressableScale
           accessibilityLabel="Cerrar calendario"
-          onPress={() => setOpen(false)}
+          onPress={onClose}
           scale={0.95}
           hitSlop={8}
           style={s.closeBtn}
@@ -122,34 +242,7 @@ export function DateField({
         </PressableScale>
       </View>
 
-      <View style={s.monthBar}>
-        <PressableScale
-          accessibilityLabel="Mes anterior"
-          disabled={!canGoPrev}
-          onPress={() => shiftMonth(-1)}
-          scale={0.95}
-          hitSlop={8}
-          style={s.navBtn}
-        >
-          <Icon
-            name="chevron-back"
-            size={18}
-            color={canGoPrev ? C.dark : C.border}
-          />
-        </PressableScale>
-        <Text style={s.monthLabel}>
-          {monthYearLabel(cursor.year, cursor.month)}
-        </Text>
-        <PressableScale
-          accessibilityLabel="Mes siguiente"
-          onPress={() => shiftMonth(1)}
-          scale={0.95}
-          hitSlop={8}
-          style={s.navBtn}
-        >
-          <Icon name="chevron-forward" size={18} color={C.dark} />
-        </PressableScale>
-      </View>
+      <MonthBar cursor={cursor} currentDay={currentDay} onShift={shiftMonth} />
 
       <View style={s.weekdayRow}>
         {WEEKDAYS.map((dayName) => (
@@ -159,48 +252,12 @@ export function DateField({
         ))}
       </View>
 
-      <View style={s.grid}>
-        {cells.map((cell, index) => {
-          if (!cell) {
-            return <View key={`empty-${index}`} style={s.daySlot} />;
-          }
-          const isPast = cell.iso < currentDay;
-          const isToday = cell.iso === currentDay;
-          const isSelected = cell.iso === value;
-          return (
-            <View key={cell.iso} style={s.daySlot}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={longDateLabel(cell.iso)}
-                accessibilityState={{
-                  selected: isSelected,
-                  disabled: isPast,
-                }}
-                disabled={isPast}
-                hitSlop={4}
-                onPress={() => pickDate(cell.iso)}
-                style={({ pressed }) => [
-                  s.dayCircle,
-                  isToday && !isSelected && s.dayToday,
-                  isSelected && s.daySelected,
-                  pressed && !isPast && s.pressed,
-                ]}
-              >
-                <Text
-                  style={[
-                    s.dayText,
-                    isPast && s.dayPast,
-                    isToday && !isSelected && s.dayTodayText,
-                    isSelected && s.daySelectedText,
-                  ]}
-                >
-                  {cell.day}
-                </Text>
-              </Pressable>
-            </View>
-          );
-        })}
-      </View>
+      <CalendarGrid
+        cursor={cursor}
+        currentDay={currentDay}
+        value={value}
+        onPick={onPick}
+      />
 
       <View style={s.sheetFooter}>
         <View style={s.flex}>
@@ -208,25 +265,97 @@ export function DateField({
             label="Elegir hoy"
             secondary
             small
-            onPress={() => pickDate(currentDay)}
+            onPress={() => onPick(currentDay)}
           />
         </View>
         {!!value && (
           <View style={s.flex}>
-            <Btn
-              label="Quitar fecha"
-              secondary
-              small
-              onPress={() => {
-                selectionFeedback();
-                onChange("");
-                setOpen(false);
-              }}
-            />
+            <Btn label="Quitar fecha" secondary small onPress={onClear} />
           </View>
         )}
       </View>
     </BottomSheet>
+  );
+}
+
+function DatePresets({
+  value,
+  currentDay,
+  onChange,
+}: {
+  value: string;
+  currentDay: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={s.presets}
+    >
+      {PRESETS.map((preset) => {
+        const target = addDays(currentDay, preset.days);
+        return (
+          <Chip
+            key={preset.days}
+            label={preset.label}
+            selected={value === target}
+            onPress={() => {
+              selectionFeedback();
+              onChange(value === target ? "" : target);
+            }}
+          />
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+export function DateField({
+  value,
+  onChange,
+  error,
+  variant = "field",
+  label: rowLabel = "Entrega",
+}: DateFieldProps) {
+  const currentDay = today();
+  const [open, setOpen] = useState(false);
+  const [initialCursor, setInitialCursor] = useState(() =>
+    cursorFor(value || currentDay),
+  );
+  const label = displayLabel(value, currentDay);
+  const hasError = Boolean(error);
+
+  const openCalendar = () => {
+    Keyboard.dismiss();
+    setInitialCursor(cursorFor(value || currentDay));
+    setOpen(true);
+  };
+
+  const closeCalendar = () => setOpen(false);
+
+  const pickDate = (iso: string) => {
+    selectionFeedback();
+    onChange(iso);
+    setOpen(false);
+  };
+
+  const clearDate = () => {
+    selectionFeedback();
+    onChange("");
+    setOpen(false);
+  };
+
+  const sheet = (
+    <CalendarSheet
+      visible={open}
+      value={value}
+      currentDay={currentDay}
+      initialCursor={initialCursor}
+      onPick={pickDate}
+      onClear={clearDate}
+      onClose={closeCalendar}
+    />
   );
 
   if (variant === "row")
@@ -242,10 +371,7 @@ export function DateField({
           style={({ pressed }) => [s.row, pressed && s.rowPressed]}
         >
           <Text style={s.rowLabel}>{rowLabel}</Text>
-          <Text
-            style={[s.rowValue, !!error && s.rowError]}
-            numberOfLines={1}
-          >
+          <Text style={[s.rowValue, hasError && s.rowError]} numberOfLines={1}>
             {value ? longDateLabel(value) : "Por coordinar"}
           </Text>
           <Icon name="chevron-expand" size={14} color={C.tertiary} />
@@ -261,7 +387,7 @@ export function DateField({
         <Text style={s.optionalTag}>Opcional</Text>
       </View>
 
-      <View style={[s.control, !!error && s.controlError]}>
+      <View style={[s.control, hasError && s.controlError]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={
@@ -275,7 +401,7 @@ export function DateField({
             <Icon
               name="calendar-outline"
               size={18}
-              color={error ? C.danger : C.accent}
+              color={hasError ? C.danger : C.accent}
             />
           </View>
           <Text style={[s.value, !value && s.placeholder]} numberOfLines={1}>
@@ -288,10 +414,7 @@ export function DateField({
             accessibilityRole="button"
             accessibilityLabel="Quitar fecha"
             hitSlop={12}
-            onPress={() => {
-              selectionFeedback();
-              onChange("");
-            }}
+            onPress={clearDate}
             style={s.clearIcon}
           >
             <Icon name="close-circle" size={18} color={C.muted} />
@@ -299,26 +422,7 @@ export function DateField({
         )}
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={s.presets}
-      >
-        {PRESETS.map((preset) => {
-          const target = addDays(currentDay, preset.days);
-          return (
-            <Chip
-              key={preset.days}
-              label={preset.label}
-              selected={value === target}
-              onPress={() => {
-                selectionFeedback();
-                onChange(value === target ? "" : target);
-              }}
-            />
-          );
-        })}
-      </ScrollView>
+      <DatePresets value={value} currentDay={currentDay} onChange={onChange} />
 
       <FieldError message={error} />
 

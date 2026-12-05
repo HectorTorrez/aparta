@@ -10,21 +10,12 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { selectionFeedback } from "../services/feedback";
 import { C } from "../theme";
-import { Icon, type IconName } from "./ui";
+import { TAB_ITEMS } from "./tabItems";
+import { Icon } from "./ui";
 
 type TabBarProps = Parameters<
   NonNullable<ComponentProps<typeof Tabs>["tabBar"]>
 >[0];
-
-export const TAB_ITEMS: Record<
-  string,
-  { label: string; icon: IconName; activeIcon: IconName }
-> = {
-  "(home)": { label: "Hoy", icon: "sunny-outline", activeIcon: "sunny" },
-  apartados: { label: "Apartados", icon: "wallet-outline", activeIcon: "wallet" },
-  productos: { label: "Catálogo", icon: "bag-outline", activeIcon: "bag" },
-  clientes: { label: "Clientes", icon: "people-outline", activeIcon: "people" },
-};
 
 export function GlassTabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();

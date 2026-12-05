@@ -1,6 +1,12 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { Icon, type IconName } from "../components/ui";
 import { C, commonStyles } from "../theme";
+
+const BIOMETRIC_ACCOUNT_HINT = Platform.select({
+  ios: "Puedes activar Face ID o Touch ID en Mi negocio para entrar más rápido.",
+  android: "Puedes activar tu huella digital o desbloqueo facial en Mi negocio para entrar más rápido.",
+  default: "",
+});
 
 const steps: Array<{ icon: IconName; title: string; body: string }> = [
   {
@@ -21,7 +27,7 @@ const steps: Array<{ icon: IconName; title: string; body: string }> = [
   {
     icon: "shield-checkmark-outline",
     title: "Cuenta segura y sincronizada",
-    body: "Tus productos y apartados se guardan en tu cuenta. Puedes activar Face ID o Huella digital en Mi negocio para entrar más rápido.",
+    body: `Tus productos y apartados se guardan en tu cuenta. ${BIOMETRIC_ACCOUNT_HINT}`.trim(),
   },
 ];
 

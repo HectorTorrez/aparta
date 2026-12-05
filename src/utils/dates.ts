@@ -66,7 +66,10 @@ export function monthLabel(date: string, currentYear = new Date().getFullYear())
     : monthFormatter.format(value);
 }
 
-export type CalendarCell = { iso: string; day: number } | null;
+export type CalendarDayCell = { key: string; iso: string; day: number };
+export type CalendarCell =
+  | CalendarDayCell
+  | { key: string; iso: null; day: null };
 
 export function buildMonthGrid(
   year: number,
@@ -75,14 +78,17 @@ export function buildMonthGrid(
   const firstDay = new Date(year, monthIndex, 1, 12);
   const leadingEmpty = (firstDay.getDay() + 6) % 7;
   const daysInMonth = new Date(year, monthIndex + 1, 0, 12).getDate();
-  const cells: CalendarCell[] = Array.from({ length: leadingEmpty }, () => null);
+  const cells: CalendarCell[] = Array.from(
+    { length: leadingEmpty },
+    (_, slot) => ({ key: `leading-${slot}`, iso: null, day: null }),
+  );
   for (let day = 1; day <= daysInMonth; day += 1) {
-    cells.push({
-      iso: `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
-      day,
-    });
+    const iso = `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    cells.push({ key: iso, iso, day });
   }
-  while (cells.length < 42) cells.push(null);
+  while (cells.length < 42) {
+    cells.push({ key: `trailing-${cells.length}`, iso: null, day: null });
+  }
   return cells;
 }
 

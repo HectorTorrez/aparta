@@ -9,7 +9,6 @@ import {
   FlatList,
   Modal,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -17,7 +16,6 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
-  Chip,
   FieldError,
   Icon,
   PressableScale,
@@ -30,6 +28,7 @@ import {
   stockLabel,
 } from "../../domain/products";
 import type { Product } from "../../domain/types";
+import { ChipList } from "../../components/ChipList";
 import { selectionFeedback } from "../../services/feedback";
 import { useProductIndex } from "../../state/StoreProvider";
 import { C } from "../../theme";
@@ -77,6 +76,264 @@ const ProductOptionRow = memo(function ProductOptionRow({
   );
 });
 
+function SearchBox({
+  query,
+  onChange,
+  label,
+  clearLabel,
+  autoFocus,
+}: {
+  query: string;
+  onChange: (value: string) => void;
+  label: string;
+  clearLabel: string;
+  autoFocus?: boolean;
+}) {
+  return (
+    <View style={s.searchWrap}>
+      <Icon name="search-outline" size={18} color={C.muted} />
+      <TextInput
+        accessibilityLabel={label}
+        value={query}
+        onChangeText={onChange}
+        placeholder="Buscar producto o categoría…"
+        placeholderTextColor={C.muted}
+        style={s.searchInput}
+        returnKeyType="search"
+        autoFocus={autoFocus}
+      />
+      {query ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={clearLabel}
+          hitSlop={10}
+          onPress={() => onChange("")}
+        >
+          <Icon name="close-circle" size={18} color={C.muted} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function SelectedBanner({
+  product,
+  onExpand,
+}: {
+  product: Product;
+  onExpand?: () => void;
+}) {
+  return (
+    <View style={s.selectedBanner}>
+      <ProductImage uri={product.image} style={s.selectedImage} />
+      <View style={s.selectedInfo}>
+        <Text style={s.selectedTag}>SELECCIONADO</Text>
+        <Text style={s.selectedName} numberOfLines={1}>
+          {product.name}
+        </Text>
+        <Text style={s.selectedMeta}>
+          {product.category} · {money(product.price)}
+        </Text>
+      </View>
+      {onExpand ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Ver catálogo completo"
+          onPress={onExpand}
+          style={({ pressed }) => [s.expandBtn, pressed && s.pressed]}
+        >
+          <Icon name="expand-outline" size={16} color={C.dark} />
+          <Text style={s.expandText}>Ver todo</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function NoMatches({ onCreateProduct }: { onCreateProduct?: () => void }) {
+  return (
+    <View style={s.empty}>
+      <Icon name="search-outline" size={24} color={C.muted} />
+      <Text style={s.emptyTitle}>Sin coincidencias</Text>
+      <Text style={s.emptySubtitle}>
+        Prueba otro nombre o agrega un producto nuevo.
+      </Text>
+      {onCreateProduct ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onCreateProduct}
+          style={s.newLink}
+        >
+          <Icon name="add-circle-outline" size={16} color={C.accent} />
+          <Text style={s.newLinkText}>Agregar producto</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+const plural = (amount: number) => (amount === 1 ? "" : "s");
+
+function InlineProducts({
+  items,
+  hiddenCount,
+  value,
+  tall,
+  onSelect,
+  onShowAll,
+  onCreateProduct,
+}: {
+  items: Product[];
+  hiddenCount: number;
+  value: string;
+  tall: boolean;
+  onSelect: (id: string) => void;
+  onShowAll: () => void;
+  onCreateProduct?: () => void;
+}) {
+  return (
+    <View style={[s.listContent, tall && s.listMinHeight]}>
+      {items.length === 0 ? (
+        <NoMatches onCreateProduct={onCreateProduct} />
+      ) : (
+        items.map((item) => (
+          <ProductOptionRow
+            key={item.id}
+            product={item}
+            selected={item.id === value}
+            onSelect={onSelect}
+          />
+        ))
+      )}
+      {hiddenCount > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onShowAll}
+          style={({ pressed }) => [s.moreBtn, pressed && s.pressed]}
+        >
+          <Text style={s.moreBtnText}>
+            Ver {hiddenCount} producto{plural(hiddenCount)} más
+          </Text>
+          <Icon name="chevron-forward" size={15} color={C.accent} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function PanelFooter({
+  shown,
+  total,
+  onCreateProduct,
+}: {
+  shown: number;
+  total: number;
+  onCreateProduct?: () => void;
+}) {
+  return (
+    <View style={s.panelFooter}>
+      <Text style={s.countText}>
+        {shown} de {total} producto{plural(total)}
+      </Text>
+      {onCreateProduct ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onCreateProduct}
+          style={s.footerAction}
+        >
+          <Icon name="add" size={15} color={C.accent} />
+          <Text style={s.footerActionText}>Nuevo</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function CatalogModal({
+  visible,
+  query,
+  onQueryChange,
+  categoryOptions,
+  category,
+  onCategoryChange,
+  products,
+  value,
+  onSelect,
+  onClose,
+}: {
+  visible: boolean;
+  query: string;
+  onQueryChange: (value: string) => void;
+  categoryOptions: string[];
+  category: string;
+  onCategoryChange: (value: string) => void;
+  products: Product[];
+  value: string;
+  onSelect: (id: string) => void;
+  onClose: () => void;
+}) {
+  const renderOption = useCallback(
+    ({ item }: { item: Product }) => (
+      <ProductOptionRow
+        product={item}
+        selected={item.id === value}
+        onSelect={onSelect}
+      />
+    ),
+    [value, onSelect],
+  );
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onClose}
+    >
+      <SafeAreaView style={s.modalRoot}>
+        <View style={s.modalHeader}>
+          <Text style={s.modalTitle}>Elige un producto</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar selector de productos"
+            onPress={onClose}
+            style={s.modalClose}
+          >
+            <Icon name="close-circle" size={28} color={C.muted} />
+          </Pressable>
+        </View>
+        <View style={s.modalControls}>
+          <SearchBox
+            query={query}
+            onChange={onQueryChange}
+            label="Buscar producto"
+            clearLabel="Limpiar búsqueda"
+            autoFocus
+          />
+          {categoryOptions.length > 2 ? (
+            <ChipList
+              options={categoryOptions}
+              selected={category}
+              onSelect={onCategoryChange}
+              contentContainerStyle={s.modalCategories}
+            />
+          ) : null}
+        </View>
+        <FlatList
+          data={products}
+          keyExtractor={keyExtractor}
+          renderItem={renderOption}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={s.modalListContent}
+          initialNumToRender={12}
+          maxToRenderPerBatch={12}
+          windowSize={7}
+        />
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
 export function ProductPicker({
   products,
   value,
@@ -97,13 +354,17 @@ export function ProductPicker({
   const [modalOpen, setModalOpen] = useState(false);
   const deferredQuery = useDeferredValue(query);
 
-  const categories = useMemo(
-    () => productCategories(products),
+  const categoryOptions = useMemo(
+    () => [ALL_CATEGORIES, ...productCategories(products)],
     [products],
   );
   const filtered = useMemo(
     () => filterProducts(products, deferredQuery, category),
     [products, deferredQuery, category],
+  );
+  const inlineProducts = useMemo(
+    () => filtered.slice(0, INLINE_LIMIT),
+    [filtered],
   );
 
   const choose = useCallback(
@@ -114,252 +375,70 @@ export function ProductPicker({
     },
     [onChange],
   );
+  const openModal = useCallback(() => setModalOpen(true), []);
+  const closeModal = useCallback(() => setModalOpen(false), []);
 
-  const renderOption = useCallback(
-    ({ item }: { item: Product }) => (
-      <ProductOptionRow
-        product={item}
-        selected={item.id === value}
-        onSelect={choose}
-      />
-    ),
-    [value, choose],
-  );
-
-  const showSearch = products.length > 3;
-  const showCategories = categories.length > 1;
-  const inlineProducts = useMemo(
-    () => filtered.slice(0, INLINE_LIMIT),
-    [filtered],
-  );
-  const hiddenCount = filtered.length - inlineProducts.length;
+  const showBanner = Boolean(selected) && products.length > 1;
 
   return (
     <View style={s.wrapper}>
-      {selected && products.length > 1 && (
-        <View style={s.selectedBanner}>
-          <ProductImage uri={selected.image} style={s.selectedImage} />
-          <View style={s.selectedInfo}>
-            <Text style={s.selectedTag}>SELECCIONADO</Text>
-            <Text style={s.selectedName} numberOfLines={1}>
-              {selected.name}
-            </Text>
-            <Text style={s.selectedMeta}>
-              {selected.category} · {money(selected.price)}
-            </Text>
-          </View>
-          {products.length > 4 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Ver catálogo completo"
-              onPress={() => setModalOpen(true)}
-              style={({ pressed }) => [s.expandBtn, pressed && s.pressed]}
-            >
-              <Icon name="expand-outline" size={16} color={C.dark} />
-              <Text style={s.expandText}>Ver todo</Text>
-            </Pressable>
-          )}
-        </View>
-      )}
+      {selected && showBanner ? (
+        <SelectedBanner
+          product={selected}
+          onExpand={products.length > 4 ? openModal : undefined}
+        />
+      ) : null}
 
-      <View style={[s.panel, !!error && s.panelError]}>
-        {showSearch && (
-          <View style={s.searchWrap}>
-            <Icon name="search-outline" size={18} color={C.muted} />
-            <TextInput
-              accessibilityLabel="Buscar producto para apartar"
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Buscar producto o categoría…"
-              placeholderTextColor={C.muted}
-              style={s.searchInput}
-              returnKeyType="search"
-            />
-            {query.length > 0 && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Limpiar búsqueda de productos"
-                hitSlop={10}
-                onPress={() => setQuery("")}
-              >
-                <Icon name="close-circle" size={18} color={C.muted} />
-              </Pressable>
-            )}
-          </View>
-        )}
+      <View style={[s.panel, Boolean(error) && s.panelError]}>
+        {products.length > 3 ? (
+          <SearchBox
+            query={query}
+            onChange={setQuery}
+            label="Buscar producto para apartar"
+            clearLabel="Limpiar búsqueda de productos"
+          />
+        ) : null}
 
-        {showCategories && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
+        {categoryOptions.length > 2 ? (
+          <ChipList
+            options={categoryOptions}
+            selected={category}
+            onSelect={setCategory}
             contentContainerStyle={s.categories}
-          >
-            <Chip
-              label={ALL_CATEGORIES}
-              selected={category === ALL_CATEGORIES}
-              onPress={() => {
-                selectionFeedback();
-                setCategory(ALL_CATEGORIES);
-              }}
-            />
-            {categories.map((cat) => (
-              <Chip
-                key={cat}
-                label={cat}
-                selected={category === cat}
-                onPress={() => {
-                  selectionFeedback();
-                  setCategory(cat);
-                }}
-              />
-            ))}
-          </ScrollView>
-        )}
+          />
+        ) : null}
 
-        <View style={[s.listContent, products.length > 2 && s.listMinHeight]}>
-          {inlineProducts.length === 0 ? (
-            <View style={s.empty}>
-              <Icon name="search-outline" size={24} color={C.muted} />
-              <Text style={s.emptyTitle}>Sin coincidencias</Text>
-              <Text style={s.emptySubtitle}>
-                Prueba otro nombre o agrega un producto nuevo.
-              </Text>
-              {onCreateProduct && (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={onCreateProduct}
-                  style={s.newLink}
-                >
-                  <Icon name="add-circle-outline" size={16} color={C.accent} />
-                  <Text style={s.newLinkText}>Agregar producto</Text>
-                </Pressable>
-              )}
-            </View>
-          ) : (
-            inlineProducts.map((item) => (
-              <ProductOptionRow
-                key={item.id}
-                product={item}
-                selected={item.id === value}
-                onSelect={choose}
-              />
-            ))
-          )}
-          {hiddenCount > 0 && (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setModalOpen(true)}
-              style={({ pressed }) => [s.moreBtn, pressed && s.pressed]}
-            >
-              <Text style={s.moreBtnText}>
-                Ver {hiddenCount} producto{hiddenCount !== 1 ? "s" : ""} más
-              </Text>
-              <Icon name="chevron-forward" size={15} color={C.accent} />
-            </Pressable>
-          )}
-        </View>
+        <InlineProducts
+          items={inlineProducts}
+          hiddenCount={filtered.length - inlineProducts.length}
+          value={value}
+          tall={products.length > 2}
+          onSelect={choose}
+          onShowAll={openModal}
+          onCreateProduct={onCreateProduct}
+        />
 
-        <View style={s.panelFooter}>
-          <Text style={s.countText}>
-            {filtered.length} de {products.length} producto
-            {products.length !== 1 ? "s" : ""}
-          </Text>
-          {onCreateProduct && (
-            <Pressable
-              accessibilityRole="button"
-              onPress={onCreateProduct}
-              style={s.footerAction}
-            >
-              <Icon name="add" size={15} color={C.accent} />
-              <Text style={s.footerActionText}>Nuevo</Text>
-            </Pressable>
-          )}
-        </View>
+        <PanelFooter
+          shown={filtered.length}
+          total={products.length}
+          onCreateProduct={onCreateProduct}
+        />
       </View>
 
       <FieldError message={error} />
 
-      <Modal
+      <CatalogModal
         visible={modalOpen}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => setModalOpen(false)}
-      >
-        <SafeAreaView style={s.modalRoot}>
-          <View style={s.modalHeader}>
-            <Text style={s.modalTitle}>Elige un producto</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Cerrar selector de productos"
-              onPress={() => setModalOpen(false)}
-              style={s.modalClose}
-            >
-              <Icon name="close-circle" size={28} color={C.muted} />
-            </Pressable>
-          </View>
-          <View style={s.modalControls}>
-            <View style={s.searchWrap}>
-              <Icon name="search-outline" size={18} color={C.muted} />
-              <TextInput
-                accessibilityLabel="Buscar producto"
-                value={query}
-                onChangeText={setQuery}
-                placeholder="Buscar producto o categoría…"
-                placeholderTextColor={C.muted}
-                style={s.searchInput}
-                autoFocus
-              />
-              {query.length > 0 && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Limpiar búsqueda"
-                  hitSlop={10}
-                  onPress={() => setQuery("")}
-                >
-                  <Icon name="close-circle" size={18} color={C.muted} />
-                </Pressable>
-              )}
-            </View>
-            {showCategories && (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={s.modalCategories}
-              >
-                <Chip
-                  label={ALL_CATEGORIES}
-                  selected={category === ALL_CATEGORIES}
-                  onPress={() => {
-                    selectionFeedback();
-                    setCategory(ALL_CATEGORIES);
-                  }}
-                />
-                {categories.map((cat) => (
-                  <Chip
-                    key={cat}
-                    label={cat}
-                    selected={category === cat}
-                    onPress={() => {
-                      selectionFeedback();
-                      setCategory(cat);
-                    }}
-                  />
-                ))}
-              </ScrollView>
-            )}
-          </View>
-          <FlatList
-            data={filtered}
-            keyExtractor={keyExtractor}
-            renderItem={renderOption}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={s.modalListContent}
-            initialNumToRender={12}
-            maxToRenderPerBatch={12}
-            windowSize={7}
-          />
-        </SafeAreaView>
-      </Modal>
+        query={query}
+        onQueryChange={setQuery}
+        categoryOptions={categoryOptions}
+        category={category}
+        onCategoryChange={setCategory}
+        products={filtered}
+        value={value}
+        onSelect={choose}
+        onClose={closeModal}
+      />
     </View>
   );
 }

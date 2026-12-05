@@ -119,7 +119,7 @@ test("addDays suma días locales correctamente", () => {
 test("buildMonthGrid arma siempre 6 semanas fijas empezando en lunes", () => {
   const grid = buildMonthGrid(2026, 11);
   assert.equal(grid.length, 42);
-  const days = grid.filter((cell) => cell !== null);
+  const days = grid.filter((cell) => cell.iso !== null);
   assert.equal(days.length, 31);
   assert.equal(days[0]?.iso, "2026-12-01");
   assert.equal(days[30]?.iso, "2026-12-31");

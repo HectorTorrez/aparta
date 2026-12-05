@@ -19,9 +19,9 @@ export function GroupedSection({
     <View style={s.section}>
       {header && <Text style={s.header}>{header.toUpperCase()}</Text>}
       <View style={[s.card, { backgroundColor: background }]}>
-        {rows.map((row, index) => (
-          <Fragment key={row.key ?? index}>
-            {index > 0 && <View style={s.separator} />}
+        {rows.map((row) => (
+          <Fragment key={String(row.key)}>
+            {row !== rows[0] && <View style={s.separator} />}
             {row}
           </Fragment>
         ))}
@@ -105,20 +105,6 @@ export function GroupedField({
     </View>
   );
 }
-
-export const groupedStyles = StyleSheet.create({
-  input: {
-    flex: 1,
-    fontSize: 17,
-    letterSpacing: -0.4,
-    color: C.dark,
-    paddingVertical: 12,
-    textAlign: "right",
-    outlineWidth: 0,
-    minWidth: 0,
-  },
-  inputLeft: { textAlign: "left" },
-});
 
 const s = StyleSheet.create({
   section: { gap: 6 },

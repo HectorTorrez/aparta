@@ -62,7 +62,7 @@ export const PaymentHistory = memo(function PaymentHistory({
               <Text style={s.date}>{row.title}</Text>
               <Text style={s.detail}>{row.detail}</Text>
             </View>
-            {row.amount && <Text style={s.amount}>{row.amount}</Text>}
+            {row.amount ? <Text style={s.amount}>{row.amount}</Text> : null}
           </View>
         );
       })}

@@ -3,8 +3,8 @@ import {
   GroupedField,
   GroupedRow,
   GroupedSection,
-  groupedStyles,
 } from "@/components/grouped";
+import { groupedStyles } from "@/components/groupedStyles";
 import { Segmented } from "@/components/Segmented";
 import { Btn, Chip, FieldError, Icon } from "@/components/ui";
 import { productCategories } from "@/domain/products";

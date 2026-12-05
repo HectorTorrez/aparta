@@ -14,7 +14,6 @@ export default function Layout() {
         name="clienta"
         options={{
           title: "",
-          headerLargeTitle: false,
           headerBackTitle: "Clientes",
           headerRight: undefined,
           headerStyle: { backgroundColor: C.bg },

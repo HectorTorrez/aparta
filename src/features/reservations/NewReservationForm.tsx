@@ -2,9 +2,8 @@ import {
   GroupedField,
   GroupedRow,
   GroupedSection,
-  groupedStyles,
 } from "@/components/grouped";
-import { PERSON_NAME_MAX } from "@/domain/limits";
+import { groupedStyles } from "@/components/groupedStyles";
 import { DateField } from "@/components/inputs/DateField";
 import {
   Btn,
@@ -13,9 +12,16 @@ import {
   Icon,
   ProductImage,
 } from "@/components/ui";
-import { filterClients, summarizeClients } from "@/domain/clients";
+import {
+  suggestClients,
+  summarizeClients,
+  type ClientSummary,
+} from "@/domain/clients";
+import { planDeposit } from "@/domain/depositPlan";
+import { PERSON_NAME_MAX } from "@/domain/limits";
 import { availableProducts } from "@/domain/products";
 import { createReservation } from "@/domain/store";
+import type { Product } from "@/domain/types";
 import {
   hasFieldErrors,
   validateReservation,
@@ -32,12 +38,7 @@ import { useNotify } from "@/state/ToastProvider";
 import { C } from "@/theme";
 import { today } from "@/utils/dates";
 import { money } from "@/utils/format";
-import {
-  formatAmountInput,
-  parseAmount,
-  roundCents,
-  sanitizeDecimalInput,
-} from "@/utils/numbers";
+import { sanitizeDecimalInput } from "@/utils/numbers";
 import { formatSalvadorPhone, salvadorLocalDigits } from "@/utils/phone";
 import { router } from "expo-router";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
@@ -53,6 +54,283 @@ type TouchedFields = {
   due?: boolean;
 };
 
+type TouchField = (field: keyof TouchedFields) => void;
+
+const stockLabel = (product: Product) =>
+  product.stock === 1 ? " · pieza única" : ` · ${product.stock} en stock`;
+
+function NoProductsAvailable({ hasProducts }: { hasProducts: boolean }) {
+  return (
+    <View style={s.empty}>
+      <View style={s.emptyIcon}>
+        <Icon name="bag-handle-outline" size={28} color={C.accent} />
+      </View>
+      <Text style={s.emptyTitle}>
+        {hasProducts
+          ? "No hay productos disponibles"
+          : "Primero agrega un producto"}
+      </Text>
+      <Text style={s.emptyText}>
+        {hasProducts
+          ? "Todos tus productos están apartados o agotados. Agrega uno nuevo para continuar."
+          : "Necesitas al menos un producto con foto y precio para crear un apartado."}
+      </Text>
+      <View style={s.stretch}>
+        <Btn label="Agregar producto" onPress={openProductForm} />
+      </View>
+    </View>
+  );
+}
+
+function ProductSection({
+  available,
+  selected,
+  productId,
+  error,
+  onSelect,
+}: {
+  available: Product[];
+  selected: Product | undefined;
+  productId: string;
+  error?: string;
+  onSelect: (id: string) => void;
+}) {
+  const [picking, setPicking] = useState(false);
+  const showPicker = picking || !selected;
+  return (
+    <View style={s.section}>
+      <GroupedSection header="Producto">
+        {selected ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Producto: ${selected.name}. Cambiar`}
+            onPress={() => {
+              selectionFeedback();
+              setPicking((open) => !open);
+            }}
+            style={({ pressed }) => [s.productRow, pressed && s.pressed]}
+          >
+            <ProductImage uri={selected.image} style={s.productPhoto} />
+            <View style={s.flex}>
+              <Text style={s.productName} numberOfLines={1}>
+                {selected.name}
+              </Text>
+              <Text style={s.productMeta} numberOfLines={1}>
+                {money(selected.price)}
+                {stockLabel(selected)}
+              </Text>
+            </View>
+            <Text style={s.link}>{picking ? "Listo" : "Cambiar"}</Text>
+          </Pressable>
+        ) : (
+          <GroupedRow label="Elegir producto" onPress={() => setPicking(true)} />
+        )}
+      </GroupedSection>
+      {showPicker ? (
+        <View style={s.picker}>
+          <ProductPicker
+            products={available}
+            value={productId}
+            onChange={(id) => {
+              onSelect(id);
+              setPicking(false);
+            }}
+            error={error}
+            onCreateProduct={openProductForm}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function ClientSuggestion({
+  match,
+  onPick,
+}: {
+  match: ClientSummary;
+  onPick: (match: ClientSummary) => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Usar ${match.name}`}
+      onPress={() => onPick(match)}
+      style={({ pressed }) => [s.suggestion, pressed && s.pressed]}
+    >
+      <Icon name="person-circle-outline" size={20} color={C.accent} />
+      <Text style={s.suggestionName} numberOfLines={1}>
+        {match.name}
+      </Text>
+      {match.phone ? (
+        <Text style={s.suggestionPhone}>{formatSalvadorPhone(match.phone)}</Text>
+      ) : null}
+    </Pressable>
+  );
+}
+
+function ClientSection({
+  client,
+  phone,
+  error,
+  onClientChange,
+  onPhoneChange,
+  touch,
+}: {
+  client: string;
+  phone: string;
+  error?: string;
+  onClientChange: (value: string) => void;
+  onPhoneChange: (value: string) => void;
+  touch: TouchField;
+}) {
+  const { reservations } = useStore();
+  const deferredClient = useDeferredValue(client);
+  const clients = useMemo(() => summarizeClients(reservations), [reservations]);
+  const suggestions = useMemo(
+    () => suggestClients(clients, deferredClient),
+    [clients, deferredClient],
+  );
+
+  const pickSuggestion = (match: ClientSummary) => {
+    selectionFeedback();
+    onClientChange(match.name);
+    if (match.phone) onPhoneChange(salvadorLocalDigits(match.phone));
+    touch("client");
+  };
+
+  return (
+    <View style={s.section}>
+      <GroupedSection
+        header="Clienta"
+        footer="Elige una clienta guardada o escribe una nueva."
+      >
+        <GroupedField label="Nombre">
+          <TextInput
+            accessibilityLabel="Nombre de la clienta"
+            value={client}
+            onChangeText={onClientChange}
+            onBlur={() => touch("client")}
+            maxLength={PERSON_NAME_MAX}
+            placeholder="María López"
+            placeholderTextColor={C.tertiary}
+            autoCapitalize="words"
+            style={[groupedStyles.input, groupedStyles.inputLeft]}
+          />
+        </GroupedField>
+        {suggestions.map((match) => (
+          <ClientSuggestion key={match.key} match={match} onPick={pickSuggestion} />
+        ))}
+        <GroupedField label="WhatsApp">
+          <Text style={s.prefix}>+503</Text>
+          <TextInput
+            accessibilityLabel="WhatsApp de El Salvador, ocho dígitos"
+            value={formatSalvadorPhone(phone)}
+            maxLength={9}
+            onChangeText={(text) => onPhoneChange(salvadorLocalDigits(text))}
+            onBlur={() => touch("phone")}
+            placeholder="7000 0000"
+            placeholderTextColor={C.tertiary}
+            keyboardType="phone-pad"
+            textContentType="telephoneNumber"
+            autoComplete="tel-national"
+            style={[groupedStyles.input, groupedStyles.inputLeft]}
+          />
+        </GroupedField>
+      </GroupedSection>
+      <FieldError message={error} />
+    </View>
+  );
+}
+
+function PaymentSection({
+  product,
+  amount,
+  due,
+  dueError,
+  error,
+  onAmountChange,
+  onDueChange,
+  touch,
+}: {
+  product: Product | undefined;
+  amount: string;
+  due: string;
+  dueError?: string;
+  error?: string;
+  onAmountChange: (value: string) => void;
+  onDueChange: (value: string) => void;
+  touch: TouchField;
+}) {
+  const plan = product ? planDeposit(product.price, amount) : null;
+
+  const changeAmount = (value: string) => {
+    onAmountChange(value);
+    touch("deposit");
+  };
+
+  return (
+    <View style={s.section}>
+      <GroupedSection header="Pago" footer={plan?.footer}>
+        <GroupedRow
+          label="Precio"
+          value={product ? money(product.price) : "—"}
+        />
+        <GroupedField label="Anticipo hoy">
+          <TextInput
+            accessibilityLabel="Anticipo de hoy"
+            value={amount}
+            onChangeText={(text) => changeAmount(sanitizeDecimalInput(text))}
+            onBlur={() => touch("deposit")}
+            placeholder="$0"
+            placeholderTextColor={C.tertiary}
+            keyboardType="decimal-pad"
+            style={[groupedStyles.input, s.accentInput]}
+          />
+        </GroupedField>
+        <DateField
+          variant="row"
+          label="Entrega"
+          value={due}
+          onChange={(value) => {
+            onDueChange(value);
+            touch("due");
+          }}
+          error={dueError}
+        />
+      </GroupedSection>
+      {plan ? (
+        <View style={s.chips}>
+          {plan.choices.map((choice) => (
+            <Chip
+              key={choice.label}
+              label={choice.label}
+              selected={amount === choice.input}
+              onPress={() => {
+                selectionFeedback();
+                changeAmount(choice.input);
+              }}
+            />
+          ))}
+        </View>
+      ) : null}
+      <FieldError message={error} />
+    </View>
+  );
+}
+
+function initialProductFor(
+  initialProductId: string | undefined,
+  productIndex: ReadonlyMap<string, Product>,
+  available: Product[],
+) {
+  const requested = initialProductId
+    ? productIndex.get(initialProductId)
+    : undefined;
+  if (requested && requested.stock > 0) return requested.id;
+  return available[0]?.id || "";
+}
+
 export function NewReservationForm({
   initialProductId,
   initialClient = "",
@@ -64,46 +342,23 @@ export function NewReservationForm({
   initialPhone?: string;
   onComplete: () => void;
 }) {
-  const { products, reservations } = useStore();
+  const { products } = useStore();
   const productIndex = useProductIndex();
   const actions = useStoreActions();
   const notify = useNotify();
   const available = useMemo(() => availableProducts(products), [products]);
-  const initialSelection = useMemo(() => {
-    if (initialProductId) {
-      const requested = productIndex.get(initialProductId);
-      if (requested && requested.stock > 0) return requested.id;
-    }
-    return available[0]?.id || "";
-  }, [initialProductId, productIndex, available]);
   const [client, setClient] = useState(initialClient);
-  const [phone, setPhone] = useState(salvadorLocalDigits(initialPhone));
-  const [productId, setProductId] = useState(initialSelection);
+  const [phone, setPhone] = useState(() => salvadorLocalDigits(initialPhone));
+  const [productId, setProductId] = useState(() =>
+    initialProductFor(initialProductId, productIndex, available),
+  );
   const [amount, setAmount] = useState("");
   const [due, setDue] = useState("");
   const [touched, setTouched] = useState<TouchedFields>({});
   const [submitted, setSubmitted] = useState(false);
-  const [pickingProduct, setPickingProduct] = useState(false);
 
   const day = today();
-  const deferredClient = useDeferredValue(client);
-  const clients = useMemo(
-    () => summarizeClients(reservations),
-    [reservations],
-  );
-  const clientSuggestions = useMemo(() => {
-    const trimmed = deferredClient.trim();
-    if (trimmed.length < 1) return [];
-    const matches = filterClients(clients, trimmed);
-    if (
-      matches.length === 1 &&
-      matches[0].name.toLowerCase() === trimmed.toLowerCase()
-    ) {
-      return [];
-    }
-    return matches.slice(0, 3);
-  }, [clients, deferredClient]);
-
+  const draft = { client, phone, productId, deposit: amount, due };
   const fieldErrors = useMemo(
     () =>
       validateReservationFields(
@@ -117,35 +372,17 @@ export function NewReservationForm({
   const visibleError = (field: keyof TouchedFields) =>
     submitted || touched[field] ? fieldErrors[field] : undefined;
 
-  const markTouched = useCallback((field: keyof TouchedFields) => {
+  const markTouched = useCallback<TouchField>((field) => {
     setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
   }, []);
-
-  const selectedProduct = productIndex.get(productId);
-  const parsedDeposit = parseAmount(amount);
-  const validDeposit =
-    Number.isFinite(parsedDeposit) && parsedDeposit > 0 ? parsedDeposit : 0;
-  const remaining = selectedProduct
-    ? Math.max(0, roundCents(selectedProduct.price - validDeposit))
-    : 0;
-  const depositChoices = selectedProduct
-    ? [0.25, 0.5].map((share) => roundCents(selectedProduct.price * share))
-    : [];
 
   const addReservation = () => {
     setSubmitted(true);
     const currentDay = today();
-    const errors = validateReservationFields(
-      { client, phone, productId, deposit: amount, due },
-      productIndex,
-      currentDay,
-    );
-    if (hasFieldErrors(errors)) return;
-    const result = validateReservation(
-      { client, phone, productId, deposit: amount, due },
-      productIndex,
-      currentDay,
-    );
+    if (hasFieldErrors(validateReservationFields(draft, productIndex, currentDay))) {
+      return;
+    }
+    const result = validateReservation(draft, productIndex, currentDay);
     if (!result.ok) return;
     actions.addReservation(
       createReservation(result.value, currentDay, Date.now()),
@@ -155,215 +392,42 @@ export function NewReservationForm({
     notify("Apartado creado.");
   };
 
-  if (!available.length)
-    return (
-      <View style={s.empty}>
-        <View style={s.emptyIcon}>
-          <Icon name="bag-handle-outline" size={28} color={C.accent} />
-        </View>
-        <Text style={s.emptyTitle}>
-          {products.length === 0
-            ? "Primero agrega un producto"
-            : "No hay productos disponibles"}
-        </Text>
-        <Text style={s.emptyText}>
-          {products.length === 0
-            ? "Necesitas al menos un producto con foto y precio para crear un apartado."
-            : "Todos tus productos están apartados o agotados. Agrega uno nuevo para continuar."}
-        </Text>
-        <View style={s.stretch}>
-          <Btn label="Agregar producto" onPress={openProductForm} />
-        </View>
-      </View>
-    );
+  if (!available.length) {
+    return <NoProductsAvailable hasProducts={products.length > 0} />;
+  }
 
-  const productError = visibleError("productId");
-  const clientError = visibleError("client") ?? visibleError("phone");
-  const paymentError = visibleError("deposit") ?? visibleError("due");
+  const selectedProduct = productIndex.get(productId);
 
   return (
     <>
-      <View style={s.section}>
-        <GroupedSection header="Producto">
-          {selectedProduct ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Producto: ${selectedProduct.name}. Cambiar`}
-              onPress={() => {
-                selectionFeedback();
-                setPickingProduct((open) => !open);
-              }}
-              style={({ pressed }) => [s.productRow, pressed && s.pressed]}
-            >
-              <ProductImage uri={selectedProduct.image} style={s.productPhoto} />
-              <View style={s.flex}>
-                <Text style={s.productName} numberOfLines={1}>
-                  {selectedProduct.name}
-                </Text>
-                <Text style={s.productMeta} numberOfLines={1}>
-                  {money(selectedProduct.price)}
-                  {selectedProduct.stock === 1
-                    ? " · pieza única"
-                    : ` · ${selectedProduct.stock} en stock`}
-                </Text>
-              </View>
-              <Text style={s.link}>{pickingProduct ? "Listo" : "Cambiar"}</Text>
-            </Pressable>
-          ) : (
-            <GroupedRow
-              label="Elegir producto"
-              onPress={() => setPickingProduct(true)}
-            />
-          )}
-        </GroupedSection>
-        {(pickingProduct || !selectedProduct) && (
-          <View style={s.picker}>
-            <ProductPicker
-              products={available}
-              value={productId}
-              onChange={(id) => {
-                setProductId(id);
-                markTouched("productId");
-                setPickingProduct(false);
-              }}
-              error={productError}
-              onCreateProduct={openProductForm}
-            />
-          </View>
-        )}
-      </View>
-
-      <View style={s.section}>
-        <GroupedSection
-          header="Clienta"
-          footer="Elige una clienta guardada o escribe una nueva."
-        >
-          <GroupedField label="Nombre">
-            <TextInput
-              accessibilityLabel="Nombre de la clienta"
-              value={client}
-              onChangeText={setClient}
-              onBlur={() => markTouched("client")}
-              maxLength={PERSON_NAME_MAX}
-              placeholder="María López"
-              placeholderTextColor={C.tertiary}
-              autoCapitalize="words"
-              style={[groupedStyles.input, groupedStyles.inputLeft]}
-            />
-          </GroupedField>
-          {clientSuggestions.map((match) => (
-            <Pressable
-              key={match.name}
-              accessibilityRole="button"
-              accessibilityLabel={`Usar ${match.name}`}
-              onPress={() => {
-                selectionFeedback();
-                setClient(match.name);
-                if (match.phone) setPhone(salvadorLocalDigits(match.phone));
-                markTouched("client");
-              }}
-              style={({ pressed }) => [s.suggestion, pressed && s.pressed]}
-            >
-              <Icon name="person-circle-outline" size={20} color={C.accent} />
-              <Text style={s.suggestionName} numberOfLines={1}>
-                {match.name}
-              </Text>
-              {!!match.phone && (
-                <Text style={s.suggestionPhone}>
-                  {formatSalvadorPhone(match.phone)}
-                </Text>
-              )}
-            </Pressable>
-          ))}
-          <GroupedField label="WhatsApp">
-            <Text style={s.prefix}>+503</Text>
-            <TextInput
-              accessibilityLabel="WhatsApp de El Salvador, ocho dígitos"
-              value={formatSalvadorPhone(phone)}
-              maxLength={9}
-              onChangeText={(text) => setPhone(salvadorLocalDigits(text))}
-              onBlur={() => markTouched("phone")}
-              placeholder="7000 0000"
-              placeholderTextColor={C.tertiary}
-              keyboardType="phone-pad"
-              textContentType="telephoneNumber"
-              autoComplete="tel-national"
-              style={[groupedStyles.input, groupedStyles.inputLeft]}
-            />
-          </GroupedField>
-        </GroupedSection>
-        <FieldError message={clientError} />
-      </View>
-
-      <View style={s.section}>
-        <GroupedSection
-          header="Pago"
-          footer={
-            selectedProduct
-              ? remaining > 0
-                ? `Restan ${money(remaining)} después del anticipo.`
-                : "Queda pagado por completo."
-              : undefined
-          }
-        >
-          <GroupedRow
-            label="Precio"
-            value={selectedProduct ? money(selectedProduct.price) : "—"}
-          />
-          <GroupedField label="Anticipo hoy">
-            <TextInput
-              accessibilityLabel="Anticipo de hoy"
-              value={amount}
-              onChangeText={(text) => {
-                setAmount(sanitizeDecimalInput(text));
-                markTouched("deposit");
-              }}
-              onBlur={() => markTouched("deposit")}
-              placeholder="$0"
-              placeholderTextColor={C.tertiary}
-              keyboardType="decimal-pad"
-              style={[groupedStyles.input, s.accentInput]}
-            />
-          </GroupedField>
-          <DateField
-            variant="row"
-            label="Entrega"
-            value={due}
-            onChange={(val) => {
-              setDue(val);
-              markTouched("due");
-            }}
-            error={visibleError("due")}
-          />
-        </GroupedSection>
-        {selectedProduct && (
-          <View style={s.chips}>
-            {depositChoices.map((value, index) => (
-              <Chip
-                key={value}
-                label={`${index === 0 ? "25%" : "50%"} · ${money(value)}`}
-                selected={amount === formatAmountInput(value)}
-                onPress={() => {
-                  selectionFeedback();
-                  setAmount(formatAmountInput(value));
-                  markTouched("deposit");
-                }}
-              />
-            ))}
-            <Chip
-              label="Pago total"
-              selected={amount === formatAmountInput(selectedProduct.price)}
-              onPress={() => {
-                selectionFeedback();
-                setAmount(formatAmountInput(selectedProduct.price));
-                markTouched("deposit");
-              }}
-            />
-          </View>
-        )}
-        <FieldError message={paymentError} />
-      </View>
-
+      <ProductSection
+        available={available}
+        selected={selectedProduct}
+        productId={productId}
+        error={visibleError("productId")}
+        onSelect={(id) => {
+          setProductId(id);
+          markTouched("productId");
+        }}
+      />
+      <ClientSection
+        client={client}
+        phone={phone}
+        error={visibleError("client") ?? visibleError("phone")}
+        onClientChange={setClient}
+        onPhoneChange={setPhone}
+        touch={markTouched}
+      />
+      <PaymentSection
+        product={selectedProduct}
+        amount={amount}
+        due={due}
+        dueError={visibleError("due")}
+        error={visibleError("deposit") ?? visibleError("due")}
+        onAmountChange={setAmount}
+        onDueChange={setDue}
+        touch={markTouched}
+      />
       <Btn label="Crear apartado" onPress={addReservation} />
     </>
   );

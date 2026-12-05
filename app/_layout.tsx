@@ -1,6 +1,5 @@
 import { Slot, Stack, router, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -59,20 +58,12 @@ function RootNavigation() {
   const storeReady = useStoreReady();
   const authReady = useAuthReady();
   const session = useAuthSession();
-  const segments = useSegments();
   const reduced = useReducedMotion();
   const fixture = useFixture();
-  const inAuthGroup = segments[0] === "(auth)";
+  const ready = authReady && storeReady;
   const signedIn = session !== null || fixture !== "real";
-
-  useEffect(() => {
-    if (!authReady || !storeReady) return;
-    if (!signedIn && !inAuthGroup) {
-      router.replace("/(auth)/welcome");
-    } else if (signedIn && inAuthGroup) {
-      router.replace("/(tabs)/(home)");
-    }
-  }, [authReady, storeReady, signedIn, inAuthGroup]);
+  const appAllowed = !ready || signedIn;
+  const authAllowed = !ready || !signedIn;
 
   return (
     <View style={s.root}>
@@ -88,61 +79,65 @@ function RootNavigation() {
           animation: reduced ? "fade" : "default",
         }}
       >
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="apartado" options={{ headerShown: false }} />
-        <Stack.Screen name="detail" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="pay"
-          options={{
-            title: "Registrar abono",
-            presentation: "modal",
-            headerLeft: CloseSheet,
-          }}
-        />
-        <Stack.Screen
-          name="new"
-          options={{
-            title: "Nuevo apartado",
-            presentation: "modal",
-            headerLeft: CloseSheet,
-          }}
-        />
-        <Stack.Screen
-          name="product"
-          options={{
-            title: "Producto",
-            presentation: "modal",
-            headerLeft: CloseSheet,
-          }}
-        />
-        <Stack.Screen
-          name="profile"
-          options={{
-            title: "Cuenta",
-            presentation: "modal",
-            headerLeft: () => null,
-            headerRight: DoneSheet,
-          }}
-        />
-        <Stack.Screen
-          name="help"
-          options={{
-            title: "Ayuda",
-            presentation: Platform.OS === "ios" ? "formSheet" : "modal",
-            sheetAllowedDetents: [0.75, 1],
-            sheetGrabberVisible: true,
-            headerLeft: CloseSheet,
-          }}
-        />
-        <Stack.Screen
-          name="client"
-          options={{
-            title: "Vista de la clienta",
-            presentation: "modal",
-            headerLeft: CloseSheet,
-          }}
-        />
+        <Stack.Protected guard={authAllowed} redirectTo="/(tabs)/(home)">
+          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={appAllowed} redirectTo="/(auth)/welcome">
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="detail" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="pay"
+            options={{
+              title: "Registrar abono",
+              presentation: "modal",
+              headerLeft: CloseSheet,
+            }}
+          />
+          <Stack.Screen
+            name="new"
+            options={{
+              title: "Nuevo apartado",
+              presentation: "modal",
+              headerLeft: CloseSheet,
+            }}
+          />
+          <Stack.Screen
+            name="product"
+            options={{
+              title: "Producto",
+              presentation: "modal",
+              headerLeft: CloseSheet,
+            }}
+          />
+          <Stack.Screen
+            name="profile"
+            options={{
+              title: "Cuenta",
+              presentation: "modal",
+              headerLeft: () => null,
+              headerRight: DoneSheet,
+            }}
+          />
+          <Stack.Screen
+            name="help"
+            options={{
+              title: "Ayuda",
+              presentation: Platform.OS === "ios" ? "formSheet" : "modal",
+              sheetAllowedDetents: [0.75, 1],
+              sheetGrabberVisible: true,
+              headerLeft: CloseSheet,
+            }}
+          />
+          <Stack.Screen
+            name="client"
+            options={{
+              title: "Vista de la clienta",
+              presentation: "modal",
+              headerLeft: CloseSheet,
+            }}
+          />
+        </Stack.Protected>
       </Stack>
       {(!storeReady || !authReady) && (
         <View style={s.loadingOverlay}>

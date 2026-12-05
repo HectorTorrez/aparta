@@ -3,8 +3,8 @@ import {
   GroupedField,
   GroupedRow,
   GroupedSection,
-  groupedStyles,
 } from "@/components/grouped";
+import { groupedStyles } from "@/components/groupedStyles";
 import { Btn, FieldError } from "@/components/ui";
 import {
   hasFieldErrors,

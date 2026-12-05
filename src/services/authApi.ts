@@ -77,8 +77,8 @@ async function requestJson<T>(
       "No pudimos conectar con el servidor. Verifica que el backend esté corriendo.",
     );
   }
-  const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
     const message =
       typeof payload?.error === "string"
         ? payload.error
@@ -87,7 +87,7 @@ async function requestJson<T>(
           : "No pudimos completar la solicitud. Intenta de nuevo.";
     throw new Error(message);
   }
-  return payload as T;
+  return (await response.json().catch(() => ({}))) as T;
 }
 
 export function loginWithEmail(input: LoginInput): Promise<AuthSession> {
