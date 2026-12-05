@@ -8,6 +8,11 @@ import {
   TextInput,
   View,
 } from "react-native";
+import {
+  QueryErrorState,
+  QueryLoadingState,
+  QuerySyncBanner,
+} from "../components/QueryState";
 import { Icon } from "../components/ui";
 import {
   clientProfiles,
@@ -16,7 +21,9 @@ import {
   splitByBalance,
   type ClientProfile,
 } from "../domain/clients";
-import { useStore, useStoreActions } from "../state/StoreProvider";
+import { classifyQueryState } from "../queries/queryState";
+import { useReservationsQuery } from "../queries/reservationQueries";
+import { useFixture } from "../state/fixtureMode";
 import { C, TAB_BAR_CLEARANCE } from "../theme";
 import { today } from "../utils/dates";
 import { count, initials, money } from "../utils/format";
@@ -69,8 +76,9 @@ export function ClientsScreen({
 }: {
   onSelect: (key: string) => void;
 }) {
-  const { reservations } = useStore();
-  const actions = useStoreActions();
+  const fixture = useFixture();
+  const reservationsQuery = useReservationsQuery();
+  const reservations = reservationsQuery.data ?? [];
   const [query, setQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const deferredQuery = useDeferredValue(query);
@@ -79,11 +87,11 @@ export function ClientsScreen({
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await actions.refresh();
+      await reservationsQuery.refetch();
     } finally {
       setRefreshing(false);
     }
-  }, [actions]);
+  }, [reservationsQuery]);
   const profiles = useMemo(
     () => clientProfiles(reservations, day),
     [reservations, day],
@@ -104,6 +112,28 @@ export function ClientsScreen({
     ),
     [onSelect],
   );
+
+  const queryState = classifyQueryState(reservationsQuery, {
+    hasData: reservationsQuery.data !== undefined,
+    isEmpty: sections.length === 0,
+    fallbackError: "No pudimos cargar tus clientas.",
+    ignoreStale: fixture !== "real",
+  });
+
+  if (queryState.view === "loading") {
+    return <QueryLoadingState label="Cargando clientas..." />;
+  }
+
+  if (queryState.view === "error") {
+    return (
+      <QueryErrorState
+        message={
+          queryState.errorMessage ?? "No pudimos cargar tus clientas."
+        }
+        onRetry={() => void reservationsQuery.refetch()}
+      />
+    );
+  }
 
   return (
     <SectionList
@@ -132,6 +162,10 @@ export function ClientsScreen({
       )}
       ListHeaderComponent={
         <View style={s.header}>
+          <QuerySyncBanner
+            banner={queryState.banner}
+            onRefresh={() => void reservationsQuery.refetch()}
+          />
           <Text style={s.summary}>
             {count(profiles.length)} clienta{profiles.length !== 1 ? "s" : ""}{" "}
             · {count(groups.withBalance.length)} con saldo pendiente

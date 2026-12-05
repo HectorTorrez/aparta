@@ -9,17 +9,28 @@ import {
   View,
 } from "react-native";
 import { ActionRow, RowSeparator } from "../components/ActionRow";
+import {
+  QueryErrorState,
+  QueryLoadingState,
+  QuerySyncBanner,
+} from "../components/QueryState";
 import { Btn, Icon, ProgressFill } from "../components/ui";
 import { getOverview } from "../domain/overview";
 import { balance } from "../domain/reservations";
-import type { ProductIndex, Reservation } from "../domain/types";
+import type { ProductIndex, Reservation, Store } from "../domain/types";
+import { useProductIndex, useProductsQuery } from "../queries/productQueries";
+import { EMPTY_PROFILE, useProfileQuery } from "../queries/profileQueries";
+import {
+  classifyQueryState,
+  combineQueryStates,
+} from "../queries/queryState";
+import {
+  useMarkDeliveredMutation,
+  useReservationsQuery,
+} from "../queries/reservationQueries";
 import { successFeedback } from "../services/feedback";
 import { openWhatsAppReminder } from "../services/whatsapp";
-import {
-  useProductIndex,
-  useStore,
-  useStoreActions,
-} from "../state/StoreProvider";
+import { useFixture } from "../state/fixtureMode";
 import { useNotify } from "../state/ToastProvider";
 import { C, TAB_BAR_CLEARANCE } from "../theme";
 import { dateLabel, today, weekdayLabel } from "../utils/dates";
@@ -39,12 +50,30 @@ const productName = (products: ProductIndex, item: Reservation) =>
   products.get(item.productId)?.name ?? MISSING_PRODUCT;
 
 export function SummaryScreen() {
-  const store = useStore();
+  const fixture = useFixture();
+  const profileQuery = useProfileQuery();
+  const productsQuery = useProductsQuery();
+  const reservationsQuery = useReservationsQuery();
   const products = useProductIndex();
-  const actions = useStoreActions();
+  const markDeliveredMutation = useMarkDeliveredMutation();
   const notify = useNotify();
   const [refreshing, setRefreshing] = useState(false);
   const day = today();
+
+  const profile = profileQuery.data ?? EMPTY_PROFILE;
+  const productList = productsQuery.data ?? [];
+  const reservationList = reservationsQuery.data ?? [];
+
+  const store = useMemo<Store>(
+    () => ({
+      name: profile.name,
+      owner: profile.owner,
+      products: productList,
+      reservations: reservationList,
+    }),
+    [profile.name, profile.owner, productList, reservationList],
+  );
+
   const overview = useMemo(() => getOverview(store, day), [store, day]);
   const isNewBusiness = store.reservations.length === 0;
   const pendingLabel = money(overview.pending);
@@ -56,22 +85,46 @@ export function SummaryScreen() {
     [store.reservations],
   );
 
+  const combined = combineQueryStates([
+    profileQuery,
+    productsQuery,
+    reservationsQuery,
+  ]);
+  const hasData =
+    profileQuery.data !== undefined &&
+    productsQuery.data !== undefined &&
+    reservationsQuery.data !== undefined;
+  const queryState = classifyQueryState(combined, {
+    hasData,
+    isEmpty: isNewBusiness,
+    fallbackError: "No pudimos cargar el resumen de tu negocio.",
+    ignoreStale: fixture !== "real",
+  });
+
+  const refetchAll = useCallback(async () => {
+    await Promise.all([
+      profileQuery.refetch(),
+      productsQuery.refetch(),
+      reservationsQuery.refetch(),
+    ]);
+  }, [profileQuery, productsQuery, reservationsQuery]);
+
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await actions.refresh();
+      await refetchAll();
     } finally {
       setRefreshing(false);
     }
-  }, [actions]);
+  }, [refetchAll]);
 
   const deliver = useCallback(
     (id: string) => {
-      actions.markDelivered(id);
+      markDeliveredMutation.mutate({ reservationId: id });
       successFeedback();
       notify("Entrega registrada.");
     },
-    [actions, notify],
+    [markDeliveredMutation, notify],
   );
 
   const remind = useCallback(
@@ -100,6 +153,22 @@ export function SummaryScreen() {
     [remind],
   );
 
+  if (queryState.view === "loading") {
+    return <QueryLoadingState label="Cargando resumen..." />;
+  }
+
+  if (queryState.view === "error") {
+    return (
+      <QueryErrorState
+        message={
+          queryState.errorMessage ??
+          "No pudimos cargar el resumen de tu negocio."
+        }
+        onRetry={() => void refetchAll()}
+      />
+    );
+  }
+
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
@@ -113,6 +182,10 @@ export function SummaryScreen() {
         />
       }
     >
+      <QuerySyncBanner
+        banner={queryState.banner}
+        onRefresh={() => void refetchAll()}
+      />
       <Text style={s.date}>{weekdayLabel(new Date())}</Text>
 
       <Pressable

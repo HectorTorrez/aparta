@@ -11,7 +11,11 @@ import { walletColor } from "../features/reservations/walletCardLayout";
 import { errorFeedback, selectionFeedback } from "../services/feedback";
 import { shareReservationSummary } from "../services/reservationSummary";
 import { openWhatsAppReminder } from "../services/whatsapp";
-import { useProductIndex, useStore } from "../state/StoreProvider";
+import { QueryErrorState, QueryLoadingState } from "../components/QueryState";
+import { useProductIndex } from "../queries/productQueries";
+import { EMPTY_PROFILE, useProfileQuery } from "../queries/profileQueries";
+import { extractErrorMessage } from "../queries/queryState";
+import { useReservationsQuery } from "../queries/reservationQueries";
 import { useNotify } from "../state/ToastProvider";
 import { C, TAB_BAR_CLEARANCE } from "../theme";
 import { dateLabel, monthLabel, today } from "../utils/dates";
@@ -99,14 +103,31 @@ const MiniCard = memo(function MiniCard({
 });
 
 export function ClientProfileScreen({ clientKey }: { clientKey: string }) {
-  const store = useStore();
+  const reservationsQuery = useReservationsQuery();
+  const { data: storeProfile } = useProfileQuery();
   const products = useProductIndex();
   const notify = useNotify();
   const day = today();
+  const reservations = reservationsQuery.data ?? [];
   const profile = useMemo(
-    () => findClientProfile(store.reservations, clientKey, day),
-    [store.reservations, clientKey, day],
+    () => findClientProfile(reservations, clientKey, day),
+    [reservations, clientKey, day],
   );
+
+  if (reservationsQuery.isPending && reservationsQuery.data === undefined) {
+    return <QueryLoadingState label="Cargando perfil..." />;
+  }
+  if (reservationsQuery.isError && reservationsQuery.data === undefined) {
+    return (
+      <QueryErrorState
+        message={extractErrorMessage(
+          reservationsQuery.error,
+          "No pudimos cargar el perfil de esta clienta.",
+        )}
+        onRetry={() => void reservationsQuery.refetch()}
+      />
+    );
+  }
 
   if (!profile)
     return (
@@ -119,7 +140,7 @@ export function ClientProfileScreen({ clientKey }: { clientKey: string }) {
   const focus =
     profile.reservations.find((item) => balance(item) > 0 && !item.delivered) ??
     profile.reservations[0];
-  const storeName = store.name || "Mi negocio";
+  const storeName = (storeProfile ?? EMPTY_PROFILE).name || "Mi negocio";
   const hasPhone = !!profile.phone;
 
   const whatsapp = async () => {

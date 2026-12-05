@@ -9,6 +9,11 @@ import {
   View,
 } from "react-native";
 import { ChipList } from "../../components/ChipList";
+import {
+  QueryErrorState,
+  QueryLoadingState,
+  QuerySyncBanner,
+} from "../../components/QueryState";
 import { Btn, Icon } from "../../components/ui";
 import {
   RESERVATION_FILTERS,
@@ -19,11 +24,10 @@ import {
   type ReservationFilter,
 } from "../../domain/reservations";
 import type { Reservation } from "../../domain/types";
-import {
-  useProductIndex,
-  useStore,
-  useStoreActions,
-} from "../../state/StoreProvider";
+import { useProductIndex } from "../../queries/productQueries";
+import { classifyQueryState } from "../../queries/queryState";
+import { useReservationsQuery } from "../../queries/reservationQueries";
+import { useFixture } from "../../state/fixtureMode";
 import { C, TAB_BAR_CLEARANCE } from "../../theme";
 import { today } from "../../utils/dates";
 import { count, money } from "../../utils/format";
@@ -40,9 +44,10 @@ export function ReservationList({
   onSelect: (id: string) => void;
   requestedFilter?: string;
 }) {
-  const { reservations } = useStore();
+  const fixture = useFixture();
+  const reservationsQuery = useReservationsQuery();
+  const reservations = reservationsQuery.data ?? [];
   const products = useProductIndex();
-  const actions = useStoreActions();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ReservationFilter>(
     isReservationFilter(requestedFilter) ? requestedFilter : "En curso",
@@ -59,11 +64,11 @@ export function ReservationList({
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await actions.refresh();
+      await reservationsQuery.refetch();
     } finally {
       setRefreshing(false);
     }
-  }, [actions]);
+  }, [reservationsQuery]);
 
   const counts = useMemo(
     () => countReservationsByFilter(reservations),
@@ -92,6 +97,28 @@ export function ReservationList({
     [products, onSelect, day, lastIndex],
   );
 
+  const queryState = classifyQueryState(reservationsQuery, {
+    hasData: reservationsQuery.data !== undefined,
+    isEmpty: filtered.length === 0,
+    fallbackError: "No pudimos cargar tus apartados.",
+    ignoreStale: fixture !== "real",
+  });
+
+  if (queryState.view === "loading") {
+    return <QueryLoadingState label="Cargando apartados..." />;
+  }
+
+  if (queryState.view === "error") {
+    return (
+      <QueryErrorState
+        message={
+          queryState.errorMessage ?? "No pudimos cargar tus apartados."
+        }
+        onRetry={() => void reservationsQuery.refetch()}
+      />
+    );
+  }
+
   return (
     <FlatList
       data={filtered}
@@ -113,6 +140,10 @@ export function ReservationList({
       }
       ListHeaderComponent={
         <View style={s.header}>
+          <QuerySyncBanner
+            banner={queryState.banner}
+            onRefresh={() => void reservationsQuery.refetch()}
+          />
           <Text style={s.summary}>
             {count(counts["En curso"])} activo
             {counts["En curso"] !== 1 ? "s" : ""} · te deben {money(owed)}

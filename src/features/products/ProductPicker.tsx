@@ -30,7 +30,7 @@ import {
 import type { Product } from "../../domain/types";
 import { ChipList } from "../../components/ChipList";
 import { selectionFeedback } from "../../services/feedback";
-import { useProductIndex } from "../../state/StoreProvider";
+import { useProductIndex } from "../../queries/productQueries";
 import { C } from "../../theme";
 import { money } from "../../utils/format";
 

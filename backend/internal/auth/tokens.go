@@ -6,8 +6,10 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"sync"
 	"time"
 
+	"aparta/backend/internal/httpx"
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -63,10 +65,21 @@ func (m *TokenManager) VerifyAccessToken(tokenStr string) (*Claims, error) {
 		return nil, err
 	}
 	claims, ok := parsed.Claims.(*Claims)
-	if !ok || !parsed.Valid {
+	if !ok || !parsed.Valid || claims.UserID == "" {
 		return nil, errors.New("invalid token")
 	}
 	return claims, nil
+}
+
+func (m *TokenManager) VerifyPrincipal(tokenStr string) (httpx.Principal, error) {
+	claims, err := m.VerifyAccessToken(tokenStr)
+	if err != nil {
+		return httpx.Principal{}, err
+	}
+	return httpx.Principal{
+		UserID: claims.UserID,
+		Email:  claims.Email,
+	}, nil
 }
 
 func (m *TokenManager) RefreshTTL() time.Duration {
@@ -96,4 +109,19 @@ func HashPassword(password string) (string, error) {
 
 func CheckPassword(hash, password string) bool {
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
+}
+
+var (
+	dummyHashOnce sync.Once
+	dummyHashVal  string
+)
+
+func dummyPasswordHash() string {
+	dummyHashOnce.Do(func() {
+		h, err := bcrypt.GenerateFromPassword([]byte("aparta-timing-equalizer-password"), bcrypt.DefaultCost)
+		if err == nil {
+			dummyHashVal = string(h)
+		}
+	})
+	return dummyHashVal
 }

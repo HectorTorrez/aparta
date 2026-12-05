@@ -21,7 +21,11 @@ import {
   useAuthBiometrics,
   useAuthSession,
 } from "@/state/AuthProvider";
-import { useStore, useStoreActions } from "@/state/StoreProvider";
+import {
+  EMPTY_PROFILE,
+  useProfileQuery,
+  useUpdateProfileMutation,
+} from "@/queries/profileQueries";
 import { useNotify } from "@/state/ToastProvider";
 import { C } from "@/theme";
 import { initials } from "@/utils/format";
@@ -44,8 +48,9 @@ export function ProfileForm({
   onComplete: () => void;
   onHelp: () => void;
 }) {
-  const store = useStore();
-  const actions = useStoreActions();
+  const { data: profileData } = useProfileQuery();
+  const store = profileData ?? EMPTY_PROFILE;
+  const updateProfileMutation = useUpdateProfileMutation();
   const session = useAuthSession();
   const biometrics = useAuthBiometrics();
   const auth = useAuthActions();
@@ -75,7 +80,7 @@ export function ProfileForm({
     if (hasFieldErrors(errors)) return;
     const result = validateProfile({ owner, name: storeName });
     if (!result.ok) return;
-    actions.updateProfile(result.value);
+    updateProfileMutation.mutate(result.value);
     successFeedback();
     onComplete();
     notify("Tu cuenta se actualizó.");

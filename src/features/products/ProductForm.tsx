@@ -23,7 +23,10 @@ import {
   persistProductPhoto,
   pickProductPhoto,
 } from "@/services/productPhoto";
-import { useStore, useStoreActions } from "@/state/StoreProvider";
+import {
+  useCreateProductMutation,
+  useProductsQuery,
+} from "@/queries/productQueries";
 import { useNotify } from "@/state/ToastProvider";
 import { C } from "@/theme";
 import { sanitizeDecimalInput, sanitizeIntegerInput } from "@/utils/numbers";
@@ -41,8 +44,8 @@ const STOCK_MODES = ["single", "multi"] as const;
 const STOCK_LABELS = { single: "Pieza única", multi: "Con stock" };
 
 export function ProductForm({ onComplete }: { onComplete: () => void }) {
-  const { products } = useStore();
-  const actions = useStoreActions();
+  const { data: products = [] } = useProductsQuery();
+  const createProductMutation = useCreateProductMutation();
   const notify = useNotify();
   const [productName, setProductName] = useState("");
   const [price, setPrice] = useState("");
@@ -129,7 +132,7 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
     }
     const product = createProduct(result.value, Date.now());
     try {
-      actions.addProduct({
+      createProductMutation.mutate({
         ...product,
         image: persistProductPhoto(product.image, product.id),
       });

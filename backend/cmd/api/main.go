@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -12,44 +12,87 @@ import (
 	"aparta/backend/internal/auth"
 	"aparta/backend/internal/config"
 	"aparta/backend/internal/db"
+	"aparta/backend/internal/httpx"
+	"aparta/backend/internal/seed"
 	"aparta/backend/internal/store"
 )
 
 func main() {
 	cfg := config.Load()
 
+	var logHandler slog.Handler
+	if cfg.IsProduction() {
+		logHandler = slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})
+	} else {
+		logHandler = slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})
+	}
+	logger := slog.New(logHandler)
+	slog.SetDefault(logger)
+
+	if err := cfg.Validate(); err != nil {
+		logger.Error("invalid configuration", "error", err)
+		os.Exit(1)
+	}
+	if !cfg.IsProduction() && cfg.UsingDefaultSecret() {
+		logger.Warn("using default development JWT_SECRET; set JWT_SECRET before deploying")
+	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 
 	pool, err := db.Connect(ctx, cfg.DatabaseURL)
 	if err != nil {
-		log.Fatalf("database startup failed: %v", err)
+		logger.Error("database startup failed", "error", err)
+		os.Exit(1)
 	}
 	defer pool.Close()
 
 	if cfg.SeedDemo {
-		auth.SeedDemoUser(ctx, pool)
+		if err := seed.DemoAccount(ctx, pool, logger); err != nil {
+			logger.Warn("demo account seed failed", "error", err)
+		}
 	}
 
 	tokens := auth.NewTokenManager(cfg.JWTSecret, cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
 	appleVerifier := auth.NewAppleVerifier(cfg.AppleClientIDs)
-	authHandler := auth.NewHandler(pool, tokens, appleVerifier)
-	storeHandler := store.NewHandler(pool, tokens)
+
+	authRepo := auth.NewPostgresRepository(pool)
+	authService := auth.NewService(authRepo, tokens, appleVerifier, logger, !cfg.IsProduction())
+	authRateLimiter := httpx.NewRateLimiter(30, 15)
+	authHandler := auth.NewHandler(authService, tokens, authRateLimiter, logger)
+
+	storeRepo := store.NewPostgresRepository(pool)
+	storeService := store.NewService(storeRepo)
+	storeHandler := store.NewHandler(storeService, tokens, logger)
 
 	mux := http.NewServeMux()
 	authHandler.RegisterRoutes(mux)
 	storeHandler.RegisterRoutes(mux)
 
+	handler := httpx.Chain(
+		mux,
+		httpx.Recover(logger),
+		httpx.RequestID(),
+		httpx.AccessLog(logger),
+		httpx.SecurityHeaders(),
+		httpx.CORS(cfg.AllowedOrigins),
+	)
+
 	server := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           withCORS(cfg.AllowedOrigin, mux),
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+		MaxHeaderBytes:    1 << 20,
 	}
 
 	go func() {
-		log.Printf("Aparta API listening on http://localhost:%s", cfg.Port)
+		logger.Info("aparta api listening", "addr", server.Addr, "env", cfg.Env)
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("server error: %v", err)
+			logger.Error("server error", "error", err)
+			os.Exit(1)
 		}
 	}()
 
@@ -57,20 +100,10 @@ func main() {
 	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
 	<-stop
 
+	logger.Info("shutting down server")
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer shutdownCancel()
-	_ = server.Shutdown(shutdownCtx)
-}
-
-func withCORS(origin string, next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", origin)
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		logger.Error("graceful shutdown error", "error", err)
+	}
 }

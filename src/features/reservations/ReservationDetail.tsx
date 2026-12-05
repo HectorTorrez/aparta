@@ -15,16 +15,24 @@ import {
 import { shareReservationSummary } from "@/services/reservationSummary";
 import { openWhatsAppReminder } from "@/services/whatsapp";
 import {
-  useProductIndex,
-  useStore,
-  useStoreActions,
-} from "@/state/StoreProvider";
+  QueryErrorState,
+  QueryLoadingState,
+  QuerySyncBanner,
+} from "@/components/QueryState";
+import { useProductIndex } from "@/queries/productQueries";
+import { EMPTY_PROFILE, useProfileQuery } from "@/queries/profileQueries";
+import { classifyQueryState, extractErrorMessage } from "@/queries/queryState";
+import {
+  useCancelReservationMutation,
+  useMarkDeliveredMutation,
+  useReservationQuery,
+} from "@/queries/reservationQueries";
+import { useFixture } from "@/state/fixtureMode";
 import { useNotify } from "@/state/ToastProvider";
 import { C } from "@/theme";
 import { today } from "@/utils/dates";
 import { fitFontSize } from "@/utils/format";
 import { router } from "expo-router";
-import { useMemo } from "react";
 import {
   Alert,
   Platform,
@@ -173,16 +181,17 @@ function useReservationHandlers(
   item: Reservation,
   product: Product | undefined,
 ) {
-  const store = useStore();
-  const actions = useStoreActions();
+  const { data: profile } = useProfileQuery();
+  const markDeliveredMutation = useMarkDeliveredMutation();
+  const cancelReservationMutation = useCancelReservationMutation();
   const notify = useNotify();
-  const storeName = store.name || "Mi negocio";
+  const storeName = (profile ?? EMPTY_PROFILE).name || "Mi negocio";
 
   const openPayment = () =>
     router.push({ pathname: "/pay", params: { id: item.id } });
 
   const deliver = () => {
-    actions.markDelivered(item.id);
+    markDeliveredMutation.mutate({ reservationId: item.id });
     successFeedback();
     notify("Entrega registrada.");
   };
@@ -206,7 +215,7 @@ function useReservationHandlers(
       ? "Este apartado se eliminará del historial."
       : "Se eliminará este apartado y se devolverá 1 unidad al stock del producto.";
     confirmDestructive("¿Cancelar apartado?", message, () => {
-      actions.cancelReservation(item.id);
+      cancelReservationMutation.mutate(item.id);
       destructiveFeedback();
       goBack();
       notify("Apartado cancelado.");
@@ -225,9 +234,13 @@ function useReservationHandlers(
 function ReservationDetailContent({
   item,
   product,
+  syncBanner,
+  onRefresh,
 }: {
   item: Reservation;
   product: Product | undefined;
+  syncBanner: ReturnType<typeof classifyQueryState>["banner"];
+  onRefresh: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const view = describeReservationDetail(item, product, today());
@@ -243,6 +256,7 @@ function ReservationDetailContent({
         <DetailHero color={reservationColor(item.id)} image={product?.image} />
 
         <View style={s.body}>
+          <QuerySyncBanner banner={syncBanner} onRefresh={onRefresh} />
           <DetailTitle client={item.client} view={view} />
           <BalanceSummary view={view} />
           <DetailActions
@@ -292,17 +306,38 @@ export function ReservationDetail({
 }: {
   reservationId: string;
 }) {
-  const { reservations } = useStore();
+  const fixture = useFixture();
+  const reservationQuery = useReservationQuery(reservationId);
   const products = useProductIndex();
-  const item = useMemo(
-    () => reservations.find((entry) => entry.id === reservationId),
-    [reservations, reservationId],
-  );
+  const item = reservationQuery.data;
+  const state = classifyQueryState(reservationQuery, {
+    hasData: item !== undefined,
+    isEmpty: item === undefined,
+    fallbackError: "No pudimos cargar este apartado.",
+    ignoreStale: fixture !== "real",
+  });
+
+  if (state.view === "loading") {
+    return <QueryLoadingState label="Cargando apartado..." />;
+  }
+  if (state.view === "error") {
+    return (
+      <QueryErrorState
+        message={extractErrorMessage(
+          reservationQuery.error,
+          "No pudimos cargar este apartado.",
+        )}
+        onRetry={() => void reservationQuery.refetch()}
+      />
+    );
+  }
   if (!item) return <MissingReservation />;
   return (
     <ReservationDetailContent
       item={item}
       product={products.get(item.productId)}
+      syncBanner={state.banner}
+      onRefresh={() => void reservationQuery.refetch()}
     />
   );
 }

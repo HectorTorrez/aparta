@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math/big"
 	"net/http"
 	"slices"
@@ -16,6 +17,10 @@ import (
 )
 
 const appleJWKSURL = "https://appleid.apple.com/auth/keys"
+
+type AppleTokenVerifier interface {
+	Verify(ctx context.Context, identityToken string) (*AppleClaims, error)
+}
 
 type appleJWK struct {
 	Kid string `json:"kid"`
@@ -34,14 +39,25 @@ type AppleClaims struct {
 
 type AppleVerifier struct {
 	clientIDs []string
-	mu        sync.Mutex
+	jwksURL   string
+	client    *http.Client
+	mu        sync.RWMutex
 	keys      map[string]*rsa.PublicKey
 	fetchedAt time.Time
 }
 
 func NewAppleVerifier(clientIDs []string) *AppleVerifier {
+	return NewAppleVerifierWithURL(clientIDs, appleJWKSURL, &http.Client{Timeout: 8 * time.Second})
+}
+
+func NewAppleVerifierWithURL(clientIDs []string, jwksURL string, client *http.Client) *AppleVerifier {
+	if client == nil {
+		client = &http.Client{Timeout: 8 * time.Second}
+	}
 	return &AppleVerifier{
 		clientIDs: clientIDs,
+		jwksURL:   jwksURL,
+		client:    client,
 		keys:      map[string]*rsa.PublicKey{},
 	}
 }
@@ -80,20 +96,27 @@ func (v *AppleVerifier) Verify(ctx context.Context, identityToken string) (*Appl
 }
 
 func (v *AppleVerifier) publicKey(ctx context.Context, kid string) (*rsa.PublicKey, error) {
-	v.mu.Lock()
-	defer v.mu.Unlock()
+	v.mu.RLock()
 	if key, ok := v.keys[kid]; ok && time.Since(v.fetchedAt) < time.Hour {
+		v.mu.RUnlock()
 		return key, nil
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, appleJWKSURL, nil)
+	v.mu.RUnlock()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, v.jwksURL, nil)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := (&http.Client{Timeout: 8 * time.Second}).Do(req)
+	resp, err := v.client.Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("apple jwks unexpected status: %d", resp.StatusCode)
+	}
+
 	var jwks appleJWKS
 	if err := json.NewDecoder(resp.Body).Decode(&jwks); err != nil {
 		return nil, err
@@ -101,13 +124,17 @@ func (v *AppleVerifier) publicKey(ctx context.Context, kid string) (*rsa.PublicK
 	next := make(map[string]*rsa.PublicKey, len(jwks.Keys))
 	for _, item := range jwks.Keys {
 		pub, err := parseRSAPublicKey(item.N, item.E)
-		if err == nil {
+		if err == nil && item.Kid != "" {
 			next[item.Kid] = pub
 		}
 	}
+
+	v.mu.Lock()
 	v.keys = next
 	v.fetchedAt = time.Now()
 	key, ok := v.keys[kid]
+	v.mu.Unlock()
+
 	if !ok {
 		return nil, errors.New("apple public key not found")
 	}
@@ -116,16 +143,19 @@ func (v *AppleVerifier) publicKey(ctx context.Context, kid string) (*rsa.PublicK
 
 func parseRSAPublicKey(nStr, eStr string) (*rsa.PublicKey, error) {
 	nBytes, err := base64.RawURLEncoding.DecodeString(nStr)
-	if err != nil {
-		return nil, err
+	if err != nil || len(nBytes) == 0 {
+		return nil, errors.New("invalid rsa modulus")
 	}
 	eBytes, err := base64.RawURLEncoding.DecodeString(eStr)
-	if err != nil {
-		return nil, err
+	if err != nil || len(eBytes) == 0 {
+		return nil, errors.New("invalid rsa exponent")
 	}
 	e := 0
 	for _, b := range eBytes {
 		e = e<<8 + int(b)
+	}
+	if e <= 0 {
+		return nil, errors.New("invalid rsa exponent")
 	}
 	return &rsa.PublicKey{
 		N: new(big.Int).SetBytes(nBytes),

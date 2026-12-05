@@ -13,12 +13,12 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { FixtureToggle } from "../src/components/FixtureToggle";
 import { Toast } from "../src/components/Toast";
+import { QueryProvider } from "../src/queries/QueryProvider";
 import {
   AuthProvider,
   useAuthReady,
   useAuthSession,
 } from "../src/state/AuthProvider";
-import { StoreProvider, useStoreReady } from "../src/state/StoreProvider";
 import { useFixture } from "../src/state/fixtureMode";
 import { ToastProvider } from "../src/state/ToastProvider";
 import { C } from "../src/theme";
@@ -55,12 +55,11 @@ function DoneSheet() {
 }
 
 function RootNavigation() {
-  const storeReady = useStoreReady();
   const authReady = useAuthReady();
   const session = useAuthSession();
   const reduced = useReducedMotion();
   const fixture = useFixture();
-  const ready = authReady && storeReady;
+  const ready = authReady;
   const signedIn = session !== null || fixture !== "real";
   const appAllowed = !ready || signedIn;
   const authAllowed = !ready || !signedIn;
@@ -139,7 +138,7 @@ function RootNavigation() {
           />
         </Stack.Protected>
       </Stack>
-      {(!storeReady || !authReady) && (
+      {!authReady && (
         <View style={s.loadingOverlay}>
           <ActivityIndicator color={C.accent} />
         </View>
@@ -166,9 +165,9 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <ToastProvider>
           <AuthProvider>
-            <StoreProvider>
+            <QueryProvider>
               <RootNavigation />
-            </StoreProvider>
+            </QueryProvider>
           </AuthProvider>
         </ToastProvider>
       </SafeAreaProvider>

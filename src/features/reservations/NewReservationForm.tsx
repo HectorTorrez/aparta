@@ -29,11 +29,11 @@ import {
 } from "@/domain/validation";
 import { ProductPicker } from "@/features/products/ProductPicker";
 import { selectionFeedback, successFeedback } from "@/services/feedback";
+import { useProductIndex, useProductsQuery } from "@/queries/productQueries";
 import {
-  useProductIndex,
-  useStore,
-  useStoreActions,
-} from "@/state/StoreProvider";
+  useCreateReservationMutation,
+  useReservationsQuery,
+} from "@/queries/reservationQueries";
 import { useNotify } from "@/state/ToastProvider";
 import { C } from "@/theme";
 import { today } from "@/utils/dates";
@@ -184,7 +184,7 @@ function ClientSection({
   onPhoneChange: (value: string) => void;
   touch: TouchField;
 }) {
-  const { reservations } = useStore();
+  const { data: reservations = [] } = useReservationsQuery();
   const deferredClient = useDeferredValue(client);
   const clients = useMemo(() => summarizeClients(reservations), [reservations]);
   const suggestions = useMemo(
@@ -342,9 +342,9 @@ export function NewReservationForm({
   initialPhone?: string;
   onComplete: () => void;
 }) {
-  const { products } = useStore();
+  const { data: products = [] } = useProductsQuery();
   const productIndex = useProductIndex();
-  const actions = useStoreActions();
+  const createReservationMutation = useCreateReservationMutation();
   const notify = useNotify();
   const available = useMemo(() => availableProducts(products), [products]);
   const [client, setClient] = useState(initialClient);
@@ -384,7 +384,7 @@ export function NewReservationForm({
     }
     const result = validateReservation(draft, productIndex, currentDay);
     if (!result.ok) return;
-    actions.addReservation(
+    createReservationMutation.mutate(
       createReservation(result.value, currentDay, Date.now()),
     );
     successFeedback();

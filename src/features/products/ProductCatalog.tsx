@@ -19,6 +19,11 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomSheet } from "../../components/BottomSheet";
+import {
+  QueryErrorState,
+  QueryLoadingState,
+  QuerySyncBanner,
+} from "../../components/QueryState";
 import { GroupedRow, GroupedSection } from "../../components/grouped";
 import { Segmented } from "../../components/Segmented";
 import {
@@ -36,8 +41,15 @@ import {
   type AvailabilityFilter,
 } from "../../domain/products";
 import type { Product } from "../../domain/types";
+import {
+  useDeleteProductMutation,
+  useProductsQuery,
+  useUpdateProductStockMutation,
+} from "../../queries/productQueries";
+import { classifyQueryState } from "../../queries/queryState";
+import { useReservationsQuery } from "../../queries/reservationQueries";
 import { destructiveFeedback, selectionFeedback } from "../../services/feedback";
-import { useStore, useStoreActions } from "../../state/StoreProvider";
+import { useFixture } from "../../state/fixtureMode";
 import { useNotify } from "../../state/ToastProvider";
 import { C, TAB_BAR_CLEARANCE } from "../../theme";
 import { count, money } from "../../utils/format";
@@ -93,8 +105,13 @@ export function ProductCatalog({
   openNew: (id: string) => void;
   openProductForm: () => void;
 }) {
-  const { products, reservations } = useStore();
-  const actions = useStoreActions();
+  const fixture = useFixture();
+  const productsQuery = useProductsQuery();
+  const reservationsQuery = useReservationsQuery();
+  const updateStockMutation = useUpdateProductStockMutation();
+  const deleteProductMutation = useDeleteProductMutation();
+  const products = productsQuery.data ?? [];
+  const reservations = reservationsQuery.data ?? [];
   const notify = useNotify();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -124,11 +141,14 @@ export function ProductCatalog({
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await actions.refresh();
+      await Promise.all([
+        productsQuery.refetch(),
+        reservationsQuery.refetch(),
+      ]);
     } finally {
       setRefreshing(false);
     }
-  }, [actions]);
+  }, [productsQuery, reservationsQuery]);
 
   const openManage = useCallback((product: Product) => {
     selectionFeedback();
@@ -149,7 +169,7 @@ export function ProductCatalog({
     if (!managing) return;
     const next = Math.max(0, managing.stock + delta);
     selectionFeedback();
-    actions.updateProductStock(managing.id, next);
+    updateStockMutation.mutate({ productId: managing.id, stock: next });
   };
 
   const confirmDelete = () => {
@@ -157,7 +177,7 @@ export function ProductCatalog({
     const target = managing;
     const perform = () => {
       setSheetOpen(false);
-      actions.deleteProduct(target.id);
+      deleteProductMutation.mutate(target.id);
       destructiveFeedback();
       notify("Producto eliminado del catálogo.");
     };
@@ -179,6 +199,29 @@ export function ProductCatalog({
       ],
     );
   };
+
+  const queryState = classifyQueryState(productsQuery, {
+    hasData: productsQuery.data !== undefined,
+    isEmpty: filtered.length === 0,
+    fallbackError: "No pudimos cargar tu catálogo de productos.",
+    ignoreStale: fixture !== "real",
+  });
+
+  if (queryState.view === "loading") {
+    return <QueryLoadingState label="Cargando catálogo..." />;
+  }
+
+  if (queryState.view === "error") {
+    return (
+      <QueryErrorState
+        message={
+          queryState.errorMessage ??
+          "No pudimos cargar tu catálogo de productos."
+        }
+        onRetry={() => void productsQuery.refetch()}
+      />
+    );
+  }
 
   return (
     <>
@@ -206,6 +249,10 @@ export function ProductCatalog({
         }
         ListHeaderComponent={
           <View style={s.header}>
+            <QuerySyncBanner
+              banner={queryState.banner}
+              onRefresh={() => void productsQuery.refetch()}
+            />
             <Text style={s.summary}>
               {count(products.length)} producto{products.length !== 1 ? "s" : ""}
               {" · "}

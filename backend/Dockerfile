@@ -3,10 +3,11 @@ WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -o /aparta-api ./cmd/api
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /aparta-api ./cmd/api
 
 FROM alpine:3.21
-RUN apk add --no-cache ca-certificates
+RUN apk add --no-cache ca-certificates && adduser -D -H -u 10001 aparta
 COPY --from=builder /aparta-api /aparta-api
+USER aparta
 EXPOSE 8080
 ENTRYPOINT ["/aparta-api"]

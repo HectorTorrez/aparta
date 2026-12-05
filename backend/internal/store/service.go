@@ -1,0 +1,149 @@
+package store
+
+import (
+	"context"
+	"math"
+	"strings"
+	"unicode/utf8"
+
+	"aparta/backend/internal/auth"
+)
+
+type Service struct {
+	repo Repository
+}
+
+func NewService(repo Repository) *Service {
+	return &Service{repo: repo}
+}
+
+func (s *Service) GetStore(ctx context.Context, userID string) (StoreDTO, error) {
+	return s.repo.GetStore(ctx, userID)
+}
+
+func (s *Service) UpdateProfile(ctx context.Context, userID string, input ProfileDTO) (ProfileDTO, error) {
+	owner := strings.TrimSpace(input.Owner)
+	name := strings.TrimSpace(input.Name)
+	if owner == "" || name == "" {
+		return ProfileDTO{}, &ValidationError{Message: "Completa ambos nombres."}
+	}
+	if tooLong(owner, auth.PersonNameMax) || tooLong(name, auth.StoreNameMax) {
+		return ProfileDTO{}, &ValidationError{Message: "Usa máximo 80 caracteres en cada nombre."}
+	}
+	if err := s.repo.UpdateProfile(ctx, userID, owner, name); err != nil {
+		return ProfileDTO{}, err
+	}
+	return ProfileDTO{Owner: owner, Name: name}, nil
+}
+
+func (s *Service) CreateProduct(ctx context.Context, userID string, product ProductDTO) (ProductDTO, error) {
+	product.ID = strings.TrimSpace(product.ID)
+	product.Name = strings.TrimSpace(product.Name)
+	product.Category = strings.TrimSpace(product.Category)
+	product.Image = strings.TrimSpace(product.Image)
+	if product.Category == "" {
+		product.Category = "Otros"
+	}
+	if !isFinite(product.Price) {
+		return ProductDTO{}, &ValidationError{Message: "Completa todos los campos del producto."}
+	}
+	product.Price = roundCents(product.Price)
+
+	if product.ID == "" || product.Name == "" || product.Price <= 0 || product.Stock < 1 || product.Image == "" {
+		return ProductDTO{}, &ValidationError{Message: "Completa todos los campos del producto."}
+	}
+	if tooLong(product.Name, productNameMax) || tooLong(product.Category, categoryMax) {
+		return ProductDTO{}, &ValidationError{Message: "El nombre o la categoría del producto es demasiado largo."}
+	}
+	if product.Price > priceMax {
+		return ProductDTO{}, &ValidationError{Message: "El precio no puede superar $999,999.99."}
+	}
+	if err := s.repo.CreateProduct(ctx, userID, product); err != nil {
+		return ProductDTO{}, err
+	}
+	return product, nil
+}
+
+func (s *Service) UpdateProductStock(ctx context.Context, userID, productID string, stock int) (int, error) {
+	if stock < 0 {
+		return 0, &ValidationError{Message: "Cantidad de stock inválida."}
+	}
+	if err := s.repo.UpdateProductStock(ctx, userID, productID, stock); err != nil {
+		return 0, err
+	}
+	return stock, nil
+}
+
+func (s *Service) DeleteProduct(ctx context.Context, userID, productID string) error {
+	return s.repo.DeleteProduct(ctx, userID, productID)
+}
+
+func (s *Service) CreateReservation(ctx context.Context, userID string, res ReservationDTO) (ReservationDTO, error) {
+	res.ID = strings.TrimSpace(res.ID)
+	res.Client = strings.Join(strings.Fields(res.Client), " ")
+	res.Phone = strings.TrimSpace(res.Phone)
+	res.ProductID = strings.TrimSpace(res.ProductID)
+	res.Date = strings.TrimSpace(res.Date)
+	res.Due = strings.TrimSpace(res.Due)
+
+	if res.ID == "" || res.Client == "" || res.ProductID == "" {
+		return ReservationDTO{}, &ValidationError{Message: "Faltan datos para crear el apartado."}
+	}
+	if tooLong(res.Client, auth.PersonNameMax) {
+		return ReservationDTO{}, &ValidationError{Message: "Usa máximo 80 caracteres en el nombre del cliente."}
+	}
+
+	cleanedPayments := make([]PaymentDTO, 0, len(res.Payments))
+	for _, pay := range res.Payments {
+		if !isFinite(pay.Amount) || pay.Amount <= 0 {
+			continue
+		}
+		amount := roundCents(pay.Amount)
+		if amount <= 0 {
+			continue
+		}
+		pay.ID = strings.TrimSpace(pay.ID)
+		pay.Date = strings.TrimSpace(pay.Date)
+		if pay.ID == "" || pay.Date == "" {
+			return ReservationDTO{}, &ValidationError{Message: "Datos del abono inválidos."}
+		}
+		pay.Amount = amount
+		cleanedPayments = append(cleanedPayments, pay)
+	}
+	res.Payments = cleanedPayments
+
+	return s.repo.CreateReservation(ctx, userID, res)
+}
+
+func (s *Service) RecordPayment(ctx context.Context, userID, reservationID string, payment PaymentDTO) (PaymentDTO, error) {
+	payment.ID = strings.TrimSpace(payment.ID)
+	payment.Date = strings.TrimSpace(payment.Date)
+	if !isFinite(payment.Amount) {
+		return PaymentDTO{}, &ValidationError{Message: "Datos del abono inválidos."}
+	}
+	payment.Amount = roundCents(payment.Amount)
+	if payment.ID == "" || payment.Amount <= 0 || payment.Date == "" {
+		return PaymentDTO{}, &ValidationError{Message: "Datos del abono inválidos."}
+	}
+	return s.repo.RecordPayment(ctx, userID, reservationID, payment)
+}
+
+func (s *Service) MarkDelivered(ctx context.Context, userID, reservationID, date string) error {
+	return s.repo.MarkDelivered(ctx, userID, reservationID, strings.TrimSpace(date))
+}
+
+func (s *Service) CancelReservation(ctx context.Context, userID, reservationID string) error {
+	return s.repo.CancelReservation(ctx, userID, reservationID)
+}
+
+func tooLong(value string, max int) bool {
+	return utf8.RuneCountInString(value) > max
+}
+
+func isFinite(v float64) bool {
+	return !math.IsNaN(v) && !math.IsInf(v, 0)
+}
+
+func roundCents(v float64) float64 {
+	return math.Round(v*100) / 100
+}

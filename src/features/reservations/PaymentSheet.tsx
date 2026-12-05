@@ -8,11 +8,14 @@ import {
   successFeedback,
 } from "@/services/feedback";
 import { openWhatsAppReminder } from "@/services/whatsapp";
+import { QueryErrorState, QueryLoadingState } from "@/components/QueryState";
+import { useProductIndex } from "@/queries/productQueries";
+import { EMPTY_PROFILE, useProfileQuery } from "@/queries/profileQueries";
+import { extractErrorMessage } from "@/queries/queryState";
 import {
-  useProductIndex,
-  useStore,
-  useStoreActions,
-} from "@/state/StoreProvider";
+  useRecordPaymentMutation,
+  useReservationQuery,
+} from "@/queries/reservationQueries";
 import { useNotify } from "@/state/ToastProvider";
 import { C } from "@/theme";
 import { dateLabel, today } from "@/utils/dates";
@@ -25,7 +28,7 @@ import {
   sanitizeDecimalInput,
 } from "@/utils/numbers";
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -41,19 +44,33 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
 export function PaymentSheet({ reservationId }: { reservationId: string }) {
-  const store = useStore();
+  const reservationQuery = useReservationQuery(reservationId);
+  const { data: profile } = useProfileQuery();
   const products = useProductIndex();
-  const actions = useStoreActions();
+  const recordPaymentMutation = useRecordPaymentMutation();
   const notify = useNotify();
   const insets = useSafeAreaInsets();
   const [amount, setAmount] = useState("");
   const [touched, setTouched] = useState(false);
   const [sendReceipt, setSendReceipt] = useState(true);
 
-  const r = useMemo(
-    () => store.reservations.find((item) => item.id === reservationId),
-    [store.reservations, reservationId],
-  );
+  const store = profile ?? EMPTY_PROFILE;
+  const r = reservationQuery.data;
+
+  if (reservationQuery.isPending && !r) {
+    return <QueryLoadingState label="Cargando apartado..." />;
+  }
+  if (reservationQuery.isError && !r) {
+    return (
+      <QueryErrorState
+        message={extractErrorMessage(
+          reservationQuery.error,
+          "No pudimos cargar este apartado.",
+        )}
+        onRetry={() => void reservationQuery.refetch()}
+      />
+    );
+  }
   if (!r)
     return <Text style={s.missing}>No encontramos este apartado.</Text>;
 
@@ -79,7 +96,7 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
       return;
     }
     const payment = createPayment(result.value, today(), Date.now());
-    actions.recordPayment(r.id, payment);
+    recordPaymentMutation.mutate({ reservationId: r.id, payment });
     successFeedback();
     notify(
       result.value >= remaining

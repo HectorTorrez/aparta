@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useStore } from "../../state/StoreProvider";
+import { EMPTY_PROFILE, useProfileQuery } from "../../queries/profileQueries";
 import { C } from "../../theme";
 import { initials } from "../../utils/format";
 import { Icon, type IconName } from "../ui";
@@ -18,7 +18,8 @@ export function HeaderActions({
   createLabel: string;
   createIcon?: IconName;
 }) {
-  const { owner, name } = useStore();
+  const { data: profile } = useProfileQuery();
+  const { owner, name } = profile ?? EMPTY_PROFILE;
   const letters = initials(owner || name) || "A";
   return (
     <View style={s.row}>
