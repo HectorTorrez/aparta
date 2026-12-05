@@ -30,5 +30,5 @@ export function FormScreen({ children }: { children: ReactNode }) {
 }
 const s = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 10, gap: 20 },
+  content: { paddingHorizontal: 16, paddingTop: 12, gap: 22 },
 });

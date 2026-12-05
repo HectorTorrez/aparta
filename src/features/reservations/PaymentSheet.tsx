@@ -1,0 +1,227 @@
+import { GroupedRow, GroupedSection } from "@/components/grouped";
+import { Btn, Chip, FieldError, ProductImage } from "@/components/ui";
+import { balance, createPayment } from "@/domain/reservations";
+import { validatePayment, validatePaymentField } from "@/domain/validation";
+import {
+  errorFeedback,
+  selectionFeedback,
+  successFeedback,
+} from "@/services/feedback";
+import { openWhatsAppReminder } from "@/services/whatsapp";
+import {
+  useProductIndex,
+  useStore,
+  useStoreActions,
+} from "@/state/StoreProvider";
+import { useNotify } from "@/state/ToastProvider";
+import { C } from "@/theme";
+import { dateLabel, today } from "@/utils/dates";
+import { money } from "@/utils/format";
+import {
+  formatAmountInput,
+  parseAmount,
+  quickPaymentAmounts,
+  roundCents,
+  sanitizeDecimalInput,
+} from "@/utils/numbers";
+import { router } from "expo-router";
+import { useMemo, useState } from "react";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
+
+export function PaymentSheet({ reservationId }: { reservationId: string }) {
+  const store = useStore();
+  const products = useProductIndex();
+  const actions = useStoreActions();
+  const notify = useNotify();
+  const insets = useSafeAreaInsets();
+  const [amount, setAmount] = useState("");
+  const [touched, setTouched] = useState(false);
+  const [sendReceipt, setSendReceipt] = useState(true);
+
+  const r = useMemo(
+    () => store.reservations.find((item) => item.id === reservationId),
+    [store.reservations, reservationId],
+  );
+  if (!r)
+    return <Text style={s.missing}>No encontramos este apartado.</Text>;
+
+  const product = products.get(r.productId);
+  const remaining = balance(r);
+  const typed = parseAmount(amount);
+  const valid = Number.isFinite(typed) && typed > 0 && typed <= remaining;
+  const after = valid ? Math.max(0, roundCents(remaining - typed)) : null;
+  const error = touched ? validatePaymentField(amount, r) : undefined;
+  const choices = [...quickPaymentAmounts(remaining)];
+
+  const pick = (value: number) => {
+    selectionFeedback();
+    setAmount(formatAmountInput(value));
+    setTouched(true);
+  };
+
+  const submit = async () => {
+    setTouched(true);
+    const result = validatePayment(amount, r);
+    if (!result.ok) {
+      errorFeedback();
+      return;
+    }
+    const payment = createPayment(result.value, today(), Date.now());
+    actions.recordPayment(r.id, payment);
+    successFeedback();
+    notify(
+      result.value >= remaining
+        ? "Apartado liquidado por completo."
+        : "Abono registrado.",
+    );
+    close();
+    if (sendReceipt && r.phone) {
+      try {
+        await openWhatsAppReminder(
+          store.name || "Mi negocio",
+          { ...r, payments: [...r.payments, payment] },
+          product,
+        );
+      } catch {
+        notify("No pudimos abrir WhatsApp en este dispositivo.", "error");
+      }
+    }
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={s.root}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+    >
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={s.content}
+      >
+        <View style={s.reservation}>
+          <ProductImage uri={product?.image} style={s.photo} />
+          <View style={s.reservationText}>
+            <Text style={s.client} numberOfLines={1}>
+              {r.client}
+            </Text>
+            <Text style={s.meta} numberOfLines={1}>
+              {product?.name || "Producto no disponible"} · resta{" "}
+              {money(remaining)}
+            </Text>
+          </View>
+        </View>
+
+        <View style={s.amountBlock}>
+          <View style={s.amountRow}>
+            <Text style={[s.amountText, !amount && s.placeholder]}>$</Text>
+            <TextInput
+              accessibilityLabel="Monto del abono"
+              value={amount}
+              onChangeText={(text) => setAmount(sanitizeDecimalInput(text))}
+              onBlur={() => amount.trim() && setTouched(true)}
+              placeholder="0"
+              placeholderTextColor={C.tertiary}
+              keyboardType="decimal-pad"
+              autoFocus
+              style={[s.amountText, s.amountInput]}
+            />
+          </View>
+          {error ? (
+            <FieldError message={error} />
+          ) : (
+            <Text style={s.result}>
+              {after === null
+                ? `Máximo ${money(remaining)}`
+                : after === 0
+                  ? "Queda liquidado"
+                  : `Quedará debiendo ${money(after)}`}
+            </Text>
+          )}
+        </View>
+
+        <View style={s.chips}>
+          {choices.map((value) => (
+            <Chip
+              key={value}
+              label={money(value)}
+              selected={amount === formatAmountInput(value)}
+              onPress={() => pick(value)}
+            />
+          ))}
+          <Chip
+            label={`Liquidar ${money(remaining)}`}
+            selected={amount === formatAmountInput(remaining)}
+            onPress={() => pick(remaining)}
+          />
+        </View>
+
+        <GroupedSection>
+          <GroupedRow label="Fecha" value={`Hoy, ${dateLabel(today())}`} />
+          {!!r.phone && (
+            <GroupedRow
+              label="Enviar recibo por WhatsApp"
+              right={
+                <Switch
+                  accessibilityLabel="Enviar recibo por WhatsApp"
+                  value={sendReceipt}
+                  onValueChange={setSendReceipt}
+                  trackColor={{ true: "#34C759", false: C.border }}
+                />
+              }
+            />
+          )}
+        </GroupedSection>
+      </ScrollView>
+      <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+        <Btn
+          label={valid ? `Registrar ${money(typed)}` : "Registrar abono"}
+          disabled={!valid}
+          onPress={() => void submit()}
+        />
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.bg },
+  missing: { padding: 24, fontSize: 17, color: C.secondary },
+  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 20 },
+  reservation: { flexDirection: "row", alignItems: "center", gap: 12 },
+  photo: { width: 48, height: 48, borderRadius: 12, backgroundColor: C.wash },
+  reservationText: { flex: 1, minWidth: 0 },
+  client: { fontSize: 17, fontWeight: "600", letterSpacing: -0.4, color: C.dark },
+  meta: { fontSize: 13, color: C.secondary },
+  amountBlock: { alignItems: "center", gap: 6, paddingVertical: 12 },
+  amountRow: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
+  amountText: {
+    fontSize: 64,
+    fontWeight: "600",
+    letterSpacing: -2.4,
+    color: C.dark,
+    fontVariant: ["tabular-nums"],
+  },
+  placeholder: { color: C.tertiary },
+  amountInput: {
+    minWidth: 60,
+    maxWidth: 300,
+    padding: 0,
+    textAlign: "left",
+    outlineWidth: 0,
+  },
+  result: { fontSize: 15, fontWeight: "500", color: C.secondary },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" },
+  footer: { paddingHorizontal: 16, paddingTop: 8, backgroundColor: C.bg },
+});

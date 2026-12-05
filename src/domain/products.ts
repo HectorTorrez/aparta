@@ -57,3 +57,30 @@ export function filterProducts(
     return !needle || productSearchKey(product).includes(needle);
   });
 }
+
+export const AVAILABILITY_FILTERS = ["Todos", "Disponibles", "Agotados"] as const;
+
+export type AvailabilityFilter = (typeof AVAILABILITY_FILTERS)[number];
+
+export function filterByAvailability(
+  products: readonly Product[],
+  filter: AvailabilityFilter,
+): Product[] {
+  if (filter === "Disponibles")
+    return products.filter((product) => product.stock > 0);
+  if (filter === "Agotados")
+    return products.filter((product) => product.stock <= 0);
+  return [...products];
+}
+
+export function countByAvailability(
+  products: readonly Product[],
+): Record<AvailabilityFilter, number> {
+  let available = 0;
+  for (const product of products) if (product.stock > 0) available += 1;
+  return {
+    Todos: products.length,
+    Disponibles: available,
+    Agotados: products.length - available,
+  };
+}

@@ -17,6 +17,7 @@ export function AuthShell({
   eyebrow,
   stepProgress,
   showBrand = false,
+  footer,
   children,
 }: {
   title: string;
@@ -24,6 +25,7 @@ export function AuthShell({
   eyebrow?: string;
   stepProgress?: number;
   showBrand?: boolean;
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -60,6 +62,11 @@ export function AuthShell({
             {children}
           </View>
         </ScrollView>
+        {footer && (
+          <View style={s.footer}>
+            <View style={s.footerInner}>{footer}</View>
+          </View>
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -85,7 +92,7 @@ const s = StyleSheet.create({
   container: {
     width: "100%",
     maxWidth: 440,
-    gap: 18,
+    gap: 24,
   },
   progressTrack: {
     height: 4,
@@ -95,17 +102,29 @@ const s = StyleSheet.create({
   },
   header: { gap: 6 },
   brand: {
-    fontSize: 32,
+    fontSize: 34,
     fontWeight: "700",
-    letterSpacing: -1.6,
-    color: C.dark,
+    letterSpacing: -1.4,
+    color: C.accent,
     marginBottom: 4,
   },
   title: {
-    fontSize: 26,
+    fontSize: 34,
     fontWeight: "700",
-    letterSpacing: -0.6,
+    letterSpacing: -1,
     color: C.dark,
   },
-  subtitle: { fontSize: 15, color: C.secondary, lineHeight: 22 },
+  subtitle: {
+    fontSize: 17,
+    lineHeight: 23,
+    letterSpacing: -0.3,
+    color: C.secondary,
+  },
+  footer: {
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 8,
+    alignItems: "center",
+  },
+  footerInner: { width: "100%", maxWidth: 440 },
 });

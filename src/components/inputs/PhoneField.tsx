@@ -42,7 +42,7 @@ export function PhoneField({
             onBlur?.();
           }}
           placeholder="7000 0000"
-          placeholderTextColor="#96998D"
+          placeholderTextColor={C.muted}
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
           autoComplete="tel-national"
@@ -92,7 +92,7 @@ const s = StyleSheet.create({
     minHeight: 52,
     paddingHorizontal: 14,
   },
-  controlFocused: { borderColor: C.dark, backgroundColor: "#FDFDFB" },
+  controlFocused: { borderColor: C.accent, backgroundColor: C.surface },
   controlError: { borderColor: C.danger, backgroundColor: C.dangerSoft },
   prefix: { fontSize: 16, color: C.dark, fontWeight: "600" },
   divider: {

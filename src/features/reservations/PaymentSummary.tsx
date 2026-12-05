@@ -1,47 +1,12 @@
-import { AmountColumns } from "@/components/AmountColumns";
-import { Icon } from "@/components/ui";
-import {
-  balance,
-  paid,
-  paymentTimeline,
-  type TimelineEvent,
-} from "@/domain/reservations";
+import { paymentTimeline, type TimelineEvent } from "@/domain/reservations";
 import type { Reservation } from "@/domain/types";
-import { C, commonStyles } from "@/theme";
+import { C } from "@/theme";
 import { dateLabel } from "@/utils/dates";
 import { money } from "@/utils/format";
-import { memo, useMemo, type ComponentProps } from "react";
+import { memo, useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-export const PaymentSummary = memo(function PaymentSummary({
-  item,
-}: {
-  item: Reservation;
-}) {
-  const paidTotal = paid(item);
-  const remaining = balance(item);
-  return (
-    <View style={s.paymentSummary}>
-      <AmountColumns
-        items={[
-          { label: "Total", value: money(item.total) },
-          { label: "Abonado", value: money(paidTotal), color: C.green },
-          {
-            label: "Por pagar",
-            value: money(remaining),
-            color: remaining > 0 ? C.accent : C.green,
-          },
-        ]}
-      />
-    </View>
-  );
-});
-
-type IconName = ComponentProps<typeof Icon>["name"];
-
 type TimelineRowView = {
-  icon: IconName;
-  tone: "green" | "accent" | "neutral";
   title: string;
   detail: string;
   amount?: string;
@@ -51,31 +16,23 @@ function describeEvent(event: TimelineEvent): TimelineRowView {
   switch (event.kind) {
     case "created":
       return {
-        icon: "bookmark-outline",
-        tone: "neutral",
-        title: "Apartado creado",
-        detail: `${dateLabel(event.date)} · Total ${money(event.total)}`,
+        title: dateLabel(event.date),
+        detail: `Apartado creado · total ${money(event.total)}`,
       };
     case "payment":
       return {
-        icon: event.settled ? "checkmark-done" : "checkmark",
-        tone: "green",
-        title: event.settled
-          ? "Pagado por completo"
-          : event.first
-            ? "Primer abono"
-            : "Abono recibido",
+        title: dateLabel(event.date),
         detail: event.settled
-          ? `${dateLabel(event.date)} · Saldo liquidado`
-          : `${dateLabel(event.date)} · Saldo ${money(event.balanceAfter)}`,
+          ? "Liquidado"
+          : event.first
+            ? `Anticipo · saldo ${money(event.balanceAfter)}`
+            : `Abono · saldo ${money(event.balanceAfter)}`,
         amount: `+${money(event.amount)}`,
       };
     case "delivered":
       return {
-        icon: "bag-check-outline",
-        tone: "accent",
-        title: "Producto entregado",
-        detail: event.date ? dateLabel(event.date) : "Fecha no registrada",
+        title: event.date ? dateLabel(event.date) : "Sin fecha",
+        detail: "Producto entregado",
       };
   }
 }
@@ -86,39 +43,26 @@ export const PaymentHistory = memo(function PaymentHistory({
   item: Reservation;
 }) {
   const events = useMemo(() => paymentTimeline(item).reverse(), [item]);
-  const count = item.payments.length;
   return (
     <View style={s.history}>
-      <View style={s.historyHead}>
-        <Text style={s.sectionHeading}>Historial de pagos</Text>
-        <Text style={s.smallLabel}>
-          {count} abono{count !== 1 ? "s" : ""}
-        </Text>
-      </View>
-      {count === 0 && (
-        <View style={s.emptyHistory}>
-          <Icon name="receipt-outline" size={20} color={C.muted} />
-          <Text style={s.body}>Todavía no hay abonos registrados.</Text>
-        </View>
+      <Text style={s.title} accessibilityRole="header">
+        Abonos
+      </Text>
+      {item.payments.length === 0 && (
+        <Text style={s.empty}>Todavía no hay abonos registrados.</Text>
       )}
       {events.map((event, index) => {
         const row = describeEvent(event);
         return (
           <View
             key={event.id}
-            style={[
-              s.historyRow,
-              index === events.length - 1 && s.historyRowLast,
-            ]}
+            style={[s.row, index < events.length - 1 && s.rowDivider]}
           >
-            <View style={[s.historyIcon, toneStyles[row.tone]]}>
-              <Icon name={row.icon} size={14} color={toneColors[row.tone]} />
+            <View style={s.text}>
+              <Text style={s.date}>{row.title}</Text>
+              <Text style={s.detail}>{row.detail}</Text>
             </View>
-            <View style={s.flex}>
-              <Text style={s.itemTitle}>{row.title}</Text>
-              <Text style={s.smallLabel}>{row.detail}</Text>
-            </View>
-            {row.amount && <Text style={s.amountText}>{row.amount}</Text>}
+            {row.amount && <Text style={s.amount}>{row.amount}</Text>}
           </View>
         );
       })}
@@ -126,61 +70,34 @@ export const PaymentHistory = memo(function PaymentHistory({
   );
 });
 
-const toneColors = {
-  green: C.green,
-  accent: C.accent,
-  neutral: C.secondary,
-} as const;
-
 const s = StyleSheet.create({
-  ...commonStyles,
-  history: { gap: 12 },
-  historyHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+  history: { gap: 2 },
+  title: {
+    fontSize: 22,
+    fontWeight: "700",
+    letterSpacing: -0.6,
+    color: C.dark,
+    paddingBottom: 4,
   },
-  flex: { flex: 1 },
-  paymentSummary: {
-    paddingVertical: 16,
-    paddingHorizontal: 14,
-    backgroundColor: C.bg,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: C.borderSubtle,
-  },
-  emptyHistory: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 12,
-  },
-  historyRow: {
+  empty: { fontSize: 15, color: C.secondary, paddingVertical: 8 },
+  row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    paddingBottom: 12,
+    paddingVertical: 11,
+  },
+  rowDivider: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: C.border,
+    borderBottomColor: C.border,
   },
-  historyRowLast: { borderBottomWidth: 0, paddingBottom: 0 },
-  historyIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  amountText: {
-    fontSize: 16,
+  text: { flex: 1, minWidth: 0 },
+  date: { fontSize: 17, letterSpacing: -0.4, color: C.dark },
+  detail: { fontSize: 13, color: C.secondary },
+  amount: {
+    fontSize: 17,
     fontWeight: "600",
-    color: C.green,
+    letterSpacing: -0.4,
+    color: C.accent,
     fontVariant: ["tabular-nums"],
   },
-});
-
-const toneStyles = StyleSheet.create({
-  green: { backgroundColor: C.greenSoft },
-  accent: { backgroundColor: C.accentSoft },
-  neutral: { backgroundColor: C.bg },
 });

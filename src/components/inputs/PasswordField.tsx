@@ -69,7 +69,7 @@ export function PasswordField({
             onBlur?.();
           }}
           placeholder={placeholder}
-          placeholderTextColor="#96998D"
+          placeholderTextColor={C.muted}
           secureTextEntry={hidden}
           autoCapitalize="none"
           autoCorrect={false}
@@ -138,7 +138,7 @@ const s = StyleSheet.create({
     minHeight: 52,
     backgroundColor: C.surface,
   },
-  controlFocused: { borderColor: C.dark, backgroundColor: "#FDFDFB" },
+  controlFocused: { borderColor: C.accent, backgroundColor: C.surface },
   controlError: { borderColor: C.danger, backgroundColor: C.dangerSoft },
   input: {
     flex: 1,

@@ -7,6 +7,7 @@ import {
   isReadyForDelivery,
   matchesFilter,
   progress,
+  totalBalance,
 } from "../src/domain/reservations.ts";
 import { initialStore } from "../src/domain/seed.ts";
 
@@ -99,4 +100,18 @@ test("un abono nuevo se redondea a centavos", () => {
     amount: 10.01,
     date: "2026-11-08",
   });
+});
+
+test("el saldo total suma solo lo que falta por pagar", () => {
+  const reservations = [
+    { ...initialStore.reservations[0], total: 100, payments: [] },
+    {
+      ...initialStore.reservations[0],
+      id: "AP-X",
+      total: 50,
+      payments: [createPayment(80, "2026-11-01", 1)],
+    },
+  ];
+  assert.equal(totalBalance(reservations), 100);
+  assert.equal(totalBalance([]), 0);
 });

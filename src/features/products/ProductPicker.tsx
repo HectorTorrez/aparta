@@ -171,7 +171,7 @@ export function ProductPicker({
               value={query}
               onChangeText={setQuery}
               placeholder="Buscar producto o categoría…"
-              placeholderTextColor="#96998D"
+              placeholderTextColor={C.muted}
               style={s.searchInput}
               returnKeyType="search"
             />
@@ -305,7 +305,7 @@ export function ProductPicker({
                 value={query}
                 onChangeText={setQuery}
                 placeholder="Buscar producto o categoría…"
-                placeholderTextColor="#96998D"
+                placeholderTextColor={C.muted}
                 style={s.searchInput}
                 autoFocus
               />
@@ -374,7 +374,7 @@ const s = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: C.accentSoft,
     borderWidth: 1,
-    borderColor: "#E8C6BD",
+    borderColor: C.accentSoft,
   },
   selectedImage: {
     width: 48,

@@ -121,6 +121,12 @@ export function countReservationsByFilter(
   };
 }
 
+export function totalBalance(reservations: readonly Reservation[]) {
+  let sum = 0;
+  for (const reservation of reservations) sum += balance(reservation);
+  return roundCents(sum);
+}
+
 export const createPayment = (
   amount: number,
   date: string,

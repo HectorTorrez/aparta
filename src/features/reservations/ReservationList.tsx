@@ -15,6 +15,7 @@ import {
   countReservationsByFilter,
   filterReservations,
   isReservationFilter,
+  totalBalance,
   type ReservationFilter,
 } from "../../domain/reservations";
 import type { Reservation } from "../../domain/types";
@@ -24,9 +25,10 @@ import {
   useStore,
   useStoreActions,
 } from "../../state/StoreProvider";
-import { C } from "../../theme";
-import { count } from "../../utils/format";
-import { ReservationRow } from "./ReservationRow";
+import { C, TAB_BAR_CLEARANCE } from "../../theme";
+import { today } from "../../utils/dates";
+import { count, money } from "../../utils/format";
+import { WalletCard } from "./WalletCard";
 
 const keyExtractor = (item: Reservation) => item.id;
 
@@ -53,6 +55,7 @@ export function ReservationList({
   }
   const [refreshing, setRefreshing] = useState(false);
   const deferredQuery = useDeferredValue(query);
+  const day = today();
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -67,32 +70,37 @@ export function ReservationList({
     () => countReservationsByFilter(reservations),
     [reservations],
   );
+  const owed = useMemo(() => totalBalance(reservations), [reservations]);
   const filtered = useMemo(
     () => filterReservations(reservations, products, filter, deferredQuery),
     [reservations, products, filter, deferredQuery],
   );
+  const lastIndex = filtered.length - 1;
   const renderReservation = useCallback(
-    ({ item }: { item: Reservation }) => (
-      <ReservationRow
+    ({ item, index }: { item: Reservation; index: number }) => (
+      <WalletCard
         item={item}
         product={products.get(item.productId)}
+        today={day}
+        stacked={index < lastIndex}
         onSelect={onSelect}
       />
     ),
-    [products, onSelect],
+    [products, onSelect, day, lastIndex],
   );
 
   return (
     <FlatList
       data={filtered}
       keyExtractor={keyExtractor}
-      contentInsetAdjustmentBehavior="never"
+      style={s.screen}
+      contentInsetAdjustmentBehavior="automatic"
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={s.content}
-      initialNumToRender={12}
-      maxToRenderPerBatch={12}
-      windowSize={7}
+      initialNumToRender={14}
+      maxToRenderPerBatch={14}
+      windowSize={9}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}
@@ -102,20 +110,18 @@ export function ReservationList({
       }
       ListHeaderComponent={
         <View style={s.header}>
-          <Btn
-            label="Crear apartado"
-            icon="add"
-            tone="accent"
-            onPress={openNew}
-          />
+          <Text style={s.summary}>
+            {count(counts["En curso"])} activo
+            {counts["En curso"] !== 1 ? "s" : ""} · te deben {money(owed)}
+          </Text>
           <View style={s.search}>
-            <Icon name="search-outline" size={18} color={C.muted} />
+            <Icon name="search" size={17} color={C.muted} />
             <TextInput
               accessibilityLabel="Buscar apartados"
               value={query}
               onChangeText={setQuery}
-              placeholder="Buscar por cliente, producto o folio…"
-              placeholderTextColor="#96998D"
+              placeholder="Buscar clienta, producto o folio"
+              placeholderTextColor={C.muted}
               style={s.input}
               returnKeyType="search"
             />
@@ -126,7 +132,7 @@ export function ReservationList({
                 hitSlop={12}
                 onPress={() => setQuery("")}
               >
-                <Icon name="close-circle" size={18} color={C.muted} />
+                <Icon name="close-circle" size={17} color={C.muted} />
               </Pressable>
             )}
           </View>
@@ -138,7 +144,7 @@ export function ReservationList({
             {RESERVATION_FILTERS.map((value) => (
               <Chip
                 key={value}
-                label={`${value} (${count(counts[value])})`}
+                label={`${value} ${count(counts[value])}`}
                 selected={filter === value}
                 onPress={() => {
                   if (filter !== value) {
@@ -149,23 +155,33 @@ export function ReservationList({
               />
             ))}
           </ScrollView>
-          <Text style={s.count}>
-            Mostrando {count(filtered.length)} apartado
-            {filtered.length !== 1 ? "s" : ""}
-          </Text>
         </View>
       }
       renderItem={renderReservation}
       ListEmptyComponent={
         <View style={s.empty}>
-          <View style={s.emptyIcon}>
-            <Icon name="wallet-outline" size={26} color={C.accent} />
+          <View style={s.ghostStack}>
+            <View style={[s.ghost, s.ghostBack]} />
+            <View style={[s.ghost, s.ghostMiddle]} />
+            <View style={[s.ghost, s.ghostFront]}>
+              <View style={s.ghostPlus}>
+                <Icon name="add" size={24} color={C.accent} />
+              </View>
+            </View>
           </View>
-          <Text style={s.emptyTitle}>Nada por aquí todavía</Text>
-          <Text style={s.emptyText}>
-            Prueba otro filtro o crea un apartado nuevo.
+          <Text style={s.emptyTitle}>
+            {reservations.length === 0
+              ? "Aún no tienes apartados"
+              : "Nada por aquí"}
           </Text>
-          <Btn label="Nuevo apartado" icon="add" onPress={openNew} />
+          <Text style={s.emptyText}>
+            {reservations.length === 0
+              ? "Cada apartado aparece aquí como una tarjeta. Registra el anticipo y comparte el enlace con tu clienta."
+              : "Prueba otro filtro o busca con otras palabras."}
+          </Text>
+          <View style={s.emptyButton}>
+            <Btn label="Crear apartado" onPress={openNew} />
+          </View>
         </View>
       }
     />
@@ -173,37 +189,77 @@ export function ReservationList({
 }
 
 const s = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 36 },
-  header: { gap: 14, paddingBottom: 12 },
+  screen: { backgroundColor: C.surface },
+  content: {
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    paddingBottom: TAB_BAR_CLEARANCE,
+  },
+  header: { gap: 12, paddingBottom: 16, paddingHorizontal: 4 },
+  summary: {
+    fontSize: 15,
+    fontWeight: "500",
+    letterSpacing: -0.2,
+    color: C.secondary,
+  },
   search: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    backgroundColor: C.surface,
-    borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    minHeight: 46,
+    gap: 6,
+    backgroundColor: C.fill,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    minHeight: 38,
   },
   input: {
     flex: 1,
-    fontSize: 16,
+    fontSize: 17,
+    letterSpacing: -0.4,
     color: C.dark,
-    paddingVertical: 10,
+    paddingVertical: 8,
     outlineWidth: 0,
   },
   filters: { gap: 8 },
-  count: { fontSize: 12, fontWeight: "600", color: C.secondary },
-  empty: { paddingVertical: 44, gap: 12, alignItems: "center" },
-  emptyIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
+  empty: { paddingTop: 8, gap: 8, alignItems: "center" },
+  ghostStack: { width: "100%", height: 220 },
+  ghost: {
+    position: "absolute",
+    height: 130,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: C.tertiary,
+  },
+  ghostBack: { top: 10, left: 12, right: 12 },
+  ghostMiddle: { top: 50, left: 24, right: 24 },
+  ghostFront: {
+    top: 90,
+    left: 36,
+    right: 36,
+    backgroundColor: C.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ghostPlus: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: C.accentSoft,
     alignItems: "center",
     justifyContent: "center",
   },
-  emptyTitle: { fontSize: 18, fontWeight: "700", color: C.dark },
-  emptyText: { fontSize: 14, color: C.secondary, textAlign: "center" },
+  emptyTitle: {
+    fontSize: 22,
+    fontWeight: "700",
+    letterSpacing: -0.6,
+    color: C.dark,
+  },
+  emptyText: {
+    fontSize: 17,
+    lineHeight: 23,
+    letterSpacing: -0.3,
+    color: C.secondary,
+    textAlign: "center",
+    paddingHorizontal: 12,
+  },
+  emptyButton: { alignSelf: "stretch", paddingTop: 16 },
 });

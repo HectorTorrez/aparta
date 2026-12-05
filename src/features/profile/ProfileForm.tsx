@@ -1,5 +1,11 @@
 import { PERSON_NAME_MAX, STORE_NAME_MAX } from "@/domain/limits";
-import { Btn, Field, Icon, StatusPill } from "@/components/ui";
+import {
+  GroupedField,
+  GroupedRow,
+  GroupedSection,
+  groupedStyles,
+} from "@/components/grouped";
+import { Btn, FieldError } from "@/components/ui";
 import {
   hasFieldErrors,
   validateProfile,
@@ -17,13 +23,27 @@ import {
 } from "@/state/AuthProvider";
 import { useStore, useStoreActions } from "@/state/StoreProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C, cardElevation, commonStyles } from "@/theme";
+import { C } from "@/theme";
+import { initials } from "@/utils/format";
 import { useCallback, useMemo, useState } from "react";
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
 type TouchedFields = { owner?: boolean; name?: boolean };
 
-export function ProfileForm({ onComplete }: { onComplete: () => void }) {
+const PROVIDER_LABELS = { google: "Google", apple: "Apple" } as const;
+
+const providerLabel = (provider: string) =>
+  provider in PROVIDER_LABELS
+    ? PROVIDER_LABELS[provider as keyof typeof PROVIDER_LABELS]
+    : "Correo";
+
+export function ProfileForm({
+  onComplete,
+  onHelp,
+}: {
+  onComplete: () => void;
+  onHelp: () => void;
+}) {
   const store = useStore();
   const actions = useStoreActions();
   const session = useAuthSession();
@@ -97,132 +117,130 @@ export function ProfileForm({ onComplete }: { onComplete: () => void }) {
     }
   };
 
+  const dirty = owner !== store.owner || storeName !== store.name;
+  const displayName = owner.trim() || storeName.trim() || "Mi negocio";
+
   return (
     <>
-      {session && (
-        <View style={s.accountCard}>
-          <View style={s.accountIcon}>
-            <Icon name="person-outline" size={20} color={C.accent} />
-          </View>
-          <View style={s.flex}>
-            <Text style={s.accountEmail} numberOfLines={1}>
-              {session.user.email}
-            </Text>
-            <Text style={s.smallLabel}>Sesión activa con JWT</Text>
-          </View>
-          <StatusPill
-            label={
-              session.user.provider === "google"
-                ? "Google"
-                : session.user.provider === "apple"
-                  ? "Apple"
-                  : "Correo"
-            }
-            tone="green"
-          />
+      <View style={s.hero}>
+        <View style={s.avatar}>
+          <Text style={s.initials}>{initials(displayName)}</Text>
         </View>
-      )}
-
-      <View style={s.card}>
-        <Field
-          label="Tu nombre"
-          maxLength={PERSON_NAME_MAX}
-          value={owner}
-          set={setOwner}
-          placeholder="Ej. Ana López"
-          autoCapitalize="words"
-          error={visibleError("owner")}
-          onBlur={() => markTouched("owner")}
-        />
-        <Field
-          label="Nombre de tu negocio"
-          maxLength={STORE_NAME_MAX}
-          value={storeName}
-          set={setStoreName}
-          placeholder="Ej. Tienda Aurora"
-          error={visibleError("name")}
-          onBlur={() => markTouched("name")}
-        />
+        <Text style={s.name} numberOfLines={1}>
+          {displayName}
+        </Text>
+        {session && (
+          <Text style={s.email} numberOfLines={1}>
+            {session.user.email}
+          </Text>
+        )}
+        {session && (
+          <Text style={s.provider}>
+            Cuenta activa · {providerLabel(session.user.provider)}
+          </Text>
+        )}
       </View>
 
-      {session && biometrics.capability.available && (
-        <View style={s.accountCard}>
-          <View style={s.accountIcon}>
-            <Icon
-              name={biometrics.capability.icon}
-              size={20}
-              color={C.accent}
+      <View style={s.section}>
+        <GroupedSection header="Negocio">
+          <GroupedField label="Negocio">
+            <TextInput
+              accessibilityLabel="Nombre de tu negocio"
+              value={storeName}
+              onChangeText={setStoreName}
+              onBlur={() => markTouched("name")}
+              maxLength={STORE_NAME_MAX}
+              placeholder="Tienda Aurora"
+              placeholderTextColor={C.tertiary}
+              style={groupedStyles.input}
             />
-          </View>
-          <View style={s.flex}>
-            <Text style={s.accountEmail}>
-              Ingresar con {biometrics.capability.label}
-            </Text>
-            <Text style={s.smallLabel}>
-              Desbloquea tu cuenta sin escribir contraseña.
-            </Text>
-          </View>
-          <Switch
-            accessibilityLabel={`Ingresar con ${biometrics.capability.label}`}
-            value={biometrics.enabled}
-            disabled={togglingBio}
-            onValueChange={(val) => void handleToggleBiometrics(val)}
-            trackColor={{ false: C.border, true: C.accent }}
-            thumbColor={C.surface}
-          />
-        </View>
-      )}
-
-      <Btn
-        label="Guardar cambios"
-        icon="checkmark-circle-outline"
-        tone="accent"
-        onPress={saveProfile}
-      />
+          </GroupedField>
+          <GroupedField label="Tu nombre">
+            <TextInput
+              accessibilityLabel="Tu nombre"
+              value={owner}
+              onChangeText={setOwner}
+              onBlur={() => markTouched("owner")}
+              maxLength={PERSON_NAME_MAX}
+              placeholder="Ana López"
+              placeholderTextColor={C.tertiary}
+              autoCapitalize="words"
+              style={groupedStyles.input}
+            />
+          </GroupedField>
+        </GroupedSection>
+        <FieldError message={visibleError("name") ?? visibleError("owner")} />
+        {dirty && <Btn label="Guardar cambios" onPress={saveProfile} />}
+      </View>
 
       {session && (
-        <Btn
-          label={signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
-          icon="log-out-outline"
-          secondary
-          disabled={signingOut}
-          onPress={() => void handleSignOut()}
+        <GroupedSection
+          header="Seguridad"
+          footer="Tus apartados se respaldan en la nube automáticamente."
+        >
+          {biometrics.capability.available && (
+            <GroupedRow
+              icon={biometrics.capability.icon}
+              label={`Entrar con ${biometrics.capability.label}`}
+              right={
+                <Switch
+                  accessibilityLabel={`Entrar con ${biometrics.capability.label}`}
+                  value={biometrics.enabled}
+                  disabled={togglingBio}
+                  onValueChange={(val) => void handleToggleBiometrics(val)}
+                  trackColor={{ false: C.fill, true: C.accent }}
+                  thumbColor={C.surface}
+                />
+              }
+            />
+          )}
+          <GroupedRow icon="cloud-done" label="Respaldo en la nube" value="Activo" />
+        </GroupedSection>
+      )}
+
+      <GroupedSection header="Soporte">
+        <GroupedRow
+          icon="help-buoy"
+          iconColor={C.secondary}
+          label="Ayuda"
+          onPress={onHelp}
         />
+      </GroupedSection>
+
+      {session && (
+        <GroupedSection>
+          <GroupedRow
+            label={signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
+            danger
+            centered
+            chevron={false}
+            onPress={signingOut ? undefined : () => void handleSignOut()}
+          />
+        </GroupedSection>
       )}
     </>
   );
 }
 
 const s = StyleSheet.create({
-  ...commonStyles,
-  flex: { flex: 1, minWidth: 0 },
-  accountCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: C.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 16,
-    ...cardElevation,
-  },
-  accountIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: C.accentSoft,
+  section: { gap: 10 },
+  hero: { alignItems: "center", gap: 2, paddingVertical: 8 },
+  avatar: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    backgroundColor: C.accent,
     alignItems: "center",
     justifyContent: "center",
+    marginBottom: 10,
   },
-  accountEmail: { fontSize: 15, fontWeight: "700", color: C.dark },
-  card: {
-    backgroundColor: C.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 18,
-    gap: 16,
-    ...cardElevation,
+  initials: { fontSize: 30, fontWeight: "600", color: "#fff" },
+  name: {
+    fontSize: 22,
+    fontWeight: "700",
+    letterSpacing: -0.6,
+    color: C.dark,
   },
+  email: { fontSize: 15, color: C.secondary },
+  provider: { fontSize: 13, color: C.muted, paddingTop: 2 },
 });

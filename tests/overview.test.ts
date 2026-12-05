@@ -107,3 +107,31 @@ test("Resumen coincide con el cálculo directo en un negocio grande", () => {
       .map((p) => p.id),
   );
 });
+
+test("Hoy separa cobros vencidos de las próximas entregas con saldo", () => {
+  const day = "2026-11-20";
+  const overview = getOverview(initialStore, day);
+  for (const item of overview.overdue) {
+    assert.ok(item.due < day);
+    assert.ok(!item.delivered);
+  }
+  for (const item of overview.nextDeliveries) {
+    assert.ok(item.due >= day);
+    assert.ok(!item.delivered);
+  }
+  const overdueIds = new Set(overview.overdue.map((item) => item.id));
+  assert.equal(
+    overview.nextDeliveries.some((item) => overdueIds.has(item.id)),
+    false,
+  );
+  assert.deepEqual(
+    overview.overdue.map((item) => item.id),
+    ["AP-1020", "AP-1021", "AP-1023"],
+  );
+  assert.deepEqual(
+    overview.nextDeliveries.map((item) => item.id),
+    ["AP-1024"],
+  );
+  const dues = overview.overdue.map((item) => item.due);
+  assert.deepEqual(dues, [...dues].sort());
+});

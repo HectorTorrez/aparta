@@ -38,7 +38,7 @@ export function SharedReservationScreen() {
 const s = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: "#F6F5F0",
+    backgroundColor: C.bg,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
@@ -46,8 +46,8 @@ const s = StyleSheet.create({
   error: {
     width: "100%",
     maxWidth: 480,
-    backgroundColor: "#fff",
-    borderRadius: 20,
+    backgroundColor: C.surface,
+    borderRadius: 22,
     padding: 32,
     gap: 20,
     alignItems: "center",
@@ -58,5 +58,5 @@ const s = StyleSheet.create({
     color: C.dark,
     textAlign: "center",
   },
-  body: { fontSize: 16, color: "#74766C", lineHeight: 24, textAlign: "center" },
+  body: { fontSize: 16, color: C.secondary, lineHeight: 24, textAlign: "center" },
 });

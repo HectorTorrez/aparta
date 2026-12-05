@@ -3,6 +3,8 @@ import test from "node:test";
 import {
   ALL_CATEGORIES,
   availableProducts,
+  countByAvailability,
+  filterByAvailability,
   filterProducts,
   productCategories,
   stockLabel,
@@ -52,4 +54,26 @@ test("availableProducts oculta productos agotados y stockLabel describe disponib
   assert.equal(stockLabel(0), "Agotado");
   assert.equal(stockLabel(1), "Pieza única");
   assert.equal(stockLabel(4), "4 disponibles");
+});
+
+test("el catálogo separa productos disponibles y agotados", () => {
+  const products = [
+    { ...initialStore.products[0], id: "a", stock: 3 },
+    { ...initialStore.products[0], id: "b", stock: 0 },
+    { ...initialStore.products[0], id: "c", stock: 1 },
+  ];
+  assert.deepEqual(
+    filterByAvailability(products, "Disponibles").map((item) => item.id),
+    ["a", "c"],
+  );
+  assert.deepEqual(
+    filterByAvailability(products, "Agotados").map((item) => item.id),
+    ["b"],
+  );
+  assert.equal(filterByAvailability(products, "Todos").length, 3);
+  assert.deepEqual(countByAvailability(products), {
+    Todos: 3,
+    Disponibles: 2,
+    Agotados: 1,
+  });
 });

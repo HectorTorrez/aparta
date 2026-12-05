@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 import { Icon, type IconName } from "../components/ui";
-import { C, cardElevation, commonStyles } from "../theme";
+import { C, commonStyles } from "../theme";
 
 const steps: Array<{ icon: IconName; title: string; body: string }> = [
   {
@@ -49,11 +49,8 @@ const s = StyleSheet.create({
     alignItems: "flex-start",
     gap: 14,
     backgroundColor: C.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.border,
+    borderRadius: 14,
     padding: 16,
-    ...cardElevation,
   },
   iconWrap: {
     width: 40,

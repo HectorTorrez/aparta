@@ -268,14 +268,14 @@ export function Btn({
           <Icon
             name={icon}
             size={small ? 16 : 18}
-            color={secondary ? C.dark : "#fff"}
+            color={secondary ? C.accent : "#fff"}
           />
         )}
         <Text
           style={[
             s.buttonText,
             small && s.smallButtonText,
-            secondary && { color: C.dark },
+            secondary && { color: C.accent },
           ]}
         >
           {label}
@@ -356,7 +356,7 @@ export function Field({
             onBlur?.();
           }}
           placeholder={placeholder}
-          placeholderTextColor="#96998D"
+          placeholderTextColor={C.muted}
           keyboardType={keyboardType ?? (numeric ? "decimal-pad" : "default")}
           autoCapitalize={autoCapitalize ?? (numeric ? "none" : "sentences")}
           autoComplete={autoComplete}
@@ -403,7 +403,7 @@ const s = StyleSheet.create({
     minHeight: 42,
     paddingVertical: 10,
     paddingHorizontal: 14,
-    borderRadius: 10,
+    borderRadius: 21,
   },
   smallButtonText: { fontSize: 14 },
   button: {
@@ -411,19 +411,20 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: C.dark,
+    backgroundColor: C.accent,
     minHeight: 52,
-    borderRadius: 12,
+    borderRadius: 26,
     paddingVertical: 14,
     paddingHorizontal: 18,
   },
   accentButton: { backgroundColor: C.accent },
-  secondary: {
-    backgroundColor: C.surface,
-    borderWidth: 1,
-    borderColor: C.border,
+  secondary: { backgroundColor: C.fill },
+  buttonText: {
+    color: "#fff",
+    fontSize: 17,
+    fontWeight: "600",
+    letterSpacing: -0.4,
   },
-  buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
   fieldControl: {
     flexDirection: "row",
     alignItems: "center",
@@ -435,7 +436,7 @@ const s = StyleSheet.create({
     minHeight: 52,
     backgroundColor: C.surface,
   },
-  fieldFocused: { borderColor: C.dark, backgroundColor: "#FDFDFB" },
+  fieldFocused: { borderColor: C.accent, backgroundColor: C.surface },
   fieldError: { borderColor: C.danger, backgroundColor: C.dangerSoft },
   prefix: {
     fontSize: 17,
@@ -475,15 +476,10 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     minHeight: 36,
     borderRadius: 999,
-    backgroundColor: C.wash,
-    borderWidth: 1,
-    borderColor: C.borderSubtle,
+    backgroundColor: C.fill,
     justifyContent: "center",
   },
-  chipSelected: {
-    backgroundColor: C.dark,
-    borderColor: C.dark,
-  },
+  chipSelected: { backgroundColor: C.accent },
   chipPressed: { opacity: 0.72 },
   chipText: {
     fontSize: 13,

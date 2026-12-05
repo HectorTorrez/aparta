@@ -6,6 +6,7 @@ import {
   Platform,
   Pressable,
   StyleSheet,
+  Text,
   View,
 } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
@@ -13,7 +14,6 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { FixtureToggle } from "../src/components/FixtureToggle";
 import { Toast } from "../src/components/Toast";
-import { Icon } from "../src/components/ui";
 import {
   AuthProvider,
   useAuthReady,
@@ -24,15 +24,33 @@ import { useFixture } from "../src/state/fixtureMode";
 import { ToastProvider } from "../src/state/ToastProvider";
 import { C } from "../src/theme";
 
+const closeSheet = () =>
+  router.canGoBack() ? router.back() : router.replace("/");
+
 function CloseSheet() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Cerrar"
-      onPress={() => router.back()}
-      style={s.close}
+      accessibilityLabel="Cancelar"
+      hitSlop={8}
+      onPress={closeSheet}
+      style={({ pressed }) => [s.close, pressed && s.pressed]}
     >
-      <Icon name="close-circle" color={C.muted} size={28} />
+      <Text style={s.closeText}>Cancelar</Text>
+    </Pressable>
+  );
+}
+
+function DoneSheet() {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Listo"
+      hitSlop={8}
+      onPress={closeSheet}
+      style={({ pressed }) => [s.close, pressed && s.pressed]}
+    >
+      <Text style={[s.closeText, s.doneText]}>Listo</Text>
     </Pressable>
   );
 }
@@ -61,9 +79,11 @@ function RootNavigation() {
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
-          headerTintColor: C.dark,
+          headerTintColor: C.accent,
           headerBackTitle: "Atrás",
           headerShadowVisible: false,
+          headerStyle: { backgroundColor: C.bg },
+          headerTitleStyle: { color: C.dark, fontSize: 17, fontWeight: "600" },
           contentStyle: { backgroundColor: C.bg },
           animation: reduced ? "fade" : "default",
         }}
@@ -71,7 +91,15 @@ function RootNavigation() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="apartado" options={{ headerShown: false }} />
-        <Stack.Screen name="detail" options={{ title: "Apartado" }} />
+        <Stack.Screen name="detail" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="pay"
+          options={{
+            title: "Registrar abono",
+            presentation: "modal",
+            headerLeft: CloseSheet,
+          }}
+        />
         <Stack.Screen
           name="new"
           options={{
@@ -83,7 +111,7 @@ function RootNavigation() {
         <Stack.Screen
           name="product"
           options={{
-            title: "Nuevo producto",
+            title: "Producto",
             presentation: "modal",
             headerLeft: CloseSheet,
           }}
@@ -91,9 +119,10 @@ function RootNavigation() {
         <Stack.Screen
           name="profile"
           options={{
-            title: "Mi negocio",
+            title: "Cuenta",
             presentation: "modal",
-            headerLeft: CloseSheet,
+            headerLeft: () => null,
+            headerRight: DoneSheet,
           }}
         />
         <Stack.Screen
@@ -109,7 +138,7 @@ function RootNavigation() {
         <Stack.Screen
           name="client"
           options={{
-            title: "Vista del cliente",
+            title: "Vista de la clienta",
             presentation: "modal",
             headerLeft: CloseSheet,
           }}
@@ -166,9 +195,10 @@ const s = StyleSheet.create({
     backgroundColor: C.bg,
   },
   close: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
+    minHeight: 44,
     justifyContent: "center",
   },
+  closeText: { fontSize: 17, letterSpacing: -0.4, color: C.accent },
+  doneText: { fontWeight: "600" },
+  pressed: { opacity: 0.5 },
 });

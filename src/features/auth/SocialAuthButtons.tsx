@@ -69,10 +69,15 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    minHeight: 52,
-    borderRadius: 12,
+    minHeight: 54,
+    borderRadius: 27,
     paddingHorizontal: 18,
     backgroundColor: C.dark,
   },
-  appleText: { color: "#fff", fontSize: 16, fontWeight: "600" },
+  appleText: {
+    color: "#fff",
+    fontSize: 17,
+    fontWeight: "600",
+    letterSpacing: -0.4,
+  },
 });

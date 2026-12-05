@@ -1,32 +1,20 @@
-import {
-  Btn,
-  Chip,
-  Field,
-  Icon,
-  ProductImage,
-  ProgressFill,
-  StatusPill,
-} from "@/components/ui";
+import { GroupedRow, GroupedSection } from "@/components/grouped";
+import { Icon, PressableScale, ProductImage, ProgressFill } from "@/components/ui";
 import {
   balance,
-  createPayment,
   isOverdue,
-  progressPercent,
-  settledOn,
+  paid,
+  progress,
   status,
 } from "@/domain/reservations";
-import { validatePayment, validatePaymentField } from "@/domain/validation";
-import {
-  PaymentHistory,
-  PaymentSummary,
-} from "@/features/reservations/PaymentSummary";
-import { shareClientLink } from "@/services/clientLinks";
+import { PaymentHistory } from "@/features/reservations/PaymentSummary";
 import {
   destructiveFeedback,
   errorFeedback,
   selectionFeedback,
   successFeedback,
 } from "@/services/feedback";
+import { shareReservationSummary } from "@/services/reservationSummary";
 import { openWhatsAppReminder } from "@/services/whatsapp";
 import {
   useProductIndex,
@@ -34,26 +22,31 @@ import {
   useStoreActions,
 } from "@/state/StoreProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C, cardElevation, commonStyles } from "@/theme";
-import { dateLabel, today } from "@/utils/dates";
-import { money } from "@/utils/format";
-import {
-  formatAmountInput,
-  parseAmount,
-  quickPaymentAmounts,
-  roundCents,
-} from "@/utils/numbers";
+import { C, WALLET_COLORS } from "@/theme";
+import { dateLabel, longDateLabel, today } from "@/utils/dates";
+import { fitFontSize, money } from "@/utils/format";
+import { stableIndex } from "@/utils/hash";
 import { formatStoredPhone } from "@/utils/phone";
-import { EASE_OUT } from "@/components/motion";
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
-import { Alert, Platform, StyleSheet, Text, View } from "react-native";
-import Animated, {
-  FadeIn,
-  LayoutAnimationConfig,
-} from "react-native-reanimated";
+import { useMemo } from "react";
+import {
+  Alert,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ViewStyle,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const SETTLED_ENTER = FadeIn.duration(250).easing(EASE_OUT);
+const HERO_HEIGHT = 380;
+const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
+
+const glassBlur = {
+  backdropFilter: "blur(20px)",
+} as unknown as ViewStyle;
 
 export function ReservationDetail({
   reservationId,
@@ -64,8 +57,7 @@ export function ReservationDetail({
   const products = useProductIndex();
   const actions = useStoreActions();
   const notify = useNotify();
-  const [amount, setAmount] = useState("");
-  const [touched, setTouched] = useState(false);
+  const insets = useSafeAreaInsets();
 
   const r = useMemo(
     () => store.reservations.find((item) => item.id === reservationId),
@@ -73,57 +65,58 @@ export function ReservationDetail({
   );
   const product = r ? products.get(r.productId) : undefined;
 
-  if (!r) return <Text style={s.body}>No encontramos este apartado.</Text>;
+  if (!r)
+    return (
+      <View style={[s.missing, { paddingTop: insets.top + 60 }]}>
+        <Text style={s.missingText}>No encontramos este apartado.</Text>
+        <Pressable accessibilityRole="button" onPress={goBack}>
+          <Text style={s.link}>Volver</Text>
+        </Pressable>
+      </View>
+    );
 
   const day = today();
   const remaining = balance(r);
   const overdue = isOverdue(r, day);
-  const pct = progressPercent(r);
-  const label = overdue ? "Vencido" : status(r);
-  const pillTone = r.delivered
-    ? "neutral"
-    : remaining === 0
-      ? "green"
-      : "accent";
-  const error = touched ? validatePaymentField(amount, r) : undefined;
-  const quickAmounts = quickPaymentAmounts(remaining);
-  const typedAmount = parseAmount(amount);
-  const settledDate = settledOn(r);
-  const nextBalance =
-    Number.isFinite(typedAmount) && typedAmount > 0 && typedAmount <= remaining
-      ? Math.max(0, roundCents(remaining - typedAmount))
-      : null;
+  const remainingLabel = money(remaining > 0 ? remaining : r.total);
+  const statusLabel = r.delivered
+    ? "Entregado"
+    : overdue
+      ? "Vencido"
+      : remaining === 0
+        ? "Pagado"
+        : status(r) === "En curso"
+          ? "Al corriente"
+          : status(r);
+  const statusDanger = overdue;
+  const heroColor = WALLET_COLORS[stableIndex(r.id, WALLET_COLORS.length)];
 
-  const addPayment = () => {
-    setTouched(true);
-    const result = validatePayment(amount, r);
-    if (!result.ok) {
-      errorFeedback();
-      return;
-    }
-    actions.recordPayment(
-      r.id,
-      createPayment(result.value, day, Date.now()),
-    );
+  const openPayment = () =>
+    router.push({ pathname: "/pay", params: { id: r.id } });
+
+  const deliver = () => {
+    actions.markDelivered(r.id);
     successFeedback();
-    setAmount("");
-    setTouched(false);
-    notify(
-      result.value >= remaining
-        ? "Apartado liquidado por completo."
-        : "Abono registrado.",
-    );
+    notify("Entrega registrada.");
   };
 
   const handleWhatsApp = async () => {
     selectionFeedback();
     try {
-      await openWhatsAppReminder(store.name || "Mi negocio", r, product);
+      const opened = await openWhatsAppReminder(
+        store.name || "Mi negocio",
+        r,
+        product,
+      );
+      if (!opened) notify("Este apartado no tiene WhatsApp registrado.", "error");
     } catch {
       errorFeedback();
       notify("No pudimos abrir WhatsApp en este dispositivo.", "error");
     }
   };
+
+  const share = () =>
+    void shareReservationSummary(store.name || "Mi negocio", r, product, notify);
 
   const confirmCancel = () => {
     const message = r.delivered
@@ -132,7 +125,7 @@ export function ReservationDetail({
     const perform = () => {
       actions.cancelReservation(r.id);
       destructiveFeedback();
-      router.back();
+      goBack();
       notify("Apartado cancelado.");
     };
     if (Platform.OS === "web") {
@@ -146,222 +139,291 @@ export function ReservationDetail({
   };
 
   return (
-    <LayoutAnimationConfig skipEntering>
-      <View style={s.card}>
-        <View style={s.heroRow}>
-          <ProductImage uri={product?.image} style={s.detailImage} />
-          <View style={s.flex}>
-            <View style={s.heroTop}>
-              <Text style={s.clientName}>
+    <View style={s.root}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="never"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+        style={s.root}
+      >
+        <View style={[s.hero, { backgroundColor: heroColor }]}>
+          {product?.image ? (
+            <ProductImage uri={product.image} style={s.heroImage} />
+          ) : (
+            <View style={s.heroFallback}>
+              <Icon name="bag-handle-outline" size={64} color="rgba(255,255,255,0.6)" />
+            </View>
+          )}
+          <View style={s.heroShade} />
+        </View>
+
+        <View style={s.body}>
+          <View style={s.titleBlock}>
+            <View style={s.titleRow}>
+              <Text style={s.client} numberOfLines={2}>
                 {r.client}
               </Text>
-              <StatusPill label={label} tone={pillTone} />
-            </View>
-            <Text style={s.productName} numberOfLines={2}>
-              {product?.name || "Producto no disponible"}
-            </Text>
-            <Text style={[s.smallLabel, overdue && s.overdueText]}>
-              {r.id} · Entrega: {r.due ? dateLabel(r.due) : "Por coordinar"}
-            </Text>
-            {!!r.phone && (
-              <Text style={s.smallLabel}>
-                WhatsApp: {formatStoredPhone(r.phone)}
-              </Text>
-            )}
-          </View>
-        </View>
-
-        <PaymentSummary item={r} />
-
-        <View style={s.progressBlock}>
-          <View style={s.between}>
-            <Text style={s.smallLabel}>Progreso de pago</Text>
-            <Text style={s.pctText}>{pct}%</Text>
-          </View>
-          <View style={s.progress}>
-            <ProgressFill ratio={pct / 100} color={C.green} />
-          </View>
-        </View>
-      </View>
-
-      {remaining > 0 ? (
-        <View style={s.card}>
-          <Text style={s.sectionHeading}>Registrar un abono</Text>
-          <Field
-            label="Monto del abono"
-            value={amount}
-            set={(val) => {
-              setAmount(val);
-              if (touched) setTouched(true);
-            }}
-            placeholder={`Máximo ${money(remaining)}`}
-            prefix="$"
-            numeric
-            error={error}
-            onBlur={() => {
-              if (amount.trim()) setTouched(true);
-            }}
-          />
-          <View style={s.quickRow}>
-            {quickAmounts.map((value) => (
-              <Chip
-                key={value}
-                label={money(value)}
-                selected={amount === formatAmountInput(value)}
-                onPress={() => {
-                  selectionFeedback();
-                  setAmount(formatAmountInput(value));
-                  setTouched(true);
-                }}
-              />
-            ))}
-            <Chip
-              label={`Liquidar (${money(remaining)})`}
-              selected={amount === formatAmountInput(remaining)}
-              onPress={() => {
-                selectionFeedback();
-                setAmount(formatAmountInput(remaining));
-                setTouched(true);
-              }}
-            />
-          </View>
-          <Text style={s.previewBalance} numberOfLines={1}>
-            {nextBalance !== null ? (
-              <>
-                Saldo después de este abono:{" "}
-                <Text style={s.previewBalanceStrong}>
-                  {money(nextBalance)}
+              <View style={[s.pill, statusDanger && s.pillDanger]}>
+                <Text style={[s.pillText, statusDanger && s.danger]}>
+                  {statusLabel}
                 </Text>
-              </>
-            ) : (
-              "Ingresa un monto o elige un acceso rápido."
-            )}
-          </Text>
-          <Btn
-            label="Guardar abono"
-            icon="checkmark-circle-outline"
-            tone="accent"
-            onPress={addPayment}
-          />
-        </View>
-      ) : (
-        <Animated.View entering={SETTLED_ENTER} style={s.successBanner}>
-          <Icon name="checkmark-circle" size={22} color={C.green} />
-          <View style={s.flex}>
-            <Text style={s.successText}>
-              {r.delivered
-                ? "Producto entregado"
-                : "Apartado pagado por completo"}
-            </Text>
-            <Text style={s.smallLabel}>
-              {r.delivered
-                ? r.deliveredAt
-                  ? `Entregado el ${dateLabel(r.deliveredAt)}.`
-                  : "Este apartado ya fue entregado al cliente."
-                : settledDate
-                  ? `Liquidado el ${dateLabel(settledDate)}. Ya puedes entregarlo.`
-                  : "Ya puedes entregar el producto y marcarlo abajo."}
+              </View>
+            </View>
+            <Text style={s.product}>
+              {product?.name || "Producto no disponible"}
+              {r.due && !r.delivered
+                ? ` · entrega el ${longDateLabel(r.due)}`
+                : ""}
             </Text>
           </View>
-        </Animated.View>
-      )}
 
-      {remaining === 0 && !r.delivered && (
-        <Animated.View entering={SETTLED_ENTER}>
-          <Btn
-            label="Marcar como entregado"
-            icon="bag-check-outline"
-            onPress={() => {
-              actions.markDelivered(r.id);
-              successFeedback();
-              notify("Entrega registrada.");
-            }}
-          />
-        </Animated.View>
-      )}
+          <View style={s.balance}>
+            <View style={s.balanceRow}>
+              <View style={s.balanceMain}>
+                <Text style={s.balanceLabel}>
+                  {remaining > 0 ? "Resta" : "Total pagado"}
+                </Text>
+                <Text
+                  style={[
+                    s.balanceValue,
+                    { fontSize: fitFontSize(remainingLabel, 40, 10, 26) },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {remainingLabel}
+                </Text>
+              </View>
+              {remaining > 0 && (
+                <Text style={s.balanceOf}>
+                  pagado {money(paid(r))} de {money(r.total)}
+                </Text>
+              )}
+            </View>
+            <View style={s.track}>
+              <ProgressFill ratio={progress(r)} color={C.accent} />
+            </View>
+          </View>
 
-      <View style={s.card}>
-        <PaymentHistory item={r} />
+          {!r.delivered && (
+            <View style={s.actions}>
+              <PressableScale
+                accessibilityLabel={
+                  remaining > 0 ? "Registrar abono" : "Marcar como entregado"
+                }
+                onPress={remaining > 0 ? openPayment : deliver}
+                style={s.primary}
+              >
+                <Text style={s.primaryText}>
+                  {remaining > 0 ? "Registrar abono" : "Marcar como entregado"}
+                </Text>
+              </PressableScale>
+              {!!r.phone && (
+                <PressableScale
+                  accessibilityLabel="Enviar por WhatsApp"
+                  onPress={() => void handleWhatsApp()}
+                  style={s.secondary}
+                >
+                  <Icon name="paper-plane-outline" size={18} color={C.accent} />
+                  <Text style={s.secondaryText}>Enviar</Text>
+                </PressableScale>
+              )}
+            </View>
+          )}
+
+          <GroupedSection background={C.bg}>
+              <GroupedRow
+                label="Entrega"
+                value={
+                  r.delivered
+                    ? r.deliveredAt
+                      ? `Entregado ${dateLabel(r.deliveredAt)}`
+                      : "Entregado"
+                    : r.due
+                      ? dateLabel(r.due)
+                      : "Por coordinar"
+                }
+              />
+              <GroupedRow
+                label="WhatsApp"
+                value={r.phone ? formatStoredPhone(r.phone) : "Sin número"}
+              />
+              <GroupedRow label="Folio" value={r.id} />
+              <GroupedRow label="Apartado el" value={dateLabel(r.date)} />
+          </GroupedSection>
+
+          <PaymentHistory item={r} />
+
+          <GroupedSection background={C.bg}>
+              <GroupedRow
+                label="Compartir resumen"
+                icon="share-outline"
+                onPress={share}
+                chevron={false}
+              />
+              <GroupedRow
+                label="Cancelar apartado"
+                danger
+                onPress={confirmCancel}
+                chevron={false}
+              />
+          </GroupedSection>
+        </View>
+      </ScrollView>
+
+      <View style={[s.topBar, { top: insets.top + 8 }]} pointerEvents="box-none">
+        <GlassButton icon="chevron-back" label="Atrás" onPress={goBack} />
+        <GlassButton icon="share-outline" label="Compartir resumen" onPress={share} />
       </View>
+    </View>
+  );
+}
 
-      <View style={s.shareCard}>
-        {!!r.phone && (
-          <Btn
-            label="Enviar recordatorio por WhatsApp"
-            icon="logo-whatsapp"
-            onPress={() => void handleWhatsApp()}
-          />
-        )}
-        <Btn
-          label="Compartir enlace del apartado"
-          secondary
-          icon="share-outline"
-          onPress={() => void shareClientLink(store, r, notify)}
-        />
-        <Btn
-          label="Cancelar apartado"
-          secondary
-          icon="trash-outline"
-          onPress={confirmCancel}
-        />
-      </View>
-    </LayoutAnimationConfig>
+function GlassButton({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: "chevron-back" | "share-outline";
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={8}
+      onPress={onPress}
+      style={({ pressed }) => [s.glass, glassBlur, pressed && s.glassPressed]}
+    >
+      <Icon name={icon} size={20} color="#fff" />
+    </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  ...commonStyles,
-  flex: { flex: 1, minWidth: 0 },
-  card: {
+  root: { flex: 1, backgroundColor: C.surface },
+  missing: { flex: 1, alignItems: "center", gap: 12, backgroundColor: C.surface },
+  missingText: { fontSize: 17, color: C.secondary },
+  link: { fontSize: 17, color: C.accent, fontWeight: "600" },
+  hero: { height: HERO_HEIGHT, overflow: "hidden" },
+  heroImage: { width: "100%", height: "100%" },
+  heroFallback: { flex: 1, alignItems: "center", justifyContent: "center" },
+  heroShade: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 140,
+    experimental_backgroundImage:
+      "linear-gradient(180deg, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0) 100%)",
+  },
+  body: {
+    marginTop: -40,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     backgroundColor: C.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 18,
-    gap: 16,
-    ...cardElevation,
+    paddingHorizontal: 20,
+    paddingTop: 22,
+    gap: 22,
   },
-  heroRow: { flexDirection: "row", alignItems: "flex-start", gap: 14 },
-  heroTop: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  clientName: {
-    flex: 1,
-    minWidth: 0,
-    fontSize: 18,
-    fontWeight: "700",
-    color: C.dark,
-    letterSpacing: -0.2,
-  },
-  productName: { fontSize: 15, fontWeight: "500", color: C.secondary },
-  overdueText: { color: C.danger, fontWeight: "600" },
-  progressBlock: { gap: 8 },
-  pctText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: C.dark,
-    fontVariant: ["tabular-nums"],
-  },
-  quickRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  previewBalance: { fontSize: 13, color: C.secondary, minHeight: 19 },
-  previewBalanceStrong: {
-    fontWeight: "700",
-    color: C.dark,
-    fontVariant: ["tabular-nums"],
-  },
-  successBanner: {
-    padding: 16,
-    borderRadius: 16,
-    backgroundColor: C.greenSoft,
-    borderWidth: 1,
-    borderColor: "#C8DEC7",
+  titleBlock: { gap: 4 },
+  titleRow: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
     gap: 12,
   },
-  successText: { color: C.green, fontSize: 15, fontWeight: "700" },
-  shareCard: { gap: 10 },
+  client: {
+    flex: 1,
+    fontSize: 28,
+    fontWeight: "700",
+    letterSpacing: -0.7,
+    color: C.dark,
+  },
+  pill: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: C.accentSoft,
+  },
+  pillDanger: { backgroundColor: C.dangerSoft },
+  pillText: { fontSize: 13, fontWeight: "600", color: C.accent },
+  danger: { color: C.danger },
+  product: { fontSize: 15, lineHeight: 20, color: C.secondary },
+  balance: { gap: 10 },
+  balanceRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  balanceMain: { flexShrink: 1 },
+  balanceLabel: { fontSize: 13, fontWeight: "500", color: C.secondary },
+  balanceValue: {
+    fontWeight: "700",
+    letterSpacing: -1.4,
+    color: C.dark,
+    fontVariant: ["tabular-nums"],
+  },
+  balanceOf: {
+    fontSize: 15,
+    fontWeight: "500",
+    color: C.secondary,
+    paddingBottom: 6,
+    textAlign: "right",
+    flexShrink: 1,
+  },
+  track: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: C.border,
+    overflow: "hidden",
+  },
+  actions: { flexDirection: "row", gap: 10 },
+  primary: {
+    flex: 1,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: C.accent,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  primaryText: {
+    fontSize: 17,
+    fontWeight: "600",
+    letterSpacing: -0.4,
+    color: "#fff",
+  },
+  secondary: {
+    height: 50,
+    borderRadius: 25,
+    paddingHorizontal: 18,
+    backgroundColor: C.fill,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  secondaryText: {
+    fontSize: 17,
+    fontWeight: "600",
+    letterSpacing: -0.4,
+    color: C.accent,
+  },
+  topBar: {
+    position: "absolute",
+    left: 16,
+    right: 16,
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  glass: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(255,255,255,0.25)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.35)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  glassPressed: { opacity: 0.7, transform: [{ scale: 0.95 }] },
 });

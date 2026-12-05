@@ -15,7 +15,7 @@ import {
 } from "@/services/feedback";
 import { useAuthActions } from "@/state/AuthProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C, cardElevation } from "@/theme";
+import { C } from "@/theme";
 import { initials } from "@/utils/format";
 import { router } from "expo-router";
 import {
@@ -377,8 +377,6 @@ const s = StyleSheet.create({
     gap: 12,
     backgroundColor: C.surface,
     borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.border,
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
@@ -420,12 +418,9 @@ const s = StyleSheet.create({
   },
   card: {
     backgroundColor: C.surface,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: C.border,
+    borderRadius: 14,
     padding: 20,
     gap: 16,
-    ...cardElevation,
   },
   pressed: { opacity: 0.65 },
   footer: {

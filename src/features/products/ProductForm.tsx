@@ -1,5 +1,12 @@
 import { CATEGORY_MAX, PRODUCT_NAME_MAX } from "@/domain/limits";
-import { Btn, Chip, Field, FieldError, Icon } from "@/components/ui";
+import {
+  GroupedField,
+  GroupedRow,
+  GroupedSection,
+  groupedStyles,
+} from "@/components/grouped";
+import { Segmented } from "@/components/Segmented";
+import { Btn, Chip, FieldError, Icon } from "@/components/ui";
 import { productCategories } from "@/domain/products";
 import { createProduct } from "@/domain/store";
 import {
@@ -18,10 +25,10 @@ import {
 } from "@/services/productPhoto";
 import { useStore, useStoreActions } from "@/state/StoreProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C, commonStyles } from "@/theme";
-import { sanitizeIntegerInput } from "@/utils/numbers";
+import { C } from "@/theme";
+import { sanitizeDecimalInput, sanitizeIntegerInput } from "@/utils/numbers";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 type TouchedFields = {
   name?: boolean;
@@ -30,7 +37,8 @@ type TouchedFields = {
   image?: boolean;
 };
 
-const QUICK_STOCK = ["2", "5", "10", "20"];
+const STOCK_MODES = ["single", "multi"] as const;
+const STOCK_LABELS = { single: "Pieza única", multi: "Con stock" };
 
 export function ProductForm({ onComplete }: { onComplete: () => void }) {
   const { products } = useStore();
@@ -135,144 +143,101 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
   };
 
   const imageError = visibleError("image");
+  const detailError =
+    visibleError("name") ?? visibleError("price") ?? visibleError("stock");
+  const stockCount = Number(stock) || 0;
 
   return (
     <>
-      <View style={s.card}>
-        <View style={s.cardHead}>
-          <Text style={s.sectionHeading}>Foto del producto</Text>
-          <Text style={s.smallLabel}>
-            Así tus clientes reconocerán el producto en sus apartados.
-          </Text>
-        </View>
-        {image ? (
-          <Image
-            source={{ uri: image }}
-            accessibilityLabel="Foto seleccionada del producto"
-            style={s.preview}
-            resizeMode="cover"
-          />
-        ) : (
-          <View style={[s.placeholder, !!imageError && s.placeholderError]}>
-            <View style={s.placeholderIcon}>
-              <Icon
-                name="image-outline"
-                size={28}
-                color={imageError ? C.danger : C.secondary}
-              />
-            </View>
-            <Text style={s.placeholderTitle}>Agrega una foto</Text>
-            <Text style={s.smallLabel}>
-              Elige de tu galería o tómala con la cámara
+      <View style={s.photoBlock}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={image ? "Cambiar foto" : "Agregar foto"}
+          disabled={picking}
+          onPress={() => void choosePhoto("gallery")}
+          style={({ pressed }) => [
+            s.photo,
+            !!imageError && s.photoError,
+            pressed && s.pressed,
+          ]}
+        >
+          {image ? (
+            <Image
+              source={{ uri: image }}
+              accessibilityLabel="Foto seleccionada del producto"
+              style={s.photoImage}
+              resizeMode="cover"
+            />
+          ) : (
+            <Icon
+              name="camera-outline"
+              size={34}
+              color={imageError ? C.danger : C.accent}
+            />
+          )}
+        </Pressable>
+        <View style={s.photoLinks}>
+          <Pressable
+            accessibilityRole="button"
+            disabled={picking}
+            hitSlop={8}
+            onPress={() => void choosePhoto("gallery")}
+          >
+            <Text style={s.link}>
+              {picking ? "Preparando…" : image ? "Cambiar foto" : "Elegir foto"}
             </Text>
-          </View>
-        )}
-        <View style={s.photoButtons}>
-          <View style={s.flex}>
-            <Btn
-              label={picking ? "Preparando…" : image ? "Cambiar" : "Galería"}
-              icon="images-outline"
-              secondary
-              small
-              disabled={picking}
-              onPress={() => void choosePhoto("gallery")}
-            />
-          </View>
-          <View style={s.flex}>
-            <Btn
-              label="Cámara"
-              icon="camera-outline"
-              secondary
-              small
-              disabled={picking}
-              onPress={() => void choosePhoto("camera")}
-            />
-          </View>
+          </Pressable>
+          <Text style={s.dot}>·</Text>
+          <Pressable
+            accessibilityRole="button"
+            disabled={picking}
+            hitSlop={8}
+            onPress={() => void choosePhoto("camera")}
+          >
+            <Text style={s.link}>Tomar foto</Text>
+          </Pressable>
         </View>
         <FieldError message={imageError} />
       </View>
 
-      <View style={s.card}>
-        <Text style={s.sectionHeading}>Detalles del producto</Text>
-        <Field
-          label="Nombre del producto"
-          maxLength={PRODUCT_NAME_MAX}
-          value={productName}
-          set={setProductName}
-          placeholder="Ej. Tenis blancos"
-          error={visibleError("name")}
-          onBlur={() => markTouched("name")}
-        />
-        <Field
-          label="Precio de venta"
-          value={price}
-          set={setPrice}
-          placeholder="35.00"
-          prefix="$"
-          numeric
-          error={visibleError("price")}
-          onBlur={() => markTouched("price")}
-        />
-        <View style={s.stockGroup}>
-          <Text style={s.fieldLabel}>Disponibilidad</Text>
-          <View style={s.chips}>
-            <Chip
-              label="Pieza única (1)"
-              selected={!multiStock}
-              onPress={() => {
-                selectionFeedback();
-                setMultiStock(false);
-              }}
+      <View style={s.section}>
+        <GroupedSection>
+          <GroupedField label="Nombre">
+            <TextInput
+              accessibilityLabel="Nombre del producto"
+              value={productName}
+              onChangeText={setProductName}
+              onBlur={() => markTouched("name")}
+              maxLength={PRODUCT_NAME_MAX}
+              placeholder="Sombrero de palma"
+              placeholderTextColor={C.tertiary}
+              style={groupedStyles.input}
             />
-            <Chip
-              label="Varios en stock"
-              selected={multiStock}
-              onPress={() => {
-                selectionFeedback();
-                setMultiStock(true);
-              }}
+          </GroupedField>
+          <GroupedField label="Precio">
+            <TextInput
+              accessibilityLabel="Precio de venta"
+              value={price}
+              onChangeText={(text) => setPrice(sanitizeDecimalInput(text))}
+              onBlur={() => markTouched("price")}
+              placeholder="$0.00"
+              placeholderTextColor={C.tertiary}
+              keyboardType="decimal-pad"
+              style={groupedStyles.input}
             />
-          </View>
-          {multiStock ? (
-            <>
-              <Field
-                label="Cantidad disponible"
-                value={stock}
-                set={(val) => setStock(sanitizeIntegerInput(val))}
-                placeholder="Ej. 5"
-                error={visibleError("stock")}
-                onBlur={() => markTouched("stock")}
-              />
-              <View style={s.chips}>
-                {QUICK_STOCK.map((qty) => (
-                  <Chip
-                    key={qty}
-                    label={`${qty} uds.`}
-                    selected={stock === qty}
-                    onPress={() => {
-                      selectionFeedback();
-                      setStock(qty);
-                      markTouched("stock");
-                    }}
-                  />
-                ))}
-              </View>
-            </>
-          ) : (
-            <Text style={s.smallLabel}>
-              Al apartarse se marcará automáticamente como agotado.
-            </Text>
-          )}
-        </View>
-        <Field
-          label="Categoría"
-          maxLength={CATEGORY_MAX}
-          value={category}
-          set={setCategory}
-          placeholder="Ej. Calzado, Ropa, Accesorios"
-          optional
-          helper="Si la dejas vacía se guardará en «Otros»."
-        />
+          </GroupedField>
+          <GroupedField label="Categoría">
+            <TextInput
+              accessibilityLabel="Categoría"
+              value={category}
+              onChangeText={setCategory}
+              maxLength={CATEGORY_MAX}
+              placeholder="Otros"
+              placeholderTextColor={C.tertiary}
+              style={groupedStyles.input}
+            />
+          </GroupedField>
+        </GroupedSection>
         {existingCategories.length > 0 && (
           <View style={s.chips}>
             {existingCategories.map((cat) => (
@@ -290,61 +255,117 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
         )}
       </View>
 
-      <Btn
-        label="Guardar producto"
-        icon="checkmark-circle-outline"
-        tone="accent"
-        disabled={picking}
-        onPress={saveProduct}
-      />
+      <View style={s.section}>
+        <GroupedSection
+          header="Inventario"
+          footer={
+            multiStock
+              ? "Al apartarlo se descuenta una pieza. En 0 ya no aparece al crear apartados."
+              : "Al apartarse se marcará automáticamente como agotado."
+          }
+        >
+          <GroupedRow
+            label="Tipo"
+            right={
+              <Segmented
+                compact
+                options={STOCK_MODES}
+                value={multiStock ? "multi" : "single"}
+                labels={STOCK_LABELS}
+                onChange={(mode) => setMultiStock(mode === "multi")}
+              />
+            }
+          />
+          {multiStock && (
+            <GroupedRow
+              label="Existencias"
+              right={
+                <View style={s.stepper}>
+                  <Text style={s.stepValue}>{stockCount}</Text>
+                  <View style={s.stepButtons}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Restar una unidad"
+                      disabled={stockCount <= 1}
+                      onPress={() => {
+                        selectionFeedback();
+                        setStock(sanitizeIntegerInput(String(Math.max(1, stockCount - 1))));
+                        markTouched("stock");
+                      }}
+                      style={({ pressed }) => [
+                        s.stepBtn,
+                        pressed && s.pressed,
+                        stockCount <= 1 && s.disabled,
+                      ]}
+                    >
+                      <Icon name="remove" size={18} color={C.dark} />
+                    </Pressable>
+                    <View style={s.stepDivider} />
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Sumar una unidad"
+                      onPress={() => {
+                        selectionFeedback();
+                        setStock(String(stockCount + 1));
+                        markTouched("stock");
+                      }}
+                      style={({ pressed }) => [s.stepBtn, pressed && s.pressed]}
+                    >
+                      <Icon name="add" size={18} color={C.dark} />
+                    </Pressable>
+                  </View>
+                </View>
+              }
+            />
+          )}
+        </GroupedSection>
+        <FieldError message={detailError} />
+      </View>
+
+      <Btn label="Guardar producto" disabled={picking} onPress={saveProduct} />
     </>
   );
 }
 
 const s = StyleSheet.create({
-  ...commonStyles,
-  flex: { flex: 1 },
-  card: {
-    backgroundColor: C.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 18,
-    gap: 14,
-  },
-  cardHead: { gap: 4 },
-  preview: {
-    width: "100%",
-    height: 200,
-    borderRadius: 14,
-    backgroundColor: C.wash,
-  },
-  placeholder: {
-    height: 200,
-    padding: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    borderWidth: 1.5,
-    borderStyle: "dashed",
-    borderColor: C.border,
-    borderRadius: 14,
-    backgroundColor: C.bg,
-  },
-  placeholderError: {
-    borderColor: C.danger,
-    backgroundColor: C.dangerSoft,
-  },
-  placeholderIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
+  section: { gap: 8 },
+  photoBlock: { alignItems: "center", gap: 10 },
+  photo: {
+    width: 150,
+    height: 150,
+    borderRadius: 24,
     backgroundColor: C.surface,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
   },
-  placeholderTitle: { fontSize: 15, fontWeight: "600", color: C.dark },
-  photoButtons: { flexDirection: "row", gap: 10 },
-  stockGroup: { gap: 10 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  photoError: { borderWidth: 1.5, borderColor: C.danger },
+  photoImage: { width: "100%", height: "100%" },
+  photoLinks: { flexDirection: "row", alignItems: "center", gap: 8 },
+  link: { fontSize: 15, fontWeight: "500", color: C.accent },
+  dot: { fontSize: 15, color: C.tertiary },
+  pressed: { opacity: 0.55 },
+  disabled: { opacity: 0.35 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 4 },
+  stepper: { flexDirection: "row", alignItems: "center", gap: 12 },
+  stepValue: {
+    fontSize: 17,
+    letterSpacing: -0.4,
+    color: C.dark,
+    fontVariant: ["tabular-nums"],
+  },
+  stepButtons: {
+    flexDirection: "row",
+    alignItems: "center",
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: C.fill,
+  },
+  stepBtn: {
+    width: 46,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stepDivider: { width: 1, height: 18, backgroundColor: C.tertiary },
 });

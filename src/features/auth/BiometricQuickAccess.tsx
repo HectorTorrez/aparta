@@ -8,7 +8,7 @@ import {
 } from "@/services/feedback";
 import { useAuthActions, useAuthBiometrics } from "@/state/AuthProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C, cardElevation } from "@/theme";
+import { C } from "@/theme";
 import { initials } from "@/utils/format";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -17,9 +17,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 export function BiometricQuickAccess({
   busy,
   onBusyChange,
+  background = C.surface,
 }: {
   busy: boolean;
   onBusyChange: (busy: boolean) => void;
+  background?: string;
 }) {
   const auth = useAuthActions();
   const biometrics = useAuthBiometrics();
@@ -88,7 +90,7 @@ export function BiometricQuickAccess({
         disabled={busy}
         onPress={() => void handleBiometrics()}
         scale={0.98}
-        style={s.bioCard}
+        style={[s.bioCard, { backgroundColor: background }]}
       >
         <View style={s.bioIcon}>
           <Icon
@@ -160,11 +162,8 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     backgroundColor: C.surface,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: "#E8C6BD",
+    borderRadius: 14,
     padding: 15,
-    ...cardElevation,
   },
   bioIcon: {
     width: 44,
@@ -208,7 +207,7 @@ const s = StyleSheet.create({
   avatar: {
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: 14,
     backgroundColor: C.accentSoft,
     alignItems: "center",
     justifyContent: "center",

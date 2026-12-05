@@ -3,6 +3,7 @@ import test from "node:test";
 import { takeFirst } from "../src/utils/collections.ts";
 import { addDays, buildMonthGrid, isIsoDate } from "../src/utils/dates.ts";
 import { createDebouncedWriter } from "../src/utils/debounce.ts";
+import { stableIndex } from "../src/utils/hash.ts";
 import {
   formatAmountInput,
   quickPaymentAmounts,
@@ -122,4 +123,13 @@ test("buildMonthGrid arma siempre 6 semanas fijas empezando en lunes", () => {
   assert.equal(days.length, 31);
   assert.equal(days[0]?.iso, "2026-12-01");
   assert.equal(days[30]?.iso, "2026-12-31");
+});
+
+test("stableIndex asigna siempre el mismo color a la misma tarjeta", () => {
+  assert.equal(stableIndex("AP-1020", 5), stableIndex("AP-1020", 5));
+  for (const key of ["AP-1", "AP-2", "x", ""]) {
+    const index = stableIndex(key, 5);
+    assert.ok(index >= 0 && index < 5);
+  }
+  assert.equal(stableIndex("AP-1", 0), 0);
 });

@@ -11,7 +11,6 @@ import {
   Platform,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -20,113 +19,69 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomSheet } from "../../components/BottomSheet";
+import { GroupedRow, GroupedSection } from "../../components/grouped";
+import { Segmented } from "../../components/Segmented";
 import {
   Btn,
-  Chip,
   Icon,
   PressableScale,
   ProductImage,
 } from "../../components/ui";
 import {
-  ALL_CATEGORIES,
-  categoryOf,
+  AVAILABILITY_FILTERS,
+  countByAvailability,
+  filterByAvailability,
   filterProducts,
-  productCategories,
   stockLabel,
+  type AvailabilityFilter,
 } from "../../domain/products";
 import type { Product } from "../../domain/types";
 import { destructiveFeedback, selectionFeedback } from "../../services/feedback";
 import { useStore, useStoreActions } from "../../state/StoreProvider";
 import { useNotify } from "../../state/ToastProvider";
-import { C, cardElevation } from "../../theme";
+import { C, TAB_BAR_CLEARANCE } from "../../theme";
 import { count, money } from "../../utils/format";
 
 const keyExtractor = (item: Product) => item.id;
 
-const ProductCard = memo(function ProductCard({
+const ProductTile = memo(function ProductTile({
   product,
   single,
   onPress,
-  onManage,
 }: {
   product: Product;
   single: boolean;
-  onPress: (id: string) => void;
-  onManage: (product: Product) => void;
+  onPress: (product: Product) => void;
 }) {
   const soldOut = product.stock <= 0;
   return (
     <View style={single ? s.full : s.half}>
       <PressableScale
-        accessibilityRole="button"
-        accessibilityLabel={
-          soldOut
-            ? `Gestionar ${product.name}, agotado`
-            : `Apartar ${product.name}, ${money(product.price)}, ${stockLabel(product.stock)}`
-        }
-        onPress={() => (soldOut ? onManage(product) : onPress(product.id))}
+        accessibilityLabel={`${product.name}, ${money(product.price)}, ${stockLabel(product.stock)}`}
+        onPress={() => onPress(product)}
         scale={0.975}
-        style={[s.card, soldOut && s.cardSoldOut]}
+        style={s.tile}
       >
-        <View style={s.imageWrap}>
-          <ProductImage uri={product.image} style={s.image} />
-          <View style={s.categoryBadge}>
-            <Text style={s.categoryText} numberOfLines={1}>
-              {categoryOf(product)}
-            </Text>
-          </View>
-          <View
-            style={[
-              s.stockBadge,
-              soldOut && s.stockBadgeSoldOut,
-              product.stock === 1 && s.stockBadgeUnique,
-            ]}
-          >
-            <Text
-              style={[
-                s.stockText,
-                soldOut && s.stockTextSoldOut,
-                product.stock === 1 && s.stockTextUnique,
-              ]}
-              numberOfLines={1}
-            >
-              {stockLabel(product.stock)}
-            </Text>
-          </View>
+        <View style={s.photoWrap}>
+          <ProductImage uri={product.image} style={s.photo} iconSize={28} />
+          {soldOut && (
+            <View style={s.badge}>
+              <Text style={s.badgeText}>Agotado</Text>
+            </View>
+          )}
         </View>
-        <View style={s.info}>
-          <Text style={s.name} numberOfLines={2}>
-            {product.name}
-          </Text>
-          <View style={s.priceRow}>
-            <Text style={s.price}>
-              {money(product.price)}
+        <Text style={s.name} numberOfLines={1}>
+          {product.name}
+        </Text>
+        <View style={s.meta}>
+          <Text style={s.price}>{money(product.price)}</Text>
+          {!soldOut && (
+            <Text style={s.stock} numberOfLines={1}>
+              · {product.stock === 1 ? "Pieza única" : `${count(product.stock)} en stock`}
             </Text>
-            {soldOut ? (
-              <View style={s.soldOutPill}>
-                <Text style={s.soldOutLabel}>Reabastecer</Text>
-              </View>
-            ) : (
-              <View style={s.add}>
-                <Icon name="add" size={14} color={C.accent} />
-                <Text style={s.actionLabel}>Apartar</Text>
-              </View>
-            )}
-          </View>
+          )}
         </View>
       </PressableScale>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Administrar stock de ${product.name}`}
-        hitSlop={10}
-        onPress={() => {
-          selectionFeedback();
-          onManage(product);
-        }}
-        style={s.manageBtn}
-      >
-        <Icon name="ellipsis-horizontal" size={16} color={C.dark} />
-      </Pressable>
     </View>
   );
 });
@@ -138,14 +93,14 @@ export function ProductCatalog({
   openNew: (id: string) => void;
   openProductForm: () => void;
 }) {
-  const { products } = useStore();
+  const { products, reservations } = useStore();
   const actions = useStoreActions();
   const notify = useNotify();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const single = width < 360;
+  const single = width < 340;
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState(ALL_CATEGORIES);
+  const [availability, setAvailability] = useState<AvailabilityFilter>("Todos");
   const [refreshing, setRefreshing] = useState(false);
   const [managingId, setManagingId] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -155,11 +110,15 @@ export function ProductCatalog({
     () => products.find((item) => item.id === managingId) ?? null,
     [products, managingId],
   );
-
-  const categories = useMemo(() => productCategories(products), [products]);
+  const counts = useMemo(() => countByAvailability(products), [products]);
+  const activeReservations = useMemo(
+    () => reservations.filter((item) => !item.delivered).length,
+    [reservations],
+  );
   const filtered = useMemo(
-    () => filterProducts(products, deferredQuery, category),
-    [products, deferredQuery, category],
+    () =>
+      filterByAvailability(filterProducts(products, deferredQuery), availability),
+    [products, deferredQuery, availability],
   );
 
   const handleRefresh = useCallback(async () => {
@@ -172,6 +131,7 @@ export function ProductCatalog({
   }, [actions]);
 
   const openManage = useCallback((product: Product) => {
+    selectionFeedback();
     setManagingId(product.id);
     setSheetOpen(true);
   }, []);
@@ -180,14 +140,9 @@ export function ProductCatalog({
 
   const renderProduct = useCallback(
     ({ item }: { item: Product }) => (
-      <ProductCard
-        product={item}
-        single={single}
-        onPress={openNew}
-        onManage={openManage}
-      />
+      <ProductTile product={item} single={single} onPress={openManage} />
     ),
-    [single, openNew, openManage],
+    [single, openManage],
   );
 
   const changeStock = (delta: number) => {
@@ -233,7 +188,8 @@ export function ProductCatalog({
         numColumns={single ? 1 : 2}
         keyExtractor={keyExtractor}
         renderItem={renderProduct}
-        contentInsetAdjustmentBehavior="never"
+        style={s.screen}
+        contentInsetAdjustmentBehavior="automatic"
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         columnWrapperStyle={single ? undefined : s.rowWrap}
@@ -250,22 +206,32 @@ export function ProductCatalog({
         }
         ListHeaderComponent={
           <View style={s.header}>
-            <Btn
-              label="Agregar producto"
-              icon="add"
-              tone="accent"
-              onPress={openProductForm}
-            />
+            <Text style={s.summary}>
+              {count(products.length)} producto{products.length !== 1 ? "s" : ""}
+              {" · "}
+              {count(activeReservations)} apartado
+              {activeReservations !== 1 ? "s" : ""}
+            </Text>
             {products.length > 0 && (
               <>
+                <Segmented
+                  options={AVAILABILITY_FILTERS}
+                  value={availability}
+                  onChange={setAvailability}
+                  labels={{
+                    Todos: "Todos",
+                    Disponibles: `Disponibles ${count(counts.Disponibles)}`,
+                    Agotados: `Agotados ${count(counts.Agotados)}`,
+                  }}
+                />
                 <View style={s.search}>
-                  <Icon name="search-outline" size={18} color={C.muted} />
+                  <Icon name="search" size={17} color={C.muted} />
                   <TextInput
                     accessibilityLabel="Buscar productos"
                     value={query}
                     onChangeText={setQuery}
-                    placeholder="Buscar por nombre o categoría…"
-                    placeholderTextColor="#96998D"
+                    placeholder="Buscar producto o categoría"
+                    placeholderTextColor={C.muted}
                     style={s.input}
                     returnKeyType="search"
                   />
@@ -276,40 +242,10 @@ export function ProductCatalog({
                       hitSlop={12}
                       onPress={() => setQuery("")}
                     >
-                      <Icon name="close-circle" size={18} color={C.muted} />
+                      <Icon name="close-circle" size={17} color={C.muted} />
                     </Pressable>
                   )}
                 </View>
-                {categories.length > 1 && (
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={s.filters}
-                  >
-                    <Chip
-                      label={ALL_CATEGORIES}
-                      selected={category === ALL_CATEGORIES}
-                      onPress={() => {
-                        selectionFeedback();
-                        setCategory(ALL_CATEGORIES);
-                      }}
-                    />
-                    {categories.map((cat) => (
-                      <Chip
-                        key={cat}
-                        label={cat}
-                        selected={category === cat}
-                        onPress={() => {
-                          selectionFeedback();
-                          setCategory(cat);
-                        }}
-                      />
-                    ))}
-                  </ScrollView>
-                )}
-                <Text style={s.count}>
-                  {count(filtered.length)} producto{filtered.length !== 1 ? "s" : ""}
-                </Text>
               </>
             )}
           </View>
@@ -317,18 +253,23 @@ export function ProductCatalog({
         ListEmptyComponent={
           <View style={s.empty}>
             <View style={s.emptyIcon}>
-              <Icon name="pricetag-outline" size={26} color={C.accent} />
+              <Icon name="bag-handle-outline" size={28} color={C.accent} />
             </View>
             <Text style={s.emptyTitle}>
               {products.length === 0
                 ? "Tu catálogo está vacío"
                 : "Sin productos que coincidan"}
             </Text>
-            <Text style={s.emptySubtitle}>
+            <Text style={s.emptyText}>
               {products.length === 0
                 ? "Agrega tu primer producto con foto y precio para empezar a apartar."
-                : "Prueba con otra búsqueda o cambia de categoría."}
+                : "Prueba con otra búsqueda o cambia el filtro."}
             </Text>
+            {products.length === 0 && (
+              <View style={s.emptyButton}>
+                <Btn label="Agregar producto" onPress={openProductForm} />
+              </View>
+            )}
           </View>
         }
       />
@@ -336,58 +277,67 @@ export function ProductCatalog({
       <BottomSheet
         visible={sheetOpen && managing !== null}
         onClose={closeManage}
-        closeLabel="Cerrar menú de producto"
+        closeLabel="Cerrar producto"
         style={[s.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}
       >
         {managing && (
           <>
             <View style={s.grabber} />
             <View style={s.sheetHead}>
-              <ProductImage uri={managing.image} style={s.sheetThumb} />
-              <View style={s.flex}>
-                <Text style={s.sheetTitle} numberOfLines={1}>
-                  {managing.name}
-                </Text>
-                <Text style={s.sheetMeta}>
-                  {money(managing.price)} · {stockLabel(managing.stock)}
-                </Text>
-              </View>
+              <ProductImage
+                uri={managing.image}
+                style={s.sheetPhoto}
+                iconSize={32}
+              />
+              <Text style={s.sheetTitle} numberOfLines={2}>
+                {managing.name}
+              </Text>
+              <Text style={s.sheetMeta}>
+                {money(managing.price)} · {stockLabel(managing.stock)}
+              </Text>
             </View>
 
-            <View style={s.stockControl}>
-              <Text style={s.stockLabel}>Unidades disponibles</Text>
-              <View style={s.stepper}>
-                <PressableScale
-                  accessibilityLabel="Restar una unidad"
-                  disabled={managing.stock <= 0}
-                  onPress={() => changeStock(-1)}
-                  scale={0.95}
-                  style={s.stepBtn}
-                >
-                  <Icon name="remove" size={20} color={C.dark} />
-                </PressableScale>
-                <Text style={s.stepValue}>{managing.stock}</Text>
-                <PressableScale
-                  accessibilityLabel="Sumar una unidad"
-                  onPress={() => changeStock(1)}
-                  scale={0.95}
-                  style={s.stepBtn}
-                >
-                  <Icon name="add" size={20} color={C.dark} />
-                </PressableScale>
-              </View>
-              <View style={s.quickStockRow}>
-                <Chip label="+1" onPress={() => changeStock(1)} />
-                <Chip label="+5" onPress={() => changeStock(5)} />
-                <Chip label="+10" onPress={() => changeStock(10)} />
-              </View>
-            </View>
+            <GroupedSection
+              header="Inventario"
+              footer="Al apartarlo se descuenta una pieza. En 0 ya no aparece al crear apartados."
+            >
+              <GroupedRow
+                label="Existencias"
+                right={
+                  <View style={s.stepper}>
+                    <Text style={s.stepValue}>{managing.stock}</Text>
+                    <View style={s.stepButtons}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Restar una unidad"
+                        disabled={managing.stock <= 0}
+                        onPress={() => changeStock(-1)}
+                        style={({ pressed }) => [
+                          s.stepBtn,
+                          pressed && s.pressed,
+                          managing.stock <= 0 && s.disabled,
+                        ]}
+                      >
+                        <Icon name="remove" size={18} color={C.dark} />
+                      </Pressable>
+                      <View style={s.stepDivider} />
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Sumar una unidad"
+                        onPress={() => changeStock(1)}
+                        style={({ pressed }) => [s.stepBtn, pressed && s.pressed]}
+                      >
+                        <Icon name="add" size={18} color={C.dark} />
+                      </Pressable>
+                    </View>
+                  </View>
+                }
+              />
+            </GroupedSection>
 
             {managing.stock > 0 && (
               <Btn
-                label="Crear apartado con este producto"
-                icon="add"
-                tone="accent"
+                label="Apartar este producto"
                 onPress={() => {
                   const id = managing.id;
                   setSheetOpen(false);
@@ -395,12 +345,15 @@ export function ProductCatalog({
                 }}
               />
             )}
-            <Btn
-              label="Eliminar producto"
-              icon="trash-outline"
-              secondary
-              onPress={confirmDelete}
-            />
+            <GroupedSection>
+              <GroupedRow
+                label="Eliminar producto"
+                danger
+                centered
+                onPress={confirmDelete}
+                chevron={false}
+              />
+            </GroupedSection>
           </>
         )}
       </BottomSheet>
@@ -409,204 +362,142 @@ export function ProductCatalog({
 }
 
 const s = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 40, gap: 14 },
-  header: { gap: 14, paddingBottom: 6 },
-  flex: { flex: 1, minWidth: 0, gap: 3 },
+  screen: { backgroundColor: C.surface },
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: 4,
+    paddingBottom: TAB_BAR_CLEARANCE,
+    gap: 20,
+  },
+  header: { gap: 12 },
+  summary: {
+    fontSize: 15,
+    fontWeight: "500",
+    letterSpacing: -0.2,
+    color: C.secondary,
+  },
   search: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    backgroundColor: C.surface,
-    borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    minHeight: 46,
+    gap: 6,
+    backgroundColor: C.fill,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    minHeight: 38,
   },
   input: {
     flex: 1,
-    fontSize: 16,
+    fontSize: 17,
+    letterSpacing: -0.4,
     color: C.dark,
-    paddingVertical: 10,
+    paddingVertical: 8,
     outlineWidth: 0,
   },
-  filters: { gap: 8 },
-  count: { fontSize: 12, fontWeight: "600", color: C.secondary },
-  rowWrap: { gap: 12 },
-  card: {
-    backgroundColor: C.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.border,
-    overflow: "hidden",
-    ...cardElevation,
-  },
-  full: { width: "100%", position: "relative" },
-  half: { flex: 1, position: "relative" },
-  imageWrap: { position: "relative" },
-  image: {
-    width: "100%",
-    aspectRatio: 1,
-    backgroundColor: C.wash,
-  },
-  categoryBadge: {
+  rowWrap: { gap: 14 },
+  full: { width: "100%" },
+  half: { flex: 1, minWidth: 0 },
+  tile: { gap: 8 },
+  photoWrap: { borderRadius: 16, overflow: "hidden" },
+  photo: { width: "100%", aspectRatio: 0.82, backgroundColor: C.wash },
+  badge: {
     position: "absolute",
-    top: 8,
-    left: 8,
-    backgroundColor: "rgba(41, 45, 37, 0.78)",
-    paddingHorizontal: 8,
+    top: 10,
+    left: 10,
+    paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
-    maxWidth: "62%",
+    backgroundColor: "rgba(0, 0, 0, 0.45)",
   },
-  categoryText: {
-    fontSize: 10,
-    fontWeight: "600",
-    color: "#fff",
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
-  },
-  manageBtn: {
-    position: "absolute",
-    top: 8,
-    right: 8,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: "rgba(255, 255, 255, 0.92)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cardSoldOut: { opacity: 0.78 },
-  stockBadge: {
-    position: "absolute",
-    bottom: 8,
-    left: 8,
-    backgroundColor: "rgba(255, 255, 255, 0.92)",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  stockBadgeUnique: { backgroundColor: C.accentSoft },
-  stockBadgeSoldOut: { backgroundColor: C.dark },
-  stockText: { fontSize: 10, fontWeight: "700", color: C.dark },
-  stockTextUnique: { color: C.accent },
-  stockTextSoldOut: { color: "#fff" },
-  soldOutPill: {
-    paddingHorizontal: 10,
-    minHeight: 32,
-    borderRadius: 999,
-    backgroundColor: C.wash,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  soldOutLabel: { fontSize: 12, fontWeight: "600", color: C.dark },
-  info: { padding: 12, gap: 10 },
+  badgeText: { fontSize: 12, fontWeight: "600", color: "#fff" },
   name: {
     fontSize: 15,
-    fontWeight: "600",
+    fontWeight: "500",
+    letterSpacing: -0.2,
     color: C.dark,
-    lineHeight: 20,
-    minHeight: 40,
   },
-  priceRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 6,
-  },
+  meta: { flexDirection: "row", gap: 4, marginTop: -6 },
   price: {
-    fontSize: 16,
-    fontWeight: "700",
+    fontSize: 15,
+    fontWeight: "600",
+    letterSpacing: -0.2,
     color: C.dark,
     fontVariant: ["tabular-nums"],
   },
-  actionLabel: { fontSize: 12, fontWeight: "700", color: C.accent },
-  add: {
-    flexDirection: "row",
-    gap: 3,
-    paddingHorizontal: 10,
-    minHeight: 32,
-    borderRadius: 999,
-    backgroundColor: C.accentSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  empty: {
-    paddingVertical: 40,
-    paddingHorizontal: 20,
-    alignItems: "center",
-    gap: 10,
-  },
+  stock: { flexShrink: 1, fontSize: 15, color: C.secondary },
+  empty: { alignItems: "center", gap: 10, paddingTop: 32 },
   emptyIcon: {
-    width: 52,
-    height: 52,
+    width: 56,
+    height: 56,
     borderRadius: 16,
     backgroundColor: C.accentSoft,
     alignItems: "center",
     justifyContent: "center",
   },
-  emptyTitle: { fontSize: 17, fontWeight: "700", color: C.dark },
-  emptySubtitle: {
-    fontSize: 14,
+  emptyTitle: {
+    fontSize: 22,
+    fontWeight: "700",
+    letterSpacing: -0.6,
+    color: C.dark,
+  },
+  emptyText: {
+    fontSize: 17,
+    lineHeight: 23,
     color: C.secondary,
     textAlign: "center",
-    lineHeight: 20,
   },
+  emptyButton: { alignSelf: "stretch", paddingTop: 12 },
   sheet: {
-    backgroundColor: C.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    padding: 20,
-    paddingTop: 12,
-    gap: 14,
+    backgroundColor: C.bg,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    gap: 18,
   },
   grabber: {
-    width: 38,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: C.border,
     alignSelf: "center",
-    marginBottom: 4,
+    width: 36,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: "#C7C7CC",
   },
-  sheetHead: { flexDirection: "row", alignItems: "center", gap: 12 },
-  sheetThumb: {
-    width: 50,
-    height: 50,
-    borderRadius: 12,
-    backgroundColor: C.wash,
-  },
-  sheetTitle: { fontSize: 17, fontWeight: "700", color: C.dark },
-  sheetMeta: { fontSize: 13, color: C.secondary },
-  stockControl: {
-    backgroundColor: C.bg,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.borderSubtle,
-    padding: 16,
-    gap: 12,
-    alignItems: "center",
-  },
-  stockLabel: { fontSize: 13, fontWeight: "600", color: C.secondary },
-  stepper: { flexDirection: "row", alignItems: "center", gap: 24 },
-  stepBtn: {
-    width: 44,
-    height: 44,
+  sheetHead: { alignItems: "center", gap: 4 },
+  sheetPhoto: {
+    width: 120,
+    height: 120,
     borderRadius: 22,
-    backgroundColor: C.surface,
-    borderWidth: 1,
-    borderColor: C.border,
+    backgroundColor: C.wash,
+    marginBottom: 8,
+  },
+  sheetTitle: {
+    fontSize: 22,
+    fontWeight: "700",
+    letterSpacing: -0.6,
+    color: C.dark,
+    textAlign: "center",
+  },
+  sheetMeta: { fontSize: 15, color: C.secondary },
+  stepper: { flexDirection: "row", alignItems: "center", gap: 12 },
+  stepValue: {
+    fontSize: 17,
+    letterSpacing: -0.4,
+    color: C.dark,
+    fontVariant: ["tabular-nums"],
+  },
+  stepButtons: {
+    flexDirection: "row",
+    alignItems: "center",
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: C.fill,
+  },
+  stepBtn: {
+    width: 46,
+    height: 32,
     alignItems: "center",
     justifyContent: "center",
   },
-  stepValue: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: C.dark,
-    minWidth: 44,
-    textAlign: "center",
-    fontVariant: ["tabular-nums"],
-  },
-  quickStockRow: { flexDirection: "row", gap: 8 },
+  stepDivider: { width: 1, height: 18, backgroundColor: C.tertiary },
+  pressed: { opacity: 0.5 },
+  disabled: { opacity: 0.35 },
 });

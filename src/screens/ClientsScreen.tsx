@@ -1,76 +1,83 @@
 import { memo, useCallback, useDeferredValue, useMemo, useState } from "react";
 import {
-  FlatList,
   Pressable,
   RefreshControl,
+  SectionList,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
-import { Icon, PressableScale } from "../components/ui";
+import { Icon } from "../components/ui";
 import {
-  filterClients,
-  summarizeClients,
-  type ClientSummary,
+  clientProfiles,
+  clientStatusLine,
+  filterProfiles,
+  splitByBalance,
+  type ClientProfile,
 } from "../domain/clients";
 import { useStore, useStoreActions } from "../state/StoreProvider";
-import { C, cardElevation } from "../theme";
+import { C, TAB_BAR_CLEARANCE, WALLET_COLORS } from "../theme";
+import { today } from "../utils/dates";
 import { count, initials, money } from "../utils/format";
-import { formatStoredPhone } from "../utils/phone";
+import { stableIndex } from "../utils/hash";
 
-const keyExtractor = (client: ClientSummary) => client.key;
+const keyExtractor = (profile: ClientProfile) => profile.key;
+
+export const avatarColor = (key: string) =>
+  WALLET_COLORS[stableIndex(key, WALLET_COLORS.length)];
 
 const ClientRow = memo(function ClientRow({
-  client,
+  profile,
   onSelect,
 }: {
-  client: ClientSummary;
-  onSelect: (id: string) => void;
+  profile: ClientProfile;
+  onSelect: (key: string) => void;
 }) {
-  const hasBalance = client.pending > 0;
+  const line = clientStatusLine(profile);
+  const settled = profile.owed === 0;
   return (
-    <PressableScale
+    <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Ver apartado de ${client.name}`}
-      onPress={() => onSelect(client.reservationId)}
-      scale={0.985}
-      style={s.card}
+      accessibilityLabel={`Ver a ${profile.name}`}
+      onPress={() => onSelect(profile.key)}
+      style={({ pressed }) => [s.row, pressed && s.pressed]}
     >
-      <View style={[s.avatar, hasBalance && s.avatarActive]}>
-        <Text style={[s.initials, hasBalance && s.initialsActive]}>
-          {initials(client.name)}
-        </Text>
+      <View style={[s.avatar, { backgroundColor: avatarColor(profile.key) }]}>
+        <Text style={s.initials}>{initials(profile.name)}</Text>
       </View>
       <View style={s.info}>
         <Text style={s.name} numberOfLines={1}>
-          {client.name}
+          {profile.name}
         </Text>
-        <Text style={s.phone} numberOfLines={1}>
-          {client.phone ? formatStoredPhone(client.phone) : "Sin teléfono"}
+        <Text
+          style={[s.detail, line.overdue && s.overdue]}
+          numberOfLines={1}
+        >
+          {line.text}
         </Text>
       </View>
-      <View style={s.amount}>
-        <Text style={[s.money, hasBalance ? s.pending : s.paid]}>
-          {money(client.pending)}
-        </Text>
-        <Text style={s.note}>{hasBalance ? "por cobrar" : "al día"}</Text>
-      </View>
-      <Icon name="chevron-forward" size={16} color={C.muted} />
-    </PressableScale>
+      <Text style={[s.owed, settled && s.paid]}>
+        {settled ? "Pagado" : money(profile.owed)}
+      </Text>
+      <Icon name="chevron-forward" size={16} color={C.tertiary} />
+    </Pressable>
   );
 });
+
+const Separator = () => <View style={s.separator} />;
 
 export function ClientsScreen({
   onSelect,
 }: {
-  onSelect: (id: string) => void;
+  onSelect: (key: string) => void;
 }) {
   const { reservations } = useStore();
   const actions = useStoreActions();
   const [query, setQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const deferredQuery = useDeferredValue(query);
+  const day = today();
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -80,31 +87,41 @@ export function ClientsScreen({
       setRefreshing(false);
     }
   }, [actions]);
-  const clients = useMemo(
-    () => summarizeClients(reservations),
-    [reservations],
+  const profiles = useMemo(
+    () => clientProfiles(reservations, day),
+    [reservations, day],
   );
-  const visible = useMemo(
-    () => filterClients(clients, deferredQuery),
-    [clients, deferredQuery],
-  );
+  const groups = useMemo(() => splitByBalance(profiles), [profiles]);
+  const sections = useMemo(() => {
+    const { withBalance, settled } = splitByBalance(
+      filterProfiles(profiles, deferredQuery),
+    );
+    return [
+      { title: "Con saldo", data: withBalance },
+      { title: "Al corriente", data: settled },
+    ].filter((section) => section.data.length > 0);
+  }, [profiles, deferredQuery]);
   const renderClient = useCallback(
-    ({ item }: { item: ClientSummary }) => (
-      <ClientRow client={item} onSelect={onSelect} />
+    ({ item }: { item: ClientProfile }) => (
+      <ClientRow profile={item} onSelect={onSelect} />
     ),
     [onSelect],
   );
+
   return (
-    <FlatList
-      data={visible}
+    <SectionList
+      sections={sections}
       keyExtractor={keyExtractor}
       renderItem={renderClient}
-      contentInsetAdjustmentBehavior="never"
+      ItemSeparatorComponent={Separator}
+      stickySectionHeadersEnabled={false}
+      style={s.screen}
+      contentInsetAdjustmentBehavior="automatic"
       keyboardDismissMode="interactive"
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={s.content}
-      initialNumToRender={14}
-      maxToRenderPerBatch={14}
+      initialNumToRender={16}
+      maxToRenderPerBatch={16}
       windowSize={7}
       refreshControl={
         <RefreshControl
@@ -113,15 +130,22 @@ export function ClientsScreen({
           tintColor={C.accent}
         />
       }
+      renderSectionHeader={({ section }) => (
+        <Text style={s.sectionTitle}>{section.title}</Text>
+      )}
       ListHeaderComponent={
         <View style={s.header}>
+          <Text style={s.summary}>
+            {count(profiles.length)} clienta{profiles.length !== 1 ? "s" : ""}{" "}
+            · {count(groups.withBalance.length)} con saldo pendiente
+          </Text>
           <View style={s.search}>
-            <Icon name="search-outline" size={18} color={C.muted} />
+            <Icon name="search" size={17} color={C.muted} />
             <TextInput
-              accessibilityLabel="Buscar clientes"
+              accessibilityLabel="Buscar clientas"
               style={s.input}
-              placeholder="Buscar por nombre…"
-              placeholderTextColor="#96998D"
+              placeholder="Buscar por nombre o teléfono"
+              placeholderTextColor={C.muted}
               value={query}
               onChangeText={setQuery}
               returnKeyType="search"
@@ -133,25 +157,22 @@ export function ClientsScreen({
                 hitSlop={12}
                 onPress={() => setQuery("")}
               >
-                <Icon name="close-circle" size={18} color={C.muted} />
+                <Icon name="close-circle" size={17} color={C.muted} />
               </Pressable>
             )}
           </View>
-          <Text style={s.count}>
-            {count(visible.length)} cliente{visible.length !== 1 ? "s" : ""}
-          </Text>
         </View>
       }
       ListEmptyComponent={
         <View style={s.empty}>
-          <View style={s.emptyIcon}>
-            <Icon name="people-outline" size={26} color={C.accent} />
-          </View>
-          <Text style={s.emptyTitle}>Sin clientes encontrados</Text>
+          <Icon name="people-outline" size={40} color={C.tertiary} />
+          <Text style={s.emptyTitle}>
+            {profiles.length === 0 ? "Aún no tienes clientas" : "Sin resultados"}
+          </Text>
           <Text style={s.emptyText}>
-            {clients.length === 0
-              ? "Cuando crees un apartado, tus clientes aparecerán aquí."
-              : "Prueba con otro nombre."}
+            {profiles.length === 0
+              ? "Cuando crees un apartado, tus clientas aparecerán aquí."
+              : "Prueba con otro nombre o teléfono."}
           </Text>
         </View>
       }
@@ -160,72 +181,89 @@ export function ClientsScreen({
 }
 
 const s = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 36 },
-  header: { gap: 14, paddingBottom: 12 },
+  screen: { backgroundColor: C.surface },
+  content: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: TAB_BAR_CLEARANCE },
+  header: { gap: 12, paddingBottom: 4 },
+  summary: {
+    fontSize: 15,
+    fontWeight: "500",
+    letterSpacing: -0.2,
+    color: C.secondary,
+  },
   search: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 14,
-    minHeight: 46,
-    backgroundColor: C.surface,
-    borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 12,
+    gap: 6,
+    backgroundColor: C.fill,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    minHeight: 38,
   },
   input: {
     flex: 1,
-    fontSize: 16,
+    fontSize: 17,
+    letterSpacing: -0.4,
     color: C.dark,
-    paddingVertical: 10,
+    paddingVertical: 8,
     outlineWidth: 0,
   },
-  count: { fontSize: 12, fontWeight: "600", color: C.secondary },
-  card: {
+  sectionTitle: {
+    fontSize: 22,
+    fontWeight: "700",
+    letterSpacing: -0.6,
+    color: C.dark,
+    paddingTop: 24,
+    paddingBottom: 6,
+  },
+  row: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 14,
-    marginBottom: 10,
-    backgroundColor: C.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.border,
-    ...cardElevation,
+    minHeight: 68,
+    paddingVertical: 10,
   },
-  pressed: { opacity: 0.7 },
+  pressed: { opacity: 0.55 },
+  separator: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: C.border,
+    marginLeft: 56,
+  },
   avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: C.greenSoft,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarActive: { backgroundColor: C.accentSoft },
-  initials: { fontSize: 13, color: C.green, fontWeight: "700" },
-  initialsActive: { color: C.accent },
-  info: { flex: 1, gap: 3, minWidth: 0 },
-  name: { fontSize: 15, color: C.dark, fontWeight: "700" },
-  phone: { fontSize: 12, color: C.secondary },
-  amount: { alignItems: "flex-end", gap: 2 },
-  money: {
-    fontSize: 16,
-    fontWeight: "700",
+  initials: { fontSize: 16, fontWeight: "600", color: "#fff" },
+  info: { flex: 1, gap: 2, minWidth: 0 },
+  name: {
+    fontSize: 17,
+    fontWeight: "500",
+    letterSpacing: -0.4,
+    color: C.dark,
+  },
+  detail: { fontSize: 13, color: C.secondary },
+  overdue: { color: C.danger },
+  owed: {
+    fontSize: 17,
+    fontWeight: "600",
+    letterSpacing: -0.4,
+    color: C.dark,
     fontVariant: ["tabular-nums"],
   },
-  pending: { color: C.dark },
-  paid: { color: C.green },
-  note: { fontSize: 11, color: C.secondary },
-  empty: { paddingVertical: 44, gap: 10, alignItems: "center" },
-  emptyIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    backgroundColor: C.accentSoft,
-    alignItems: "center",
-    justifyContent: "center",
+  paid: { color: C.accent },
+  empty: { paddingVertical: 56, gap: 8, alignItems: "center" },
+  emptyTitle: {
+    fontSize: 22,
+    fontWeight: "700",
+    letterSpacing: -0.6,
+    color: C.dark,
   },
-  emptyTitle: { fontSize: 17, fontWeight: "700", color: C.dark },
-  emptyText: { fontSize: 14, color: C.secondary, textAlign: "center" },
+  emptyText: {
+    fontSize: 17,
+    lineHeight: 23,
+    color: C.secondary,
+    textAlign: "center",
+  },
 });

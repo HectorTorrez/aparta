@@ -45,13 +45,9 @@ Esta versión usa un perfil local y datos de ejemplo. AsyncStorage guarda los da
 
 Las fotos se ajustan a un máximo de 960 píxeles y se comprimen como JPEG. En iOS y Android, las fotos guardadas se copian al directorio de documentos de la app; en web se guardan con los datos del catálogo en el navegador. La cámara web depende del soporte del navegador y del dispositivo. Los permisos de cámara se solicitan al tomar una foto; los textos de permisos nativos requieren una nueva compilación para aplicarse. Las fotos locales no se incluyen en los enlaces compartidos, para mantenerlos pequeños y evitar rutas que solo existen en el dispositivo; la consulta muestra el nombre del producto con un ícono.
 
-El enlace del cliente incluye una copia de su apartado en el fragmento de la URL. No se actualiza automáticamente: genera otro después de un abono. Cualquier persona con el enlace puede consultar los datos incluidos. No es un comprobante verificable.
+El botón «Compartir resumen del apartado» envía un texto con el producto, el precio, lo abonado, el saldo, la fecha de entrega y los últimos abonos por la hoja de compartir del sistema (WhatsApp, Mensajes, etc.). En web usa `navigator.share` o, si no existe, copia el texto al portapapeles. No necesita dominio, servidor ni que el cliente instale la app. El texto es una copia del momento: después de otro abono hay que volver a compartirlo. No es un comprobante verificable.
 
-Los enlaces abren `/apartado`, una página de consulta sin navegación del vendedor ni acceso a sus datos locales. Si no hay enlace o está dañado, se muestra un mensaje para solicitar uno completo al vendedor.
-
-Durante el desarrollo, `.env.local` puede definir `EXPO_PUBLIC_CLIENT_URL=http://localhost:8081` y la web se inicia con `pnpm run web -- --port 8081`. Esa dirección funciona en el simulador iOS y en el navegador del mismo equipo; no es accesible para clientes externos. En un teléfono físico se necesita la IP local del equipo en la misma red.
-
-La publicación está pendiente. Cuando se publique, se sustituirá `EXPO_PUBLIC_CLIENT_URL` por la URL pública y se reiniciará Metro (o se recompilará la app). Si no hay URL configurada, el botón avisa que la página aún no está disponible; nunca reemplaza el enlace por un texto de saldo.
+La página de consulta `/apartado` y `EXPO_PUBLIC_CLIENT_URL` siguen en el código para cuando haya una URL pública, pero la app ya no genera enlaces.
 
 ## Validación
 

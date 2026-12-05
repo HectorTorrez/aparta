@@ -1,14 +1,17 @@
-import { AmountColumns } from "@/components/AmountColumns";
+import {
+  GroupedField,
+  GroupedRow,
+  GroupedSection,
+  groupedStyles,
+} from "@/components/grouped";
 import { PERSON_NAME_MAX } from "@/domain/limits";
 import { DateField } from "@/components/inputs/DateField";
-import { PhoneField } from "@/components/inputs/PhoneField";
 import {
   Btn,
   Chip,
-  Field,
+  FieldError,
   Icon,
   ProductImage,
-  ProgressFill,
 } from "@/components/ui";
 import { filterClients, summarizeClients } from "@/domain/clients";
 import { availableProducts } from "@/domain/products";
@@ -26,14 +29,19 @@ import {
   useStoreActions,
 } from "@/state/StoreProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C, cardElevation, commonStyles } from "@/theme";
+import { C } from "@/theme";
 import { today } from "@/utils/dates";
 import { money } from "@/utils/format";
-import { formatAmountInput, parseAmount, roundCents } from "@/utils/numbers";
+import {
+  formatAmountInput,
+  parseAmount,
+  roundCents,
+  sanitizeDecimalInput,
+} from "@/utils/numbers";
 import { formatSalvadorPhone, salvadorLocalDigits } from "@/utils/phone";
 import { router } from "expo-router";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 const openProductForm = () => router.push("/product");
 
@@ -47,9 +55,13 @@ type TouchedFields = {
 
 export function NewReservationForm({
   initialProductId,
+  initialClient = "",
+  initialPhone = "",
   onComplete,
 }: {
   initialProductId?: string;
+  initialClient?: string;
+  initialPhone?: string;
   onComplete: () => void;
 }) {
   const { products, reservations } = useStore();
@@ -64,13 +76,14 @@ export function NewReservationForm({
     }
     return available[0]?.id || "";
   }, [initialProductId, productIndex, available]);
-  const [client, setClient] = useState("");
-  const [phone, setPhone] = useState("");
+  const [client, setClient] = useState(initialClient);
+  const [phone, setPhone] = useState(salvadorLocalDigits(initialPhone));
   const [productId, setProductId] = useState(initialSelection);
   const [amount, setAmount] = useState("");
   const [due, setDue] = useState("");
   const [touched, setTouched] = useState<TouchedFields>({});
   const [submitted, setSubmitted] = useState(false);
+  const [pickingProduct, setPickingProduct] = useState(false);
 
   const day = today();
   const deferredClient = useDeferredValue(client);
@@ -115,10 +128,9 @@ export function NewReservationForm({
   const remaining = selectedProduct
     ? Math.max(0, roundCents(selectedProduct.price - validDeposit))
     : 0;
-  const ratio =
-    selectedProduct && selectedProduct.price > 0
-      ? Math.min(1, validDeposit / selectedProduct.price)
-      : 0;
+  const depositChoices = selectedProduct
+    ? [0.25, 0.5].map((share) => roundCents(selectedProduct.price * share))
+    : [];
 
   const addReservation = () => {
     setSubmitted(true);
@@ -145,170 +157,199 @@ export function NewReservationForm({
 
   if (!available.length)
     return (
-      <View style={s.emptyCard}>
+      <View style={s.empty}>
         <View style={s.emptyIcon}>
-          <Icon name="pricetag-outline" size={28} color={C.accent} />
+          <Icon name="bag-handle-outline" size={28} color={C.accent} />
         </View>
-        <Text style={s.sectionHeading}>
+        <Text style={s.emptyTitle}>
           {products.length === 0
             ? "Primero agrega un producto"
             : "No hay productos disponibles"}
         </Text>
-        <Text style={[s.body, s.centerText]}>
+        <Text style={s.emptyText}>
           {products.length === 0
             ? "Necesitas al menos un producto con foto y precio para crear un apartado."
             : "Todos tus productos están apartados o agotados. Agrega uno nuevo para continuar."}
         </Text>
-        <Btn
-          label="Agregar producto"
-          icon="add"
-          tone="accent"
-          onPress={openProductForm}
-        />
+        <View style={s.stretch}>
+          <Btn label="Agregar producto" onPress={openProductForm} />
+        </View>
       </View>
     );
 
+  const productError = visibleError("productId");
+  const clientError = visibleError("client") ?? visibleError("phone");
+  const paymentError = visibleError("deposit") ?? visibleError("due");
+
   return (
     <>
-      <View style={s.card}>
-        <View style={s.stepHeader}>
-          <View style={s.stepBadge}>
-            <Text style={s.stepNumber}>1</Text>
-          </View>
-          <View style={s.flex}>
-            <Text style={s.sectionHeading}>Cliente</Text>
-            <Text style={s.smallLabel}>¿Para quién es este apartado?</Text>
-          </View>
-        </View>
-        <Field
-          label="Nombre del cliente"
-          maxLength={PERSON_NAME_MAX}
-          value={client}
-          set={setClient}
-          placeholder="Ej. María Fernández"
-          autoCapitalize="words"
-          error={visibleError("client")}
-          onBlur={() => markTouched("client")}
-        />
-        {clientSuggestions.length > 0 && (
-          <View style={s.suggestions}>
-            <Text style={s.suggestionLabel}>Clientes frecuentes</Text>
-            {clientSuggestions.map((match) => (
-              <Pressable
-                key={match.name}
-                accessibilityRole="button"
-                onPress={() => {
-                  selectionFeedback();
-                  setClient(match.name);
-                  if (match.phone) setPhone(salvadorLocalDigits(match.phone));
-                  markTouched("client");
-                }}
-                style={({ pressed }) => [
-                  s.suggestionRow,
-                  pressed && s.pressed,
-                ]}
-              >
-                <Icon name="person-outline" size={16} color={C.accent} />
-                <Text style={s.suggestionName}>{match.name}</Text>
-                {!!match.phone && (
-                  <Text style={s.suggestionPhone}>
-                    +503 {formatSalvadorPhone(match.phone)}
-                  </Text>
-                )}
-              </Pressable>
-            ))}
+      <View style={s.section}>
+        <GroupedSection header="Producto">
+          {selectedProduct ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Producto: ${selectedProduct.name}. Cambiar`}
+              onPress={() => {
+                selectionFeedback();
+                setPickingProduct((open) => !open);
+              }}
+              style={({ pressed }) => [s.productRow, pressed && s.pressed]}
+            >
+              <ProductImage uri={selectedProduct.image} style={s.productPhoto} />
+              <View style={s.flex}>
+                <Text style={s.productName} numberOfLines={1}>
+                  {selectedProduct.name}
+                </Text>
+                <Text style={s.productMeta} numberOfLines={1}>
+                  {money(selectedProduct.price)}
+                  {selectedProduct.stock === 1
+                    ? " · pieza única"
+                    : ` · ${selectedProduct.stock} en stock`}
+                </Text>
+              </View>
+              <Text style={s.link}>{pickingProduct ? "Listo" : "Cambiar"}</Text>
+            </Pressable>
+          ) : (
+            <GroupedRow
+              label="Elegir producto"
+              onPress={() => setPickingProduct(true)}
+            />
+          )}
+        </GroupedSection>
+        {(pickingProduct || !selectedProduct) && (
+          <View style={s.picker}>
+            <ProductPicker
+              products={available}
+              value={productId}
+              onChange={(id) => {
+                setProductId(id);
+                markTouched("productId");
+                setPickingProduct(false);
+              }}
+              error={productError}
+              onCreateProduct={openProductForm}
+            />
           </View>
         )}
-        <PhoneField
-          value={phone}
-          onChange={setPhone}
-          error={visibleError("phone")}
-          onBlur={() => markTouched("phone")}
-        />
       </View>
 
-      <View style={s.card}>
-        <View style={s.stepHeader}>
-          <View style={s.stepBadge}>
-            <Text style={s.stepNumber}>2</Text>
-          </View>
-          <View style={s.flex}>
-            <Text style={s.sectionHeading}>Producto</Text>
-            <Text style={s.smallLabel}>
-              Busca o selecciona del catálogo
-            </Text>
-          </View>
-        </View>
-        <ProductPicker
-          products={available}
-          value={productId}
-          onChange={(id) => {
-            setProductId(id);
-            markTouched("productId");
-          }}
-          error={visibleError("productId")}
-          onCreateProduct={openProductForm}
-        />
+      <View style={s.section}>
+        <GroupedSection
+          header="Clienta"
+          footer="Elige una clienta guardada o escribe una nueva."
+        >
+          <GroupedField label="Nombre">
+            <TextInput
+              accessibilityLabel="Nombre de la clienta"
+              value={client}
+              onChangeText={setClient}
+              onBlur={() => markTouched("client")}
+              maxLength={PERSON_NAME_MAX}
+              placeholder="María López"
+              placeholderTextColor={C.tertiary}
+              autoCapitalize="words"
+              style={[groupedStyles.input, groupedStyles.inputLeft]}
+            />
+          </GroupedField>
+          {clientSuggestions.map((match) => (
+            <Pressable
+              key={match.name}
+              accessibilityRole="button"
+              accessibilityLabel={`Usar ${match.name}`}
+              onPress={() => {
+                selectionFeedback();
+                setClient(match.name);
+                if (match.phone) setPhone(salvadorLocalDigits(match.phone));
+                markTouched("client");
+              }}
+              style={({ pressed }) => [s.suggestion, pressed && s.pressed]}
+            >
+              <Icon name="person-circle-outline" size={20} color={C.accent} />
+              <Text style={s.suggestionName} numberOfLines={1}>
+                {match.name}
+              </Text>
+              {!!match.phone && (
+                <Text style={s.suggestionPhone}>
+                  {formatSalvadorPhone(match.phone)}
+                </Text>
+              )}
+            </Pressable>
+          ))}
+          <GroupedField label="WhatsApp">
+            <Text style={s.prefix}>+503</Text>
+            <TextInput
+              accessibilityLabel="WhatsApp de El Salvador, ocho dígitos"
+              value={formatSalvadorPhone(phone)}
+              maxLength={9}
+              onChangeText={(text) => setPhone(salvadorLocalDigits(text))}
+              onBlur={() => markTouched("phone")}
+              placeholder="7000 0000"
+              placeholderTextColor={C.tertiary}
+              keyboardType="phone-pad"
+              textContentType="telephoneNumber"
+              autoComplete="tel-national"
+              style={[groupedStyles.input, groupedStyles.inputLeft]}
+            />
+          </GroupedField>
+        </GroupedSection>
+        <FieldError message={clientError} />
       </View>
 
-      <View style={s.card}>
-        <View style={s.stepHeader}>
-          <View style={s.stepBadge}>
-            <Text style={s.stepNumber}>3</Text>
-          </View>
-          <View style={s.flex}>
-            <Text style={s.sectionHeading}>Abono y entrega</Text>
-            <Text style={s.smallLabel}>
-              Puedes registrar pagos o la fecha después
-            </Text>
-          </View>
-        </View>
-        <Field
-          label="Primer abono"
-          value={amount}
-          set={(val) => {
-            setAmount(val);
-            markTouched("deposit");
-          }}
-          placeholder="0.00"
-          prefix="$"
-          numeric
-          optional
-          error={visibleError("deposit")}
-          onBlur={() => markTouched("deposit")}
-        />
+      <View style={s.section}>
+        <GroupedSection
+          header="Pago"
+          footer={
+            selectedProduct
+              ? remaining > 0
+                ? `Restan ${money(remaining)} después del anticipo.`
+                : "Queda pagado por completo."
+              : undefined
+          }
+        >
+          <GroupedRow
+            label="Precio"
+            value={selectedProduct ? money(selectedProduct.price) : "—"}
+          />
+          <GroupedField label="Anticipo hoy">
+            <TextInput
+              accessibilityLabel="Anticipo de hoy"
+              value={amount}
+              onChangeText={(text) => {
+                setAmount(sanitizeDecimalInput(text));
+                markTouched("deposit");
+              }}
+              onBlur={() => markTouched("deposit")}
+              placeholder="$0"
+              placeholderTextColor={C.tertiary}
+              keyboardType="decimal-pad"
+              style={[groupedStyles.input, s.accentInput]}
+            />
+          </GroupedField>
+          <DateField
+            variant="row"
+            label="Entrega"
+            value={due}
+            onChange={(val) => {
+              setDue(val);
+              markTouched("due");
+            }}
+            error={visibleError("due")}
+          />
+        </GroupedSection>
         {selectedProduct && (
-          <View style={s.quickRow}>
-            <Chip
-              label="Sin abono"
-              selected={amount === ""}
-              onPress={() => {
-                selectionFeedback();
-                setAmount("");
-              }}
-            />
-            <Chip
-              label={`25% (${money(roundCents(selectedProduct.price * 0.25))})`}
-              selected={
-                amount === formatAmountInput(selectedProduct.price * 0.25)
-              }
-              onPress={() => {
-                selectionFeedback();
-                setAmount(formatAmountInput(selectedProduct.price * 0.25));
-                markTouched("deposit");
-              }}
-            />
-            <Chip
-              label={`50% (${money(roundCents(selectedProduct.price * 0.5))})`}
-              selected={
-                amount === formatAmountInput(selectedProduct.price * 0.5)
-              }
-              onPress={() => {
-                selectionFeedback();
-                setAmount(formatAmountInput(selectedProduct.price * 0.5));
-                markTouched("deposit");
-              }}
-            />
+          <View style={s.chips}>
+            {depositChoices.map((value, index) => (
+              <Chip
+                key={value}
+                label={`${index === 0 ? "25%" : "50%"} · ${money(value)}`}
+                selected={amount === formatAmountInput(value)}
+                onPress={() => {
+                  selectionFeedback();
+                  setAmount(formatAmountInput(value));
+                  markTouched("deposit");
+                }}
+              />
+            ))}
             <Chip
               label="Pago total"
               selected={amount === formatAmountInput(selectedProduct.price)}
@@ -320,65 +361,20 @@ export function NewReservationForm({
             />
           </View>
         )}
-        <DateField
-          value={due}
-          onChange={(val) => {
-            setDue(val);
-            markTouched("due");
-          }}
-          error={visibleError("due")}
-        />
+        <FieldError message={paymentError} />
       </View>
 
-      {selectedProduct && (
-        <View style={s.summaryCard}>
-          <View style={s.summaryTop}>
-            <ProductImage uri={selectedProduct.image} style={s.summaryImage} />
-            <View style={s.flex}>
-              <Text style={s.summaryLabel}>Resumen del apartado</Text>
-              <Text style={s.summaryProduct} numberOfLines={1}>
-                {selectedProduct.name}
-              </Text>
-            </View>
-          </View>
-          <View style={s.summaryGrid}>
-            <AmountColumns
-              items={[
-                { label: "Precio", value: money(selectedProduct.price) },
-                { label: "Abono", value: money(validDeposit), color: C.green },
-                { label: "Saldo", value: money(remaining), color: C.accent },
-              ]}
-            />
-          </View>
-          <View style={s.progress}>
-            <ProgressFill ratio={ratio} color={C.green} />
-          </View>
-        </View>
-      )}
-
-      <Btn
-        label="Crear apartado"
-        icon="checkmark-circle-outline"
-        tone="accent"
-        onPress={addReservation}
-      />
+      <Btn label="Crear apartado" onPress={addReservation} />
     </>
   );
 }
 
 const s = StyleSheet.create({
-  ...commonStyles,
-  flex: { flex: 1 },
-  pressed: { opacity: 0.7 },
-  emptyCard: {
-    backgroundColor: C.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 28,
-    alignItems: "center",
-    gap: 14,
-  },
+  flex: { flex: 1, minWidth: 0 },
+  stretch: { alignSelf: "stretch" },
+  pressed: { opacity: 0.6 },
+  section: { gap: 8 },
+  empty: { alignItems: "center", gap: 10, paddingTop: 24 },
   emptyIcon: {
     width: 56,
     height: 56,
@@ -387,86 +383,57 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  centerText: { textAlign: "center" },
-  card: {
-    backgroundColor: C.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 18,
-    gap: 16,
-    ...cardElevation,
+  emptyTitle: {
+    fontSize: 22,
+    fontWeight: "700",
+    letterSpacing: -0.6,
+    color: C.dark,
+    textAlign: "center",
   },
-  stepHeader: {
+  emptyText: {
+    fontSize: 17,
+    lineHeight: 23,
+    color: C.secondary,
+    textAlign: "center",
+    paddingBottom: 12,
+  },
+  productRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
   },
-  stepBadge: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: C.dark,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  stepNumber: { color: "#fff", fontSize: 14, fontWeight: "700" },
-  suggestions: {
-    backgroundColor: C.bg,
+  productPhoto: {
+    width: 48,
+    height: 48,
     borderRadius: 12,
-    borderWidth: 1,
-    borderColor: C.borderSubtle,
-    padding: 8,
-    gap: 4,
-  },
-  suggestionLabel: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: C.secondary,
-    paddingHorizontal: 6,
-    paddingBottom: 2,
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
-  },
-  suggestionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 9,
-    borderRadius: 8,
-    backgroundColor: C.surface,
-  },
-  suggestionName: { flex: 1, fontSize: 14, fontWeight: "600", color: C.dark },
-  suggestionPhone: { fontSize: 12, color: C.secondary },
-  quickRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  summaryCard: {
-    backgroundColor: C.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 18,
-    gap: 14,
-    ...cardElevation,
-  },
-  summaryTop: { flexDirection: "row", alignItems: "center", gap: 12 },
-  summaryImage: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
     backgroundColor: C.wash,
   },
-  summaryLabel: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: C.secondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.7,
+  productName: {
+    fontSize: 17,
+    fontWeight: "500",
+    letterSpacing: -0.4,
+    color: C.dark,
   },
-  summaryProduct: { fontSize: 15, fontWeight: "600", color: C.dark },
-  summaryGrid: {
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderColor: C.borderSubtle,
+  productMeta: { fontSize: 13, color: C.secondary },
+  link: { fontSize: 15, color: C.accent },
+  picker: {
+    backgroundColor: C.surface,
+    borderRadius: 14,
+    padding: 12,
   },
+  suggestion: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 16,
+    minHeight: 44,
+    backgroundColor: C.accentSoft,
+  },
+  suggestionName: { flex: 1, fontSize: 15, fontWeight: "500", color: C.dark },
+  suggestionPhone: { fontSize: 13, color: C.secondary },
+  prefix: { fontSize: 17, letterSpacing: -0.4, color: C.secondary },
+  accentInput: { color: C.accent },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 4 },
 });

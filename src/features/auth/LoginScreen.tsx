@@ -1,5 +1,9 @@
-import { PasswordField } from "@/components/inputs/PasswordField";
-import { Btn, Field } from "@/components/ui";
+import {
+  GroupedField,
+  GroupedSection,
+  groupedStyles,
+} from "@/components/grouped";
+import { Btn, FieldError, Icon } from "@/components/ui";
 import { hasAuthErrors, validateLoginFields } from "@/domain/auth";
 import {
   errorFeedback,
@@ -8,7 +12,7 @@ import {
 } from "@/services/feedback";
 import { useAuthActions } from "@/state/AuthProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C, cardElevation } from "@/theme";
+import { C } from "@/theme";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   useCallback,
@@ -40,6 +44,7 @@ export function LoginScreen() {
   const [touched, setTouched] = useState<TouchedFields>({});
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const fieldErrors = useMemo(
     () => validateLoginFields({ email, password }),
@@ -105,103 +110,116 @@ export function LoginScreen() {
   return (
     <AuthShell
       title="Inicia sesión"
-      subtitle="Accede a tus apartados, clientes y pagos sincronizados."
+      subtitle="Accede a tus apartados, clientas y pagos sincronizados."
+      footer={
+        <Btn
+          label={busy ? "Ingresando…" : "Iniciar sesión"}
+          disabled={busy}
+          onPress={() => void submit()}
+        />
+      }
     >
       <BiometricQuickAccess busy={busy} onBusyChange={setBusy} />
 
-      <View style={s.card}>
-        <Field
-          label="Correo electrónico"
-          value={email}
-          set={setEmail}
-          placeholder="tu@negocio.com"
-          autoCapitalize="none"
-          autoComplete="email"
-          autoCorrect={false}
-          keyboardType="email-address"
-          textContentType="emailAddress"
-          returnKeyType="next"
-          onSubmitEditing={() => passwordRef.current?.focus()}
-          error={visibleError("email")}
-          onBlur={() => markTouched("email")}
-        />
-        <PasswordField
-          inputRef={passwordRef}
-          label="Contraseña"
-          value={password}
-          onChange={setPassword}
-          placeholder="Tu contraseña"
-          returnKeyType="done"
-          onSubmitEditing={() => void submit()}
-          error={visibleError("password")}
-          onBlur={() => markTouched("password")}
-        />
+      <View style={s.section}>
+        <GroupedSection header="O con tu correo">
+          <GroupedField label="Correo">
+            <TextInput
+              accessibilityLabel="Correo electrónico"
+              value={email}
+              onChangeText={setEmail}
+              onBlur={() => markTouched("email")}
+              placeholder="tu@negocio.com"
+              placeholderTextColor={C.tertiary}
+              autoCapitalize="none"
+              autoComplete="email"
+              autoCorrect={false}
+              keyboardType="email-address"
+              textContentType="emailAddress"
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()}
+              style={[groupedStyles.input, groupedStyles.inputLeft]}
+            />
+          </GroupedField>
+          <GroupedField label="Contraseña">
+            <TextInput
+              ref={passwordRef}
+              accessibilityLabel="Contraseña"
+              value={password}
+              onChangeText={setPassword}
+              onBlur={() => markTouched("password")}
+              placeholder="Requerida"
+              placeholderTextColor={C.tertiary}
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
+              autoComplete="current-password"
+              textContentType="password"
+              returnKeyType="done"
+              onSubmitEditing={() => void submit()}
+              style={[groupedStyles.input, groupedStyles.inputLeft]}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+              }
+              hitSlop={10}
+              onPress={() => setShowPassword((value) => !value)}
+            >
+              <Icon
+                name={showPassword ? "eye-off-outline" : "eye-outline"}
+                size={20}
+                color={C.muted}
+              />
+            </Pressable>
+          </GroupedField>
+        </GroupedSection>
+        <FieldError message={visibleError("email") ?? visibleError("password")} />
         <Pressable
           accessibilityRole="button"
           onPress={openForgot}
           hitSlop={8}
-          style={({ pressed }) => [s.forgotBtn, pressed && s.pressed]}
+          style={({ pressed }) => [s.forgot, pressed && s.pressed]}
         >
-          <Text style={s.forgotText}>¿Olvidaste tu contraseña?</Text>
+          <Text style={s.link}>¿Olvidaste tu contraseña?</Text>
         </Pressable>
-        <Btn
-          label={busy ? "Ingresando…" : "Iniciar sesión"}
-          tone="accent"
-          disabled={busy}
-          onPress={() => void submit()}
-        />
-        {__DEV__ && (
-          <Btn
-            label="Rellenar cuenta demo"
-            secondary
-            small
-            disabled={busy}
-            onPress={() => {
-              selectionFeedback();
-              setEmail(DEMO_EMAIL);
-              setPassword(DEMO_PASSWORD);
-            }}
-          />
-        )}
       </View>
+
+      {__DEV__ && (
+        <Btn
+          label="Rellenar cuenta demo"
+          secondary
+          small
+          disabled={busy}
+          onPress={() => {
+            selectionFeedback();
+            setEmail(DEMO_EMAIL);
+            setPassword(DEMO_PASSWORD);
+          }}
+        />
+      )}
 
       <SocialAuthButtons busy={busy} onApple={() => void handleApple()} />
 
-      <View style={s.footer}>
-        <Text style={s.footerText}>¿Aún no tienes cuenta?</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={openRegister}
-          hitSlop={10}
-          style={({ pressed }) => pressed && s.pressed}
-        >
-          <Text style={s.footerLink}>Crear cuenta</Text>
-        </Pressable>
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        onPress={openRegister}
+        hitSlop={10}
+        style={({ pressed }) => [s.footer, pressed && s.pressed]}
+      >
+        <Text style={s.footerText}>
+          ¿Aún no tienes cuenta? <Text style={s.link}>Crear cuenta</Text>
+        </Text>
+      </Pressable>
     </AuthShell>
   );
 }
 
 const s = StyleSheet.create({
-  card: {
-    backgroundColor: C.surface,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 20,
-    gap: 16,
-    ...cardElevation,
-  },
-  forgotBtn: { alignSelf: "flex-end", paddingVertical: 2 },
-  forgotText: { fontSize: 13, fontWeight: "600", color: C.accent },
-  pressed: { opacity: 0.65 },
-  footer: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingTop: 4,
-  },
-  footerText: { fontSize: 14, color: C.secondary },
-  footerLink: { fontSize: 14, fontWeight: "700", color: C.dark },
+  section: { gap: 10 },
+  forgot: { paddingHorizontal: 16, paddingVertical: 4 },
+  link: { fontSize: 15, fontWeight: "500", color: C.accent },
+  pressed: { opacity: 0.55 },
+  footer: { alignItems: "center", paddingVertical: 6 },
+  footerText: { fontSize: 15, color: C.secondary },
 });

@@ -5,7 +5,7 @@ const subScreenOptions = {
   headerShown: true,
   title: "",
   headerBackTitle: "Atrás",
-  headerTintColor: C.dark,
+  headerTintColor: C.accent,
   headerShadowVisible: false,
   headerStyle: { backgroundColor: C.bg },
 } as const;

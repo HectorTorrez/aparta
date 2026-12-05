@@ -33,7 +33,13 @@ const PRESETS = [
   { label: "+30 días", days: 30 },
 ];
 
-export function DateField({ value, onChange, error }: DateFieldProps) {
+export function DateField({
+  value,
+  onChange,
+  error,
+  variant = "field",
+  label: rowLabel = "Entrega",
+}: DateFieldProps) {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isCompact = width < 560;
@@ -81,6 +87,172 @@ export function DateField({ value, onChange, error }: DateFieldProps) {
     onChange(iso);
     setOpen(false);
   };
+
+  const sheet = (
+    <BottomSheet
+      visible={open}
+      onClose={() => setOpen(false)}
+      closeLabel="Cerrar calendario"
+      docked={isCompact}
+      style={[
+        s.sheet,
+        isCompact && [
+          s.sheetBottom,
+          { paddingBottom: Math.max(insets.bottom, 16) + 8 },
+        ],
+      ]}
+    >
+      {isCompact && <View style={s.grabber} />}
+
+      <View style={s.sheetHeader}>
+        <View style={s.flex}>
+          <Text style={s.sheetEyebrow}>FECHA DE ENTREGA</Text>
+          <Text style={s.sheetTitle} numberOfLines={1}>
+            {value ? longDateLabel(value) : "Selecciona un día"}
+          </Text>
+        </View>
+        <PressableScale
+          accessibilityLabel="Cerrar calendario"
+          onPress={() => setOpen(false)}
+          scale={0.95}
+          hitSlop={8}
+          style={s.closeBtn}
+        >
+          <Icon name="close" size={20} color={C.dark} />
+        </PressableScale>
+      </View>
+
+      <View style={s.monthBar}>
+        <PressableScale
+          accessibilityLabel="Mes anterior"
+          disabled={!canGoPrev}
+          onPress={() => shiftMonth(-1)}
+          scale={0.95}
+          hitSlop={8}
+          style={s.navBtn}
+        >
+          <Icon
+            name="chevron-back"
+            size={18}
+            color={canGoPrev ? C.dark : C.border}
+          />
+        </PressableScale>
+        <Text style={s.monthLabel}>
+          {monthYearLabel(cursor.year, cursor.month)}
+        </Text>
+        <PressableScale
+          accessibilityLabel="Mes siguiente"
+          onPress={() => shiftMonth(1)}
+          scale={0.95}
+          hitSlop={8}
+          style={s.navBtn}
+        >
+          <Icon name="chevron-forward" size={18} color={C.dark} />
+        </PressableScale>
+      </View>
+
+      <View style={s.weekdayRow}>
+        {WEEKDAYS.map((dayName) => (
+          <Text key={dayName} style={s.weekdayText}>
+            {dayName}
+          </Text>
+        ))}
+      </View>
+
+      <View style={s.grid}>
+        {cells.map((cell, index) => {
+          if (!cell) {
+            return <View key={`empty-${index}`} style={s.daySlot} />;
+          }
+          const isPast = cell.iso < currentDay;
+          const isToday = cell.iso === currentDay;
+          const isSelected = cell.iso === value;
+          return (
+            <View key={cell.iso} style={s.daySlot}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={longDateLabel(cell.iso)}
+                accessibilityState={{
+                  selected: isSelected,
+                  disabled: isPast,
+                }}
+                disabled={isPast}
+                hitSlop={4}
+                onPress={() => pickDate(cell.iso)}
+                style={({ pressed }) => [
+                  s.dayCircle,
+                  isToday && !isSelected && s.dayToday,
+                  isSelected && s.daySelected,
+                  pressed && !isPast && s.pressed,
+                ]}
+              >
+                <Text
+                  style={[
+                    s.dayText,
+                    isPast && s.dayPast,
+                    isToday && !isSelected && s.dayTodayText,
+                    isSelected && s.daySelectedText,
+                  ]}
+                >
+                  {cell.day}
+                </Text>
+              </Pressable>
+            </View>
+          );
+        })}
+      </View>
+
+      <View style={s.sheetFooter}>
+        <View style={s.flex}>
+          <Btn
+            label="Elegir hoy"
+            secondary
+            small
+            onPress={() => pickDate(currentDay)}
+          />
+        </View>
+        {!!value && (
+          <View style={s.flex}>
+            <Btn
+              label="Quitar fecha"
+              secondary
+              small
+              onPress={() => {
+                selectionFeedback();
+                onChange("");
+                setOpen(false);
+              }}
+            />
+          </View>
+        )}
+      </View>
+    </BottomSheet>
+  );
+
+  if (variant === "row")
+    return (
+      <>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            value ? `${rowLabel}: ${label}` : `Elegir ${rowLabel.toLowerCase()}`
+          }
+          accessibilityState={{ expanded: open }}
+          onPress={openCalendar}
+          style={({ pressed }) => [s.row, pressed && s.rowPressed]}
+        >
+          <Text style={s.rowLabel}>{rowLabel}</Text>
+          <Text
+            style={[s.rowValue, !!error && s.rowError]}
+            numberOfLines={1}
+          >
+            {value ? longDateLabel(value) : "Por coordinar"}
+          </Text>
+          <Icon name="chevron-expand" size={14} color={C.tertiary} />
+        </Pressable>
+        {sheet}
+      </>
+    );
 
   return (
     <View style={s.group}>
@@ -150,150 +322,24 @@ export function DateField({ value, onChange, error }: DateFieldProps) {
 
       <FieldError message={error} />
 
-      <BottomSheet
-        visible={open}
-        onClose={() => setOpen(false)}
-        closeLabel="Cerrar calendario"
-        docked={isCompact}
-        style={[
-          s.sheet,
-          isCompact && [
-            s.sheetBottom,
-            { paddingBottom: Math.max(insets.bottom, 16) + 8 },
-          ],
-        ]}
-      >
-        {isCompact && <View style={s.grabber} />}
-
-        <View style={s.sheetHeader}>
-          <View style={s.flex}>
-            <Text style={s.sheetEyebrow}>FECHA DE ENTREGA</Text>
-            <Text style={s.sheetTitle} numberOfLines={1}>
-              {value ? longDateLabel(value) : "Selecciona un día"}
-            </Text>
-          </View>
-          <PressableScale
-            accessibilityLabel="Cerrar calendario"
-            onPress={() => setOpen(false)}
-            scale={0.95}
-            hitSlop={8}
-            style={s.closeBtn}
-          >
-            <Icon name="close" size={20} color={C.dark} />
-          </PressableScale>
-        </View>
-
-        <View style={s.monthBar}>
-          <PressableScale
-            accessibilityLabel="Mes anterior"
-            disabled={!canGoPrev}
-            onPress={() => shiftMonth(-1)}
-            scale={0.95}
-            hitSlop={8}
-            style={s.navBtn}
-          >
-            <Icon
-              name="chevron-back"
-              size={18}
-              color={canGoPrev ? C.dark : C.border}
-            />
-          </PressableScale>
-          <Text style={s.monthLabel}>
-            {monthYearLabel(cursor.year, cursor.month)}
-          </Text>
-          <PressableScale
-            accessibilityLabel="Mes siguiente"
-            onPress={() => shiftMonth(1)}
-            scale={0.95}
-            hitSlop={8}
-            style={s.navBtn}
-          >
-            <Icon name="chevron-forward" size={18} color={C.dark} />
-          </PressableScale>
-        </View>
-
-        <View style={s.weekdayRow}>
-          {WEEKDAYS.map((dayName) => (
-            <Text key={dayName} style={s.weekdayText}>
-              {dayName}
-            </Text>
-          ))}
-        </View>
-
-        <View style={s.grid}>
-          {cells.map((cell, index) => {
-            if (!cell) {
-              return <View key={`empty-${index}`} style={s.daySlot} />;
-            }
-            const isPast = cell.iso < currentDay;
-            const isToday = cell.iso === currentDay;
-            const isSelected = cell.iso === value;
-            return (
-              <View key={cell.iso} style={s.daySlot}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={longDateLabel(cell.iso)}
-                  accessibilityState={{
-                    selected: isSelected,
-                    disabled: isPast,
-                  }}
-                  disabled={isPast}
-                  hitSlop={4}
-                  onPress={() => pickDate(cell.iso)}
-                  style={({ pressed }) => [
-                    s.dayCircle,
-                    isToday && !isSelected && s.dayToday,
-                    isSelected && s.daySelected,
-                    pressed && !isPast && s.pressed,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      s.dayText,
-                      isPast && s.dayPast,
-                      isToday && !isSelected && s.dayTodayText,
-                      isSelected && s.daySelectedText,
-                    ]}
-                  >
-                    {cell.day}
-                  </Text>
-                </Pressable>
-              </View>
-            );
-          })}
-        </View>
-
-        <View style={s.sheetFooter}>
-          <View style={s.flex}>
-            <Btn
-              label="Elegir hoy"
-              secondary
-              small
-              onPress={() => pickDate(currentDay)}
-            />
-          </View>
-          {!!value && (
-            <View style={s.flex}>
-              <Btn
-                label="Quitar fecha"
-                secondary
-                small
-                onPress={() => {
-                  selectionFeedback();
-                  onChange("");
-                  setOpen(false);
-                }}
-              />
-            </View>
-          )}
-        </View>
-      </BottomSheet>
+      {sheet}
     </View>
   );
 }
 
 const s = StyleSheet.create({
   group: { gap: 8 },
+  row: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 16,
+  },
+  rowPressed: { backgroundColor: C.border },
+  rowLabel: { flex: 1, fontSize: 17, letterSpacing: -0.4, color: C.dark },
+  rowValue: { fontSize: 17, letterSpacing: -0.4, color: C.secondary },
+  rowError: { color: C.danger },
   flex: { flex: 1, minWidth: 0 },
   pressed: { opacity: 0.65 },
   labelRow: {
@@ -330,7 +376,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   value: { flex: 1, fontSize: 16, fontWeight: "500", color: C.dark },
-  placeholder: { color: "#96998D", fontWeight: "400" },
+  placeholder: { color: C.muted, fontWeight: "400" },
   clearIcon: { padding: 4 },
   presets: { gap: 8, paddingVertical: 2 },
   sheet: {
@@ -446,7 +492,7 @@ const s = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   dayPast: {
-    color: "#C5C7BE",
+    color: C.tertiary,
     fontWeight: "400",
   },
   dayTodayText: {

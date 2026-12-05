@@ -1,23 +1,46 @@
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 export const C = {
-  accent: "#B4432C",
-  accentSoft: "#F9ECE8",
-  dark: "#292D25",
-  darkSoft: "#3B4136",
-  muted: "#898D80",
-  secondary: "#6C7164",
-  border: "#DCDDD4",
-  borderSubtle: "#E9EAE2",
-  bg: "#F6F5F0",
-  green: "#3E6242",
-  greenSoft: "#E7F0E6",
-  danger: "#B43C2E",
-  dangerSoft: "#FCEEEB",
+  accent: "#0A7C6E",
+  accentSoft: "#E3F1EF",
+  dark: "#000000",
+  darkSoft: "#1C1C1E",
+  muted: "#8E8E93",
+  secondary: "#6C6C70",
+  tertiary: "#C4C4C7",
+  border: "#E5E5EA",
+  borderSubtle: "#EFEFF4",
+  bg: "#F2F2F7",
+  green: "#0A7C6E",
+  greenSoft: "#E3F1EF",
+  danger: "#D70015",
+  dangerSoft: "#FDE8EA",
   surface: "#FFFFFF",
-  wash: "#ECEEE5",
+  wash: "#F2F2F7",
+  fill: "rgba(118, 118, 128, 0.12)",
+  glass: "rgba(249, 249, 249, 0.78)",
 };
+
+export const TAB_BAR_CLEARANCE = Platform.OS === "web" ? 112 : 32;
+
+export const WALLET_COLORS = [
+  "#2F4858",
+  "#8E3B2F",
+  "#4E5D3A",
+  "#5B4A6B",
+  "#7A5C2E",
+] as const;
+
+export const type = {
+  largeTitle: { fontSize: 34, fontWeight: "700", letterSpacing: -0.9 },
+  title: { fontSize: 22, fontWeight: "700", letterSpacing: -0.6 },
+  headline: { fontSize: 17, fontWeight: "600", letterSpacing: -0.4 },
+  body: { fontSize: 17, letterSpacing: -0.4 },
+  subhead: { fontSize: 15, letterSpacing: -0.2 },
+  footnote: { fontSize: 13 },
+  caption: { fontSize: 12 },
+} as const;
 export const cardElevation = {
-  boxShadow: "0 1px 2px rgba(41, 45, 37, 0.04), 0 4px 12px rgba(41, 45, 37, 0.03)",
+  boxShadow: "0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 16px rgba(0, 0, 0, 0.05)",
 } as const;
 export const commonStyles = StyleSheet.create({
   fieldLabel: { color: C.dark, fontSize: 14, fontWeight: "600" },
@@ -58,7 +81,7 @@ export const commonStyles = StyleSheet.create({
   progress: {
     height: 8,
     borderRadius: 999,
-    backgroundColor: "#E4E7DC",
+    backgroundColor: C.border,
     overflow: "hidden",
   },
   progressFill: {
@@ -66,7 +89,7 @@ export const commonStyles = StyleSheet.create({
     backgroundColor: C.green,
     borderRadius: 999,
   },
-  footerText: { color: "#b5aebd", fontSize: 8 },
+  footerText: { color: C.tertiary, fontSize: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   between: {
     flexDirection: "row",

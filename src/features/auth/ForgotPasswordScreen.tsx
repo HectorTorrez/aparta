@@ -3,7 +3,7 @@ import { validateForgotPasswordEmail } from "@/domain/auth";
 import { errorFeedback, successFeedback } from "@/services/feedback";
 import { useAuthActions } from "@/state/AuthProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C, cardElevation } from "@/theme";
+import { C } from "@/theme";
 import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -111,21 +111,15 @@ export function ForgotPasswordScreen() {
 const s = StyleSheet.create({
   card: {
     backgroundColor: C.surface,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: C.border,
+    borderRadius: 14,
     padding: 20,
     gap: 16,
-    ...cardElevation,
   },
   successCard: {
     backgroundColor: C.surface,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: C.border,
+    borderRadius: 14,
     padding: 24,
     gap: 14,
-    ...cardElevation,
   },
   successIcon: {
     width: 56,

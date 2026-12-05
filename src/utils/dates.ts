@@ -34,6 +34,8 @@ const monthFormatter = new Intl.DateTimeFormat("es-SV", {
   year: "numeric",
 });
 
+const monthOnlyFormatter = new Intl.DateTimeFormat("es-SV", { month: "long" });
+
 export const atLocalNoon = (date: string) => new Date(`${date}T12:00:00`);
 
 export function dateLabel(date: string, currentYear = new Date().getFullYear()) {
@@ -56,6 +58,13 @@ export const dateTimeLabel = (timestamp: string | number) =>
 
 export const monthYearLabel = (year: number, monthIndex: number) =>
   monthFormatter.format(new Date(year, monthIndex, 1, 12));
+
+export function monthLabel(date: string, currentYear = new Date().getFullYear()) {
+  const value = atLocalNoon(date);
+  return value.getFullYear() === currentYear
+    ? monthOnlyFormatter.format(value)
+    : monthFormatter.format(value);
+}
 
 export type CalendarCell = { iso: string; day: number } | null;
 

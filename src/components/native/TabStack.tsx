@@ -1,60 +1,48 @@
-import { Stack, router } from "expo-router";
-import { Pressable, StyleSheet } from "react-native";
+import { Stack } from "expo-router";
+import type { ReactNode } from "react";
+import { Platform } from "react-native";
 import { C } from "../../theme";
-import { Icon } from "../ui";
+import type { IconName } from "../ui";
+import { HeaderActions, type HeaderCreateRoute } from "./HeaderActions";
 
 export function TabStack({
   title,
-  action,
+  createRoute,
+  createLabel,
+  createIcon,
+  children,
 }: {
   title: string;
-  action: "profile" | "new" | "product";
+  createRoute: HeaderCreateRoute;
+  createLabel: string;
+  createIcon?: IconName;
+  children?: ReactNode;
 }) {
   return (
     <Stack
       screenOptions={{
         title,
         headerShown: true,
-        headerTitleStyle: { color: C.dark, fontSize: 17, fontWeight: "700" },
-        headerLargeTitleEnabled: false,
+        headerLargeTitle: Platform.OS === "ios",
+        headerLargeTitleShadowVisible: false,
         headerShadowVisible: false,
-        headerStyle: { backgroundColor: C.bg },
-        headerTintColor: C.dark,
-        contentStyle: { backgroundColor: C.bg },
+        headerLargeStyle: { backgroundColor: C.surface },
+        headerLargeTitleStyle: { color: C.dark, fontWeight: "700" },
+        headerTitleStyle: { color: C.dark, fontSize: 17, fontWeight: "600" },
+        headerStyle: { backgroundColor: C.surface },
+        headerTintColor: C.accent,
+        contentStyle: { backgroundColor: C.surface },
         headerRight: () => (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              action === "profile"
-                ? "Mi cuenta"
-                : action === "product"
-                  ? "Agregar producto"
-                  : "Nuevo apartado"
-            }
-            hitSlop={8}
-            onPress={() => router.push(`/${action}`)}
-            style={({ pressed }) => [s.action, pressed && s.pressed]}
-          >
-            <Icon
-              name={action === "profile" ? "person-circle-outline" : "add"}
-              color={C.dark}
-              size={action === "profile" ? 26 : 24}
-            />
-          </Pressable>
+          <HeaderActions
+            createRoute={createRoute}
+            createLabel={createLabel}
+            createIcon={createIcon}
+          />
         ),
       }}
     >
       <Stack.Screen name="index" options={{ title }} />
+      {children}
     </Stack>
   );
 }
-
-const s = StyleSheet.create({
-  action: {
-    minWidth: 44,
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pressed: { opacity: 0.55 },
-});
