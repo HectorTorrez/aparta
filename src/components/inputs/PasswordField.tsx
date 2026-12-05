@@ -1,5 +1,12 @@
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useState, type ComponentRef, type Ref } from "react";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type TextInputProps,
+} from "react-native";
 import { passwordStrength } from "../../domain/auth";
 import { C, commonStyles } from "../../theme";
 import { FieldError, Icon } from "../ui";
@@ -13,6 +20,10 @@ export function PasswordField({
   onBlur,
   showStrength = false,
   autoComplete = "current-password",
+  textContentType,
+  returnKeyType,
+  onSubmitEditing,
+  inputRef,
 }: {
   label: string;
   value: string;
@@ -22,6 +33,10 @@ export function PasswordField({
   onBlur?: () => void;
   showStrength?: boolean;
   autoComplete?: "current-password" | "new-password";
+  textContentType?: TextInputProps["textContentType"];
+  returnKeyType?: TextInputProps["returnKeyType"];
+  onSubmitEditing?: () => void;
+  inputRef?: Ref<ComponentRef<typeof TextInput>>;
 }) {
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
@@ -44,6 +59,7 @@ export function PasswordField({
         ]}
       >
         <TextInput
+          ref={inputRef}
           accessibilityLabel={label}
           value={value}
           onChangeText={onChange}
@@ -58,6 +74,12 @@ export function PasswordField({
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete={autoComplete}
+          textContentType={
+            textContentType ??
+            (autoComplete === "new-password" ? "newPassword" : "password")
+          }
+          returnKeyType={returnKeyType}
+          onSubmitEditing={onSubmitEditing}
           style={s.input}
         />
         <Pressable

@@ -1,30 +1,55 @@
-import { StyleSheet, Text, View } from "react-native";
+import * as AppleAuthentication from "expo-apple-authentication";
+import { useEffect, useState } from "react";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { Icon, PressableScale } from "../../components/ui";
 import { C } from "../../theme";
 
 export function SocialAuthButtons({
   busy,
   onApple,
+  showDivider = true,
+  label = "Continuar con Apple",
 }: {
   busy: boolean;
   onApple: () => void;
+  showDivider?: boolean;
+  label?: string;
 }) {
+  const [appleAvailable, setAppleAvailable] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    let active = true;
+    AppleAuthentication.isAvailableAsync()
+      .then((available) => {
+        if (active) setAppleAvailable(available);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!appleAvailable) return null;
+
   return (
     <View style={s.group}>
-      <View style={s.dividerRow}>
-        <View style={s.line} />
-        <Text style={s.dividerText}>o continúa con</Text>
-        <View style={s.line} />
-      </View>
+      {showDivider && (
+        <View style={s.dividerRow}>
+          <View style={s.line} />
+          <Text style={s.dividerText}>o continúa con</Text>
+          <View style={s.line} />
+        </View>
+      )}
       <PressableScale
-        accessibilityLabel="Continuar con Apple"
+        accessibilityLabel={label}
         disabled={busy}
         onPress={onApple}
         scale={0.98}
         style={s.appleBtn}
       >
         <Icon name="logo-apple" size={19} color="#fff" />
-        <Text style={s.appleText}>Continuar con Apple</Text>
+        <Text style={s.appleText}>{label}</Text>
       </PressableScale>
     </View>
   );

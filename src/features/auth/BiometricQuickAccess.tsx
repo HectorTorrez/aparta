@@ -1,0 +1,219 @@
+import { BottomSheet } from "@/components/BottomSheet";
+import { Icon, PressableScale } from "@/components/ui";
+import type { AuthUser } from "@/domain/auth";
+import {
+  errorFeedback,
+  selectionFeedback,
+  successFeedback,
+} from "@/services/feedback";
+import { useAuthActions, useAuthBiometrics } from "@/state/AuthProvider";
+import { useNotify } from "@/state/ToastProvider";
+import { C, cardElevation } from "@/theme";
+import { initials } from "@/utils/format";
+import { useCallback, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+export function BiometricQuickAccess({
+  busy,
+  onBusyChange,
+}: {
+  busy: boolean;
+  onBusyChange: (busy: boolean) => void;
+}) {
+  const auth = useAuthActions();
+  const biometrics = useAuthBiometrics();
+  const notify = useNotify();
+  const insets = useSafeAreaInsets();
+  const [accounts, setAccounts] = useState<AuthUser[]>([]);
+  const [chooserOpen, setChooserOpen] = useState(false);
+
+  const closeChooser = useCallback(() => setChooserOpen(false), []);
+
+  const handleBiometrics = async () => {
+    if (busy) return;
+    selectionFeedback();
+    onBusyChange(true);
+    try {
+      const result = await auth.signInWithBiometrics();
+      if (result.kind === "signed_in") {
+        successFeedback();
+        notify(`Hola, ${result.session.user.owner}.`);
+      } else if (result.kind === "choose") {
+        setAccounts(result.accounts);
+        setChooserOpen(true);
+      }
+    } catch (cause) {
+      errorFeedback();
+      notify(
+        cause instanceof Error
+          ? cause.message
+          : "No pudimos verificar tu identidad.",
+        "error",
+      );
+    } finally {
+      onBusyChange(false);
+    }
+  };
+
+  const pickAccount = async (userId: string) => {
+    if (busy) return;
+    selectionFeedback();
+    onBusyChange(true);
+    try {
+      const session = await auth.completeBiometricAccount(userId);
+      setChooserOpen(false);
+      successFeedback();
+      notify(`Hola, ${session.user.owner}.`);
+    } catch (cause) {
+      setChooserOpen(false);
+      errorFeedback();
+      notify(
+        cause instanceof Error
+          ? cause.message
+          : "No pudimos restaurar esta cuenta.",
+        "error",
+      );
+    } finally {
+      onBusyChange(false);
+    }
+  };
+
+  if (!biometrics.enabled) return null;
+
+  return (
+    <>
+      <PressableScale
+        accessibilityLabel={`Ingresar con ${biometrics.capability.label}`}
+        disabled={busy}
+        onPress={() => void handleBiometrics()}
+        scale={0.98}
+        style={s.bioCard}
+      >
+        <View style={s.bioIcon}>
+          <Icon
+            name={biometrics.capability.icon}
+            size={22}
+            color={C.accent}
+          />
+        </View>
+        <View style={s.flex}>
+          <Text style={s.bioTitle}>
+            Ingresar con {biometrics.capability.label}
+          </Text>
+          <Text style={s.bioSubtitle}>
+            {biometrics.count > 1
+              ? "Elige tu negocio después de verificar"
+              : "Acceso rápido a tu cuenta guardada"}
+          </Text>
+        </View>
+        <Icon name="chevron-forward" size={18} color={C.muted} />
+      </PressableScale>
+
+      <BottomSheet
+        visible={chooserOpen}
+        onClose={closeChooser}
+        closeLabel="Cerrar selector de cuenta"
+        style={[s.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}
+      >
+        <View style={s.grabber} />
+        <Text style={s.sheetTitle}>Elige tu negocio</Text>
+        <Text style={s.sheetSubtitle}>
+          Selecciona la cuenta con la que deseas ingresar.
+        </Text>
+        <View style={s.accountList}>
+          {accounts.map((account) => (
+            <PressableScale
+              key={account.id}
+              accessibilityLabel={`Ingresar a ${account.storeName}`}
+              disabled={busy}
+              onPress={() => void pickAccount(account.id)}
+              scale={0.985}
+              style={s.accountRow}
+            >
+              <View style={s.avatar}>
+                <Text style={s.avatarText}>
+                  {initials(account.storeName || account.owner)}
+                </Text>
+              </View>
+              <View style={s.flex}>
+                <Text style={s.accountStore} numberOfLines={1}>
+                  {account.storeName}
+                </Text>
+                <Text style={s.accountOwner} numberOfLines={1}>
+                  {account.owner}
+                </Text>
+              </View>
+              <Icon name="chevron-forward" size={16} color={C.muted} />
+            </PressableScale>
+          ))}
+        </View>
+      </BottomSheet>
+    </>
+  );
+}
+
+const s = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  bioCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: C.surface,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: "#E8C6BD",
+    padding: 15,
+    ...cardElevation,
+  },
+  bioIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: C.accentSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  bioTitle: { fontSize: 15, fontWeight: "700", color: C.dark },
+  bioSubtitle: { fontSize: 13, color: C.secondary, marginTop: 1 },
+  sheet: {
+    backgroundColor: C.surface,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 20,
+    paddingTop: 12,
+    gap: 12,
+  },
+  grabber: {
+    width: 38,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: C.border,
+    alignSelf: "center",
+    marginBottom: 4,
+  },
+  sheetTitle: { fontSize: 18, fontWeight: "700", color: C.dark },
+  sheetSubtitle: { fontSize: 14, color: C.secondary },
+  accountList: { gap: 8, paddingTop: 4 },
+  accountRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: C.bg,
+    borderWidth: 1,
+    borderColor: C.borderSubtle,
+  },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: C.accentSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { fontSize: 13, fontWeight: "700", color: C.accent },
+  accountStore: { fontSize: 15, fontWeight: "700", color: C.dark },
+  accountOwner: { fontSize: 13, color: C.secondary },
+});

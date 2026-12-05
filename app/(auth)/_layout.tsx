@@ -1,6 +1,15 @@
 import { Stack } from "expo-router";
 import { C } from "../../src/theme";
 
+const subScreenOptions = {
+  headerShown: true,
+  title: "",
+  headerBackTitle: "Atrás",
+  headerTintColor: C.dark,
+  headerShadowVisible: false,
+  headerStyle: { backgroundColor: C.bg },
+} as const;
+
 export default function AuthLayout() {
   return (
     <Stack
@@ -9,29 +18,10 @@ export default function AuthLayout() {
         contentStyle: { backgroundColor: C.bg },
       }}
     >
-      <Stack.Screen name="login" />
-      <Stack.Screen
-        name="register"
-        options={{
-          headerShown: true,
-          title: "",
-          headerBackTitle: "Atrás",
-          headerTintColor: C.dark,
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: C.bg },
-        }}
-      />
-      <Stack.Screen
-        name="forgot-password"
-        options={{
-          headerShown: true,
-          title: "",
-          headerBackTitle: "Atrás",
-          headerTintColor: C.dark,
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: C.bg },
-        }}
-      />
+      <Stack.Screen name="welcome" />
+      <Stack.Screen name="login" options={subScreenOptions} />
+      <Stack.Screen name="register" options={subScreenOptions} />
+      <Stack.Screen name="forgot-password" options={subScreenOptions} />
     </Stack>
   );
 }

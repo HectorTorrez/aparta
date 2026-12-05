@@ -13,6 +13,7 @@ import {
   type AccessibilityState,
   type ImageStyle,
   type StyleProp,
+  type TextInputProps,
   type ViewStyle,
 } from "react-native";
 import {
@@ -296,6 +297,13 @@ export function Field({
   optional = false,
   onBlur,
   autoCapitalize,
+  autoComplete,
+  autoCorrect,
+  keyboardType,
+  textContentType,
+  returnKeyType,
+  onSubmitEditing,
+  inputRef,
   maxLength,
 }: {
   label: string;
@@ -309,6 +317,13 @@ export function Field({
   optional?: boolean;
   onBlur?: () => void;
   autoCapitalize?: "none" | "sentences" | "words" | "characters";
+  autoComplete?: TextInputProps["autoComplete"];
+  autoCorrect?: boolean;
+  keyboardType?: TextInputProps["keyboardType"];
+  textContentType?: TextInputProps["textContentType"];
+  returnKeyType?: TextInputProps["returnKeyType"];
+  onSubmitEditing?: () => void;
+  inputRef?: React.Ref<React.ComponentRef<typeof TextInput>>;
   maxLength?: number;
 }) {
   const [focused, setFocused] = useState(false);
@@ -330,6 +345,7 @@ export function Field({
       >
         {prefix && <Text style={s.prefix}>{prefix}</Text>}
         <TextInput
+          ref={inputRef}
           style={s.fieldInput}
           accessibilityLabel={label}
           value={value}
@@ -341,8 +357,13 @@ export function Field({
           }}
           placeholder={placeholder}
           placeholderTextColor="#96998D"
-          keyboardType={numeric ? "decimal-pad" : "default"}
+          keyboardType={keyboardType ?? (numeric ? "decimal-pad" : "default")}
           autoCapitalize={autoCapitalize ?? (numeric ? "none" : "sentences")}
+          autoComplete={autoComplete}
+          autoCorrect={autoCorrect}
+          textContentType={textContentType}
+          returnKeyType={returnKeyType}
+          onSubmitEditing={onSubmitEditing}
           maxLength={maxLength}
         />
         <View style={s.clearSlot}>

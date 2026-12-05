@@ -1,7 +1,7 @@
 import { StyleSheet, Text, useWindowDimensions } from "react-native";
 import Animated, {
-  FadeInDown,
-  FadeOutDown,
+  FadeInUp,
+  FadeOutUp,
   ReduceMotion,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,10 +10,10 @@ import { C } from "../theme";
 import { EASE_OUT } from "./motion";
 import { Icon } from "./ui";
 
-const entering = FadeInDown.duration(220)
+const entering = FadeInUp.duration(220)
   .easing(EASE_OUT)
   .reduceMotion(ReduceMotion.System);
-const exiting = FadeOutDown.duration(180)
+const exiting = FadeOutUp.duration(180)
   .easing(EASE_OUT)
   .reduceMotion(ReduceMotion.System);
 
@@ -26,12 +26,13 @@ export function Toast() {
   return (
     <Animated.View
       key={toast.id}
+      pointerEvents="none"
       entering={entering}
       exiting={exiting}
       style={[
         styles.toast,
         isError && styles.toastError,
-        { maxWidth: width - 32, bottom: insets.bottom + 84 },
+        { maxWidth: width - 32, top: Math.max(insets.top, 12) + 8 },
       ]}
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
@@ -49,6 +50,7 @@ export function Toast() {
 const styles = StyleSheet.create({
   toast: {
     position: "absolute",
+    zIndex: 100,
     alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",

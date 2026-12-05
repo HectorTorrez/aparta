@@ -5,11 +5,11 @@ App en español para ventas por apartados, construida con React Native, Expo y E
 ## Ejecutar
 
 ```sh
-npm install
-npm run ios
+pnpm install
+pnpm run ios
 ```
 
-`npm run ios` arranca Metro y abre Expo Go en un simulador de iOS. También puedes usar `npm start` para escanear el QR en un teléfono, `npm run android` o `npm run web`.
+`pnpm run ios` arranca Metro y abre Expo Go en un simulador de iOS. También puedes usar `pnpm start` para escanear el QR en un teléfono, `pnpm run android` o `pnpm run web`.
 
 ## Pantallas
 
@@ -49,17 +49,17 @@ El enlace del cliente incluye una copia de su apartado en el fragmento de la URL
 
 Los enlaces abren `/apartado`, una página de consulta sin navegación del vendedor ni acceso a sus datos locales. Si no hay enlace o está dañado, se muestra un mensaje para solicitar uno completo al vendedor.
 
-Durante el desarrollo, `.env.local` puede definir `EXPO_PUBLIC_CLIENT_URL=http://localhost:8081` y la web se inicia con `npm run web -- --port 8081`. Esa dirección funciona en el simulador iOS y en el navegador del mismo equipo; no es accesible para clientes externos. En un teléfono físico se necesita la IP local del equipo en la misma red.
+Durante el desarrollo, `.env.local` puede definir `EXPO_PUBLIC_CLIENT_URL=http://localhost:8081` y la web se inicia con `pnpm run web -- --port 8081`. Esa dirección funciona en el simulador iOS y en el navegador del mismo equipo; no es accesible para clientes externos. En un teléfono físico se necesita la IP local del equipo en la misma red.
 
 La publicación está pendiente. Cuando se publique, se sustituirá `EXPO_PUBLIC_CLIENT_URL` por la URL pública y se reiniciará Metro (o se recompilará la app). Si no hay URL configurada, el botón avisa que la página aún no está disponible; nunca reemplaza el enlace por un texto de saldo.
 
 ## Validación
 
 ```sh
-npm run check
-npm run doctor
-npm run build
-npx expo export --platform ios --platform android
+pnpm run check
+pnpm run doctor
+pnpm run build
+pnpm exec expo export --platform ios --platform android
 ```
 
 React Doctor corre sin telemetría. Las pruebas cubren saldos, estados, filtros y búsqueda, clientes, validación de formularios, transiciones del negocio, guardado diferido, consulta de enlaces, el resumen y la regla de no usar comentarios. La app se abrió en el simulador de iOS para inspeccionar pestañas, listas, detalle y formularios. La vibración, el teclado y el rendimiento de las animaciones deben verificarse también en un dispositivo físico y una compilación de producción.

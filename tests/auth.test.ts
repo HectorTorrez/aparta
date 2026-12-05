@@ -9,6 +9,8 @@ import {
   passwordStrength,
   validateForgotPasswordEmail,
   validateLoginFields,
+  validateRegisterBusinessStep,
+  validateRegisterCredentialsStep,
   validateRegisterFields,
 } from "../src/domain/auth.ts";
 
@@ -61,6 +63,39 @@ test("validateRegisterFields exige coincidencia de contraseñas y campos complet
     confirmPassword: "Password123",
   });
   assert.equal(hasAuthErrors(valid), false);
+});
+
+test("valida cada paso del registro por separado", () => {
+  const badBusiness = validateRegisterBusinessStep({
+    owner: "V",
+    storeName: "",
+  });
+  assert.equal(hasAuthErrors(badBusiness), true);
+  assert.ok(badBusiness.owner);
+  assert.ok(badBusiness.storeName);
+
+  const okBusiness = validateRegisterBusinessStep({
+    owner: "Valeria Gómez",
+    storeName: "Tienda Aurora",
+  });
+  assert.equal(hasAuthErrors(okBusiness), false);
+
+  const badCredentials = validateRegisterCredentialsStep({
+    email: "mal",
+    password: "123",
+    confirmPassword: "456",
+  });
+  assert.equal(hasAuthErrors(badCredentials), true);
+  assert.ok(badCredentials.email);
+  assert.ok(badCredentials.password);
+  assert.ok(badCredentials.confirmPassword);
+
+  const okCredentials = validateRegisterCredentialsStep({
+    email: "valeria@aurora.sv",
+    password: "Password123",
+    confirmPassword: "Password123",
+  });
+  assert.equal(hasAuthErrors(okCredentials), false);
 });
 
 test("validateForgotPasswordEmail valida el correo de recuperación", () => {

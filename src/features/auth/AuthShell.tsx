@@ -1,3 +1,4 @@
+import { ProgressFill } from "@/components/ui";
 import type { ReactNode } from "react";
 import {
   KeyboardAvoidingView,
@@ -8,16 +9,20 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { C } from "../../theme";
+import { C, commonStyles } from "../../theme";
 
 export function AuthShell({
   title,
   subtitle,
-  showBrand = true,
+  eyebrow,
+  stepProgress,
+  showBrand = false,
   children,
 }: {
   title: string;
   subtitle: string;
+  eyebrow?: string;
+  stepProgress?: number;
   showBrand?: boolean;
   children: ReactNode;
 }) {
@@ -34,14 +39,21 @@ export function AuthShell({
           contentInsetAdjustmentBehavior="never"
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
+          showsVerticalScrollIndicator={false}
           contentContainerStyle={[
             s.scroll,
             showBrand ? s.scrollCentered : s.scrollCompact,
           ]}
         >
           <View style={s.container}>
+            {typeof stepProgress === "number" && (
+              <View style={s.progressTrack}>
+                <ProgressFill ratio={stepProgress} color={C.accent} />
+              </View>
+            )}
             <View style={s.header}>
               {showBrand && <Text style={s.brand}>aparta</Text>}
+              {eyebrow && <Text style={commonStyles.eyebrow}>{eyebrow}</Text>}
               <Text style={s.title}>{title}</Text>
               <Text style={s.subtitle}>{subtitle}</Text>
             </View>
@@ -59,7 +71,7 @@ const s = StyleSheet.create({
   scroll: {
     flexGrow: 1,
     paddingHorizontal: 20,
-    paddingBottom: 16,
+    paddingBottom: 24,
     alignItems: "center",
   },
   scrollCentered: {
@@ -67,13 +79,19 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   scrollCompact: {
-    paddingTop: 4,
+    paddingTop: 6,
     justifyContent: "flex-start",
   },
   container: {
     width: "100%",
     maxWidth: 440,
     gap: 18,
+  },
+  progressTrack: {
+    height: 4,
+    borderRadius: 999,
+    backgroundColor: C.wash,
+    overflow: "hidden",
   },
   header: { gap: 6 },
   brand: {

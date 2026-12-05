@@ -25,6 +25,6 @@ Expo Router app (React Native + web) for managing layaway reservations. UI copy 
 
 ## Commands
 
-- `npm run check` runs the typecheck and all tests. Run it before finishing any change.
-- `npm test` runs the tests only.
-- `npm run build` exports the web build.
+- `pnpm run check` runs the typecheck and all tests. Run it before finishing any change.
+- `pnpm test` runs the tests only.
+- `pnpm run build` exports the web build.

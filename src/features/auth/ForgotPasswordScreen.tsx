@@ -88,6 +88,12 @@ export function ForgotPasswordScreen() {
           set={setEmail}
           placeholder="tu@negocio.com"
           autoCapitalize="none"
+          autoComplete="email"
+          autoCorrect={false}
+          keyboardType="email-address"
+          textContentType="emailAddress"
+          returnKeyType="send"
+          onSubmitEditing={() => void submit()}
           error={emailError}
           onBlur={() => setTouched(true)}
         />

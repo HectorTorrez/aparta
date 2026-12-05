@@ -50,21 +50,14 @@ function RootNavigation() {
   useEffect(() => {
     if (!authReady || !storeReady) return;
     if (!signedIn && !inAuthGroup) {
-      router.replace("/(auth)/login");
+      router.replace("/(auth)/welcome");
     } else if (signedIn && inAuthGroup) {
-      router.replace("/");
+      router.replace("/(tabs)/(home)");
     }
   }, [authReady, storeReady, signedIn, inAuthGroup]);
 
-  if (!storeReady || !authReady)
-    return (
-      <View style={s.loading}>
-        <ActivityIndicator color={C.accent} />
-      </View>
-    );
-
   return (
-    <>
+    <View style={s.root}>
       <StatusBar style="dark" />
       <Stack
         screenOptions={{
@@ -122,9 +115,14 @@ function RootNavigation() {
           }}
         />
       </Stack>
+      {(!storeReady || !authReady) && (
+        <View style={s.loadingOverlay}>
+          <ActivityIndicator color={C.accent} />
+        </View>
+      )}
       <Toast />
       <FixtureToggle />
-    </>
+    </View>
   );
 }
 
@@ -156,8 +154,13 @@ export default function RootLayout() {
 
 const s = StyleSheet.create({
   root: { flex: 1 },
-  loading: {
-    flex: 1,
+  loadingOverlay: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 50,
     justifyContent: "center",
     alignItems: "center",
     backgroundColor: C.bg,

@@ -23,26 +23,37 @@ export type LoginInput = {
   password: string;
 };
 
-export type RegisterInput = {
+export type RegisterBusinessInput = {
   owner: string;
   storeName: string;
+};
+
+export type RegisterCredentialsInput = {
   email: string;
   password: string;
   confirmPassword: string;
 };
+
+export type RegisterInput = RegisterBusinessInput & RegisterCredentialsInput;
 
 export type LoginFieldErrors = {
   email?: string;
   password?: string;
 };
 
-export type RegisterFieldErrors = {
+export type RegisterBusinessFieldErrors = {
   owner?: string;
   storeName?: string;
+};
+
+export type RegisterCredentialsFieldErrors = {
   email?: string;
   password?: string;
   confirmPassword?: string;
 };
+
+export type RegisterFieldErrors = RegisterBusinessFieldErrors &
+  RegisterCredentialsFieldErrors;
 
 export type PasswordStrength = {
   score: 0 | 1 | 2 | 3;
@@ -81,10 +92,10 @@ export function validateLoginFields(input: LoginInput): LoginFieldErrors {
   return errors;
 }
 
-export function validateRegisterFields(
-  input: RegisterInput,
-): RegisterFieldErrors {
-  const errors: RegisterFieldErrors = {};
+export function validateRegisterBusinessStep(
+  input: RegisterBusinessInput,
+): RegisterBusinessFieldErrors {
+  const errors: RegisterBusinessFieldErrors = {};
   if (!input.owner.trim()) errors.owner = "Escribe tu nombre.";
   else if (input.owner.trim().length < 2)
     errors.owner = "Tu nombre debe tener al menos 2 caracteres.";
@@ -96,6 +107,13 @@ export function validateRegisterFields(
     errors.storeName = "El nombre del negocio debe tener al menos 2 caracteres.";
   else if (Array.from(input.storeName.trim()).length > STORE_NAME_MAX)
     errors.storeName = `Usa máximo ${STORE_NAME_MAX} caracteres.`;
+  return errors;
+}
+
+export function validateRegisterCredentialsStep(
+  input: RegisterCredentialsInput,
+): RegisterCredentialsFieldErrors {
+  const errors: RegisterCredentialsFieldErrors = {};
   if (!input.email.trim()) errors.email = "Escribe tu correo electrónico.";
   else if (!isValidEmail(input.email))
     errors.email = "Escribe un correo electrónico válido.";
@@ -107,6 +125,15 @@ export function validateRegisterFields(
   else if (input.confirmPassword !== input.password)
     errors.confirmPassword = "Las contraseñas no coinciden.";
   return errors;
+}
+
+export function validateRegisterFields(
+  input: RegisterInput,
+): RegisterFieldErrors {
+  return {
+    ...validateRegisterBusinessStep(input),
+    ...validateRegisterCredentialsStep(input),
+  };
 }
 
 export function validateForgotPasswordEmail(email: string): string | undefined {

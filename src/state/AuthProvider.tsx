@@ -188,10 +188,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return next;
       },
       register: async (input) => {
-        const next = await registerWithEmail(input);
-        await saveAuthSession(next);
-        setSessionState(next);
-        return next;
+        return registerWithEmail(input);
       },
       signInWithSocial: async (provider) => {
         const next = await loginWithSocial(provider);

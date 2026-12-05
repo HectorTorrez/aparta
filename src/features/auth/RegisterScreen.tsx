@@ -1,7 +1,13 @@
-import { PERSON_NAME_MAX, STORE_NAME_MAX } from "@/domain/limits";
 import { PasswordField } from "@/components/inputs/PasswordField";
-import { Btn, Field } from "@/components/ui";
-import { hasAuthErrors, validateRegisterFields } from "@/domain/auth";
+import { Btn, Field, Icon } from "@/components/ui";
+import {
+  hasAuthErrors,
+  normalizeEmail,
+  validateRegisterBusinessStep,
+  validateRegisterCredentialsStep,
+  validateRegisterFields,
+} from "@/domain/auth";
+import { PERSON_NAME_MAX, STORE_NAME_MAX } from "@/domain/limits";
 import {
   errorFeedback,
   selectionFeedback,
@@ -10,13 +16,22 @@ import {
 import { useAuthActions } from "@/state/AuthProvider";
 import { useNotify } from "@/state/ToastProvider";
 import { C, cardElevation } from "@/theme";
+import { initials } from "@/utils/format";
 import { router } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+} from "react";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { AuthShell } from "./AuthShell";
 import { SocialAuthButtons } from "./SocialAuthButtons";
 
-const openLogin = () => router.back();
+const openLogin = () => router.replace("/(auth)/login");
+
+type RegisterStep = "business" | "credentials";
 
 type TouchedFields = {
   owner?: boolean;
@@ -29,44 +44,83 @@ type TouchedFields = {
 export function RegisterScreen() {
   const auth = useAuthActions();
   const notify = useNotify();
+  const storeNameRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const confirmRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const [step, setStep] = useState<RegisterStep>("business");
   const [owner, setOwner] = useState("");
   const [storeName, setStoreName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [touched, setTouched] = useState<TouchedFields>({});
-  const [submitted, setSubmitted] = useState(false);
+  const [businessSubmitted, setBusinessSubmitted] = useState(false);
+  const [credentialsSubmitted, setCredentialsSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const fieldErrors = useMemo(
+  const businessErrors = useMemo(
+    () => validateRegisterBusinessStep({ owner, storeName }),
+    [owner, storeName],
+  );
+
+  const credentialsErrors = useMemo(
     () =>
-      validateRegisterFields({
-        owner,
-        storeName,
+      validateRegisterCredentialsStep({
         email,
         password,
         confirmPassword,
       }),
-    [owner, storeName, email, password, confirmPassword],
+    [email, password, confirmPassword],
   );
 
-  const visibleError = (field: keyof TouchedFields) =>
-    submitted || touched[field] ? fieldErrors[field] : undefined;
+  const visibleBusinessError = (field: "owner" | "storeName") =>
+    businessSubmitted || touched[field] ? businessErrors[field] : undefined;
+
+  const visibleCredentialsError = (
+    field: "email" | "password" | "confirmPassword",
+  ) =>
+    credentialsSubmitted || touched[field]
+      ? credentialsErrors[field]
+      : undefined;
 
   const markTouched = useCallback((field: keyof TouchedFields) => {
     setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
   }, []);
 
+  const continueToCredentials = () => {
+    setBusinessSubmitted(true);
+    const errors = validateRegisterBusinessStep({ owner, storeName });
+    if (hasAuthErrors(errors)) {
+      errorFeedback();
+      return;
+    }
+    selectionFeedback();
+    setStep("credentials");
+  };
+
+  const backToBusiness = () => {
+    selectionFeedback();
+    setStep("business");
+  };
+
   const submit = async () => {
     if (busy) return;
-    setSubmitted(true);
+    setBusinessSubmitted(true);
+    setCredentialsSubmitted(true);
     const input = { owner, storeName, email, password, confirmPassword };
-    if (hasAuthErrors(validateRegisterFields(input))) return;
+    if (hasAuthErrors(validateRegisterFields(input))) {
+      errorFeedback();
+      return;
+    }
     setBusy(true);
     try {
       await auth.register(input);
       successFeedback();
-      notify("Cuenta creada. ¡Bienvenido a Aparta!");
+      notify("Cuenta creada. Inicia sesión para continuar.");
+      router.replace({
+        pathname: "/(auth)/login",
+        params: { email: normalizeEmail(email) },
+      });
     } catch (cause) {
       errorFeedback();
       notify(
@@ -80,12 +134,12 @@ export function RegisterScreen() {
     }
   };
 
-  const handleSocial = async (provider: "google" | "apple") => {
+  const handleApple = async () => {
     if (busy) return;
     selectionFeedback();
     setBusy(true);
     try {
-      const session = await auth.signInWithSocial(provider);
+      const session = await auth.signInWithSocial("apple");
       if (session) {
         successFeedback();
         notify("Cuenta conectada.");
@@ -103,58 +157,161 @@ export function RegisterScreen() {
     }
   };
 
+  const previewStore = storeName.trim() || "Tu negocio";
+  const previewOwner = owner.trim() || "Tu nombre";
+
+  if (step === "business") {
+    return (
+      <AuthShell
+        eyebrow="Paso 1 de 2"
+        stepProgress={0.5}
+        title="Cuéntanos de tu negocio"
+        subtitle="Así aparecerá tu tienda en los comprobantes que compartas con tus clientes."
+      >
+        <View style={s.previewBanner}>
+          <View style={s.previewAvatar}>
+            <Text style={s.previewAvatarText}>
+              {initials(storeName.trim() || owner.trim() || "AP")}
+            </Text>
+          </View>
+          <View style={s.flex}>
+            <Text
+              style={[s.previewStore, !storeName.trim() && s.previewMuted]}
+              numberOfLines={1}
+            >
+              {previewStore}
+            </Text>
+            <Text style={s.previewOwner} numberOfLines={1}>
+              {previewOwner}
+            </Text>
+          </View>
+        </View>
+
+        <View style={s.card}>
+          <Field
+            label="Tu nombre"
+            maxLength={PERSON_NAME_MAX}
+            value={owner}
+            set={setOwner}
+            placeholder="Ej. Valeria Gómez"
+            autoCapitalize="words"
+            autoComplete="name"
+            textContentType="name"
+            returnKeyType="next"
+            onSubmitEditing={() => storeNameRef.current?.focus()}
+            error={visibleBusinessError("owner")}
+            onBlur={() => markTouched("owner")}
+          />
+          <Field
+            inputRef={storeNameRef}
+            label="Nombre de tu negocio"
+            maxLength={STORE_NAME_MAX}
+            value={storeName}
+            set={setStoreName}
+            placeholder="Ej. Tienda Aurora"
+            autoCapitalize="words"
+            returnKeyType="next"
+            onSubmitEditing={continueToCredentials}
+            error={visibleBusinessError("storeName")}
+            onBlur={() => markTouched("storeName")}
+          />
+          <Btn
+            label="Continuar"
+            icon="arrow-forward"
+            tone="accent"
+            disabled={busy}
+            onPress={continueToCredentials}
+          />
+        </View>
+
+        <SocialAuthButtons busy={busy} onApple={() => void handleApple()} />
+
+        <View style={s.footer}>
+          <Text style={s.footerText}>¿Ya tienes cuenta?</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={openLogin}
+            hitSlop={10}
+            style={({ pressed }) => pressed && s.pressed}
+          >
+            <Text style={s.footerLink}>Iniciar sesión</Text>
+          </Pressable>
+        </View>
+      </AuthShell>
+    );
+  }
+
   return (
     <AuthShell
-      showBrand={false}
-      title="Crea tu cuenta"
-      subtitle="Configura tu negocio en menos de un minuto."
+      eyebrow="Paso 2 de 2"
+      stepProgress={1}
+      title="Protege tu cuenta"
+      subtitle="Usa tu correo y una contraseña para guardar y sincronizar tus apartados."
     >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Editar datos del negocio"
+        onPress={backToBusiness}
+        style={({ pressed }) => [s.summaryRow, pressed && s.pressed]}
+      >
+        <View style={s.summaryAvatar}>
+          <Text style={s.summaryAvatarText}>
+            {initials(storeName.trim() || owner.trim())}
+          </Text>
+        </View>
+        <View style={s.flex}>
+          <Text style={s.summaryStore} numberOfLines={1}>
+            {storeName.trim()}
+          </Text>
+          <Text style={s.summaryOwner} numberOfLines={1}>
+            {owner.trim()}
+          </Text>
+        </View>
+        <View style={s.editPill}>
+          <Icon name="pencil-outline" size={13} color={C.secondary} />
+          <Text style={s.editText}>Editar</Text>
+        </View>
+      </Pressable>
+
       <View style={s.card}>
-        <Field
-          label="Tu nombre"
-          maxLength={PERSON_NAME_MAX}
-          value={owner}
-          set={setOwner}
-          placeholder="Ej. Valeria Gómez"
-          autoCapitalize="words"
-          error={visibleError("owner")}
-          onBlur={() => markTouched("owner")}
-        />
-        <Field
-          label="Nombre de tu negocio"
-          maxLength={STORE_NAME_MAX}
-          value={storeName}
-          set={setStoreName}
-          placeholder="Ej. Tienda Aurora"
-          error={visibleError("storeName")}
-          onBlur={() => markTouched("storeName")}
-        />
         <Field
           label="Correo electrónico"
           value={email}
           set={setEmail}
           placeholder="tu@negocio.com"
           autoCapitalize="none"
-          error={visibleError("email")}
+          autoComplete="email"
+          autoCorrect={false}
+          keyboardType="email-address"
+          textContentType="emailAddress"
+          returnKeyType="next"
+          onSubmitEditing={() => passwordRef.current?.focus()}
+          error={visibleCredentialsError("email")}
           onBlur={() => markTouched("email")}
         />
         <PasswordField
+          inputRef={passwordRef}
           label="Contraseña"
           value={password}
           onChange={setPassword}
           placeholder="Mínimo 8 caracteres"
           autoComplete="new-password"
+          returnKeyType="next"
+          onSubmitEditing={() => confirmRef.current?.focus()}
           showStrength
-          error={visibleError("password")}
+          error={visibleCredentialsError("password")}
           onBlur={() => markTouched("password")}
         />
         <PasswordField
+          inputRef={confirmRef}
           label="Confirmar contraseña"
           value={confirmPassword}
           onChange={setConfirmPassword}
           placeholder="Repite tu contraseña"
           autoComplete="new-password"
-          error={visibleError("confirmPassword")}
+          returnKeyType="done"
+          onSubmitEditing={() => void submit()}
+          error={visibleCredentialsError("confirmPassword")}
           onBlur={() => markTouched("confirmPassword")}
         />
         <Btn
@@ -163,26 +320,104 @@ export function RegisterScreen() {
           disabled={busy}
           onPress={() => void submit()}
         />
-      </View>
-
-      <SocialAuthButtons busy={busy} onApple={() => void handleSocial("apple")} />
-
-      <View style={s.footer}>
-        <Text style={s.footerText}>¿Ya tienes cuenta?</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={openLogin}
-          hitSlop={10}
-          style={({ pressed }) => pressed && s.pressed}
-        >
-          <Text style={s.footerLink}>Iniciar sesión</Text>
-        </Pressable>
+        <Btn
+          label="Volver al paso anterior"
+          secondary
+          small
+          disabled={busy}
+          onPress={backToBusiness}
+        />
       </View>
     </AuthShell>
   );
 }
 
 const s = StyleSheet.create({
+  flex: { flex: 1, minWidth: 0 },
+  previewBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: C.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: C.borderSubtle,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  previewAvatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: C.accentSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  previewAvatarText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: C.accent,
+  },
+  previewStore: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: C.dark,
+  },
+  previewMuted: {
+    color: C.muted,
+  },
+  previewOwner: {
+    fontSize: 13,
+    color: C.secondary,
+    marginTop: 1,
+  },
+  summaryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: C.surface,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: C.border,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  summaryAvatar: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: C.greenSoft,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  summaryAvatarText: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: C.green,
+  },
+  summaryStore: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: C.dark,
+  },
+  summaryOwner: {
+    fontSize: 12,
+    color: C.secondary,
+  },
+  editPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: C.wash,
+  },
+  editText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: C.secondary,
+  },
   card: {
     backgroundColor: C.surface,
     borderRadius: 20,
