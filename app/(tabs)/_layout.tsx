@@ -31,6 +31,13 @@ export default function TabLayout() {
           md="group"
         />
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="reportes">
+        <NativeTabs.Trigger.Label>Reportes</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{ default: "chart.bar", selected: "chart.bar.fill" }}
+          md="bar_chart"
+        />
+      </NativeTabs.Trigger>
     </NativeTabs>
   );
 }

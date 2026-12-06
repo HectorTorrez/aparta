@@ -154,7 +154,7 @@ export function ReservationList({
               accessibilityLabel="Buscar apartados"
               value={query}
               onChangeText={setQuery}
-              placeholder="Buscar clienta, producto o folio"
+              placeholder="Buscar cliente, producto o folio"
               placeholderTextColor={C.muted}
               style={s.input}
               returnKeyType="search"
@@ -198,7 +198,7 @@ export function ReservationList({
           </Text>
           <Text style={s.emptyText}>
             {reservations.length === 0
-              ? "Cada apartado aparece aquí como una tarjeta. Registra el anticipo y comparte el enlace con tu clienta."
+              ? "Cada apartado aparece aquí como una tarjeta. Registra el anticipo y comparte el enlace con tu cliente."
               : "Prueba otro filtro o busca con otras palabras."}
           </Text>
           <View style={s.emptyButton}>

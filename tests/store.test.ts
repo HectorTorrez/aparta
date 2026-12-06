@@ -3,15 +3,18 @@ import test from "node:test";
 import { balance } from "../src/domain/reservations.ts";
 import { initialStore } from "../src/domain/seed.ts";
 import {
+  addClient,
   addProduct,
   addReservation,
   cancelReservation,
+  createClient,
   createProduct,
   createReservation,
   deleteProduct,
   markDelivered,
   parseStoredStore,
   recordPayment,
+  updateClient,
   updateProductStock,
   updateProfile,
 } from "../src/domain/store.ts";
@@ -154,4 +157,44 @@ test("cancelar un apartado no entregado devuelve 1 unidad al stock", () => {
   const delivered = initialStore.reservations.find((item) => item.delivered)!;
   const afterDeliveredCancel = cancelReservation(initialStore, delivered.id);
   assert.equal(afterDeliveredCancel.products, initialStore.products);
+});
+
+test("crear y editar clientes deduplica por teléfono y actualiza sus apartados inmutablemente", () => {
+  const created = createClient(
+    { name: "  Rosa   Pérez ", phone: "+503 7999 0000" },
+    "2026-12-05",
+    123,
+  );
+  assert.deepEqual(created, {
+    id: "c123",
+    name: "Rosa Pérez",
+    phone: "50379990000",
+    createdAt: "2026-12-05",
+  });
+
+  const withClient = addClient(initialStore, created);
+  assert.equal(withClient.clients.length, initialStore.clients.length + 1);
+  assert.equal(addClient(withClient, { ...created, id: "c999" }), withClient);
+
+  const maria = initialStore.clients[0];
+  const updated = updateClient(withClient, {
+    id: maria.id,
+    previousKey: `phone:${maria.phone}`,
+    name: "María Fernanda",
+    phone: "50378887777",
+  });
+  assert.equal(updated.clients[0].name, "María Fernanda");
+  assert.equal(updated.clients[0].phone, "50378887777");
+  assert.equal(updated.clients[1], withClient.clients[1]);
+  assert.equal(updated.reservations[0].client, "María Fernanda");
+  assert.equal(updated.reservations[0].phone, "50378887777");
+  assert.equal(updated.reservations[1], withClient.reservations[1]);
+
+  const conflicting = updateClient(updated, {
+    id: maria.id,
+    previousKey: "phone:50378887777",
+    name: "María Fernanda",
+    phone: initialStore.clients[1].phone,
+  });
+  assert.equal(conflicting, updated);
 });

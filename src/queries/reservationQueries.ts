@@ -4,7 +4,13 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { Payment, Product, Reservation, Store } from "../domain/types";
+import type {
+  Client,
+  Payment,
+  Product,
+  Reservation,
+  Store,
+} from "../domain/types";
 import { errorFeedback } from "../services/feedback";
 import {
   apiCancelReservation,
@@ -25,6 +31,8 @@ import { queryKeys, type QueryScope } from "./keys";
 import { STALE_TIME_MS } from "./queryClient";
 import { extractErrorMessage } from "./queryState";
 import { useStoreScope } from "./useStoreScope";
+
+export const EMPTY_RESERVATIONS: Reservation[] = [];
 
 export function reservationsQueryOptions(
   scope: QueryScope,
@@ -77,6 +85,7 @@ export function useCreateReservationMutation() {
     onMutate: async (reservation) => {
       const reservationsKey = queryKeys.reservations.list(scope);
       const productsKey = queryKeys.products.list(scope);
+      const clientsKey = queryKeys.clients.list(scope);
       await Promise.all([
         queryClient.cancelQueries({
           queryKey: queryKeys.reservations.all(scope),
@@ -84,14 +93,19 @@ export function useCreateReservationMutation() {
         queryClient.cancelQueries({
           queryKey: queryKeys.products.all(scope),
         }),
+        queryClient.cancelQueries({
+          queryKey: queryKeys.clients.all(scope),
+        }),
       ]);
       const previousReservations =
         queryClient.getQueryData<Reservation[]>(reservationsKey);
       const previousProducts = queryClient.getQueryData<Product[]>(productsKey);
+      const previousClients = queryClient.getQueryData<Client[]>(clientsKey);
       const next = applyReservationCreate(
         previousProducts,
         previousReservations,
         reservation,
+        previousClients,
       );
       queryClient.setQueryData<Reservation[]>(
         reservationsKey,
@@ -100,11 +114,16 @@ export function useCreateReservationMutation() {
       if (previousProducts !== undefined) {
         queryClient.setQueryData<Product[]>(productsKey, next.products);
       }
+      if (previousClients !== undefined) {
+        queryClient.setQueryData<Client[]>(clientsKey, next.clients);
+      }
       return {
         previousReservations,
         previousProducts,
+        previousClients,
         reservationsKey,
         productsKey,
+        clientsKey,
       };
     },
     onError: (cause, _reservation, context) => {
@@ -118,6 +137,9 @@ export function useCreateReservationMutation() {
             context.productsKey,
             context.previousProducts,
           );
+        }
+        if (context.previousClients !== undefined) {
+          queryClient.setQueryData(context.clientsKey, context.previousClients);
         }
       }
       errorFeedback();

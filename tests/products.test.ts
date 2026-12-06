@@ -6,7 +6,9 @@ import {
   countByAvailability,
   filterByAvailability,
   filterProducts,
+  normalizeProductImages,
   productCategories,
+  productImages,
   stockLabel,
 } from "../src/domain/products.ts";
 import { countReservationsByFilter } from "../src/domain/reservations.ts";
@@ -76,4 +78,17 @@ test("el catálogo separa productos disponibles y agotados", () => {
     Disponibles: 2,
     Agotados: 1,
   });
+});
+
+test("productImages deduplica y respeta el máximo de 3 fotos", () => {
+  assert.deepEqual(
+    normalizeProductImages([" a.jpg ", "b.jpg", "a.jpg", "c.jpg", "d.jpg"]),
+    ["a.jpg", "b.jpg", "c.jpg"],
+  );
+  assert.deepEqual(
+    productImages({ image: "main.jpg", images: ["second.jpg", "main.jpg", "third.jpg"] }),
+    ["main.jpg", "second.jpg", "third.jpg"],
+  );
+  assert.deepEqual(productImages({ image: "only.jpg" }), ["only.jpg"]);
+  assert.deepEqual(productImages(undefined), []);
 });

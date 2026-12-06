@@ -3,14 +3,17 @@ import test from "node:test";
 import {
   clientProfiles,
   clientStatusLine,
+  collectClientPhones,
   filterClients,
   filterProfiles,
+  findClientByPhone,
   findClientProfile,
+  phoneClientKey,
   splitByBalance,
   summarizeClients,
 } from "../src/domain/clients.ts";
 import { initialStore } from "../src/domain/seed.ts";
-import type { Reservation } from "../src/domain/types.ts";
+import type { Client, Reservation } from "../src/domain/types.ts";
 
 const reservation = (overrides: Partial<Reservation>): Reservation => ({
   ...initialStore.reservations[0],
@@ -43,7 +46,7 @@ test("un cliente con varios apartados aparece una vez con la suma de sus saldos"
   ]);
   assert.equal(clients.length, 2);
   assert.deepEqual(clients[0], {
-    key: "ana|50370000002",
+    key: "phone:50370000002",
     name: "Ana",
     phone: "50370000002",
     pending: 50.3,
@@ -195,4 +198,71 @@ test("la línea de estado prioriza vencidos, luego entregas y luego compras", ()
   assert.equal(lines.Ana.overdue, false);
   assert.match(lines.Ana.text, /^1 apartado · entrega 20 dic/);
   assert.deepEqual(lines.Cris, { text: "1 compra", overdue: false });
+});
+
+test("el teléfono es el común denominador y evita duplicados aunque cambie el nombre", () => {
+  const registered: Client[] = [
+    {
+      id: "c1",
+      name: "María Fernández",
+      phone: "50370001234",
+      createdAt: "2026-10-01",
+    },
+    {
+      id: "c2",
+      name: "Rosa Nueva",
+      phone: "50379998888",
+      createdAt: "2026-11-15",
+    },
+  ];
+  const items = [
+    reservation({
+      id: "AP-1",
+      client: "María",
+      phone: "50370001234",
+      total: 100,
+      payments: [],
+      date: "2026-11-01",
+    }),
+    reservation({
+      id: "AP-2",
+      client: "María F.",
+      phone: "+503 7000 1234",
+      total: 50,
+      payments: [],
+      date: "2026-11-10",
+    }),
+  ];
+  const summaries = summarizeClients(items, registered);
+  assert.equal(summaries.length, 2);
+  assert.equal(summaries[0].name, "María Fernández");
+  assert.equal(summaries[0].pending, 150);
+  assert.equal(summaries[0].reservationCount, 2);
+  assert.equal(summaries[1].name, "Rosa Nueva");
+  assert.equal(summaries[1].reservationCount, 0);
+
+  assert.equal(
+    findClientByPhone(summaries, "+503 7000 1234")?.id,
+    "c1",
+  );
+  assert.deepEqual(
+    [...collectClientPhones(registered, items)].sort(),
+    ["50370001234", "50379998888"],
+  );
+
+  const profiles = clientProfiles(items, "2026-11-20", registered);
+  assert.equal(profiles.length, 2);
+  const rosa = findClientProfile(
+    items,
+    phoneClientKey("50379998888"),
+    "2026-11-20",
+    registered,
+  );
+  assert.ok(rosa);
+  assert.equal(rosa.id, "c2");
+  assert.equal(rosa.since, "2026-11-15");
+  assert.deepEqual(clientStatusLine(rosa, 2026), {
+    text: "Sin apartados",
+    overdue: false,
+  });
 });

@@ -6,8 +6,8 @@ export default function Layout() {
   return (
     <TabStack
       title="Clientes"
-      createRoute="/new"
-      createLabel="Nuevo apartado"
+      createRoute="/cliente"
+      createLabel="Nuevo cliente"
       createIcon="person-add-outline"
     >
       <Stack.Screen

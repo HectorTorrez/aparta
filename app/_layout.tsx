@@ -110,6 +110,14 @@ function RootNavigation() {
             }}
           />
           <Stack.Screen
+            name="cliente"
+            options={{
+              title: "Nuevo cliente",
+              presentation: "modal",
+              headerLeft: CloseSheet,
+            }}
+          />
+          <Stack.Screen
             name="profile"
             options={{
               title: "Cuenta",
@@ -131,7 +139,7 @@ function RootNavigation() {
           <Stack.Screen
             name="client"
             options={{
-              title: "Vista de la clienta",
+              title: "Vista del cliente",
               presentation: "modal",
               headerLeft: CloseSheet,
             }}

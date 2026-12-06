@@ -18,13 +18,19 @@ import { Btn, Icon, ProgressFill } from "../components/ui";
 import { getOverview } from "../domain/overview";
 import { balance } from "../domain/reservations";
 import type { ProductIndex, Reservation, Store } from "../domain/types";
-import { useProductIndex, useProductsQuery } from "../queries/productQueries";
+import { EMPTY_CLIENTS } from "../queries/clientQueries";
+import {
+  EMPTY_PRODUCTS,
+  useProductIndex,
+  useProductsQuery,
+} from "../queries/productQueries";
 import { EMPTY_PROFILE, useProfileQuery } from "../queries/profileQueries";
 import {
   classifyQueryState,
   combineQueryStates,
 } from "../queries/queryState";
 import {
+  EMPTY_RESERVATIONS,
   useMarkDeliveredMutation,
   useReservationsQuery,
 } from "../queries/reservationQueries";
@@ -61,13 +67,14 @@ export function SummaryScreen() {
   const day = today();
 
   const profile = profileQuery.data ?? EMPTY_PROFILE;
-  const productList = productsQuery.data ?? [];
-  const reservationList = reservationsQuery.data ?? [];
+  const productList = productsQuery.data ?? EMPTY_PRODUCTS;
+  const reservationList = reservationsQuery.data ?? EMPTY_RESERVATIONS;
 
   const store = useMemo<Store>(
     () => ({
       name: profile.name,
       owner: profile.owner,
+      clients: EMPTY_CLIENTS,
       products: productList,
       reservations: reservationList,
     }),
@@ -232,7 +239,7 @@ export function SummaryScreen() {
           <Text style={s.sectionTitle}>Empieza en 2 pasos</Text>
           <Text style={s.emptyText}>
             Agrega tu primer producto y luego crea un apartado con el anticipo
-            de tu clienta.
+            de tu cliente.
           </Text>
           <View style={s.emptyButtons}>
             <Btn

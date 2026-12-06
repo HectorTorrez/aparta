@@ -1,6 +1,33 @@
 import { count } from "../utils/format.ts";
 import { containsSearch, normalizeSearch } from "../utils/search.ts";
+import { PRODUCT_IMAGES_MAX } from "./limits.ts";
 import type { Product, ProductIndex } from "./types.ts";
+
+export function normalizeProductImages(
+  images: readonly string[],
+  limit = PRODUCT_IMAGES_MAX,
+): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of images) {
+    const uri = raw.trim();
+    if (!uri || seen.has(uri)) continue;
+    seen.add(uri);
+    result.push(uri);
+    if (result.length >= limit) break;
+  }
+  return result;
+}
+
+export function productImages(
+  product?: Pick<Product, "image" | "images">,
+): string[] {
+  if (!product) return [];
+  const raw: string[] = [];
+  if (product.images?.length) raw.push(...product.images);
+  if (product.image) raw.unshift(product.image);
+  return normalizeProductImages(raw);
+}
 
 export const indexProducts = (products: readonly Product[]): ProductIndex =>
   new Map(products.map((product) => [product.id, product]));

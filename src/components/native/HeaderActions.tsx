@@ -5,7 +5,7 @@ import { C } from "../../theme";
 import { initials } from "../../utils/format";
 import { Icon, type IconName } from "../ui";
 
-export type HeaderCreateRoute = "/new" | "/product";
+export type HeaderCreateRoute = "/new" | "/product" | "/cliente";
 
 const openProfile = () => router.push("/profile");
 

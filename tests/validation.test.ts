@@ -4,6 +4,8 @@ import { indexProducts } from "../src/domain/products.ts";
 import { initialStore } from "../src/domain/seed.ts";
 import {
   hasFieldErrors,
+  validateClient,
+  validateClientFields,
   validatePayment,
   validatePaymentField,
   validateProduct,
@@ -101,6 +103,20 @@ test("un producto incompleto explica qué falta", () => {
     error: "Escribe un precio mayor a cero.",
   });
   assert.equal(validateProduct({ ...base, image: "" }).ok, false);
+  assert.equal(
+    validateProduct({
+      ...base,
+      images: ["a.jpg", "b.jpg", "c.jpg"],
+    }).ok,
+    true,
+  );
+  assert.equal(
+    validateProduct({
+      ...base,
+      images: ["a.jpg", "b.jpg", "c.jpg", "d.jpg"],
+    }).ok,
+    false,
+  );
 });
 
 test("un apartado válido normaliza cliente, teléfono y abono", () => {
@@ -138,7 +154,10 @@ test("un apartado inválido devuelve el error correspondiente", () => {
   assert.match(error({ deposit: "abc" })!, /entre \$0/);
   assert.match(error({ due: "2026-11-07" })!, /a partir de hoy/);
   assert.match(error({ due: "2026-02-30" })!, /a partir de hoy/);
-  assert.match(error({ phone: "7000" })!, /8 dígitos/);
+  assert.match(error({ phone: "7000" })!, /WhatsApp válido/);
+  assert.equal(error({ phone: "+12135550147" }), null);
+  assert.equal(error({ phone: "+525512345678" }), null);
+  assert.equal(error({ phone: "+34612345678" }), null);
   assert.equal(error({ due: today }), null);
   assert.equal(error({ deposit: "120" }), null);
 });
@@ -208,4 +227,49 @@ test("la validación por campo identifica cada error de forma independiente", ()
   const profileErrors = validateProfileFields({ owner: "", name: "" });
   assert.ok(profileErrors.owner);
   assert.ok(profileErrors.name);
+});
+
+test("validar un cliente exige nombre, teléfono válido y rechaza teléfonos duplicados", () => {
+  const existing = new Set(["50370001234", "50370005678"]);
+
+  const created = validateClient(
+    { name: "  Sofía   Gómez ", phone: "+503 7111 2222" },
+    existing,
+  );
+  assert.deepEqual(created, {
+    ok: true,
+    value: { name: "Sofía Gómez", phone: "50371112222" },
+  });
+
+  const missingPhone = validateClientFields({ name: "Sofía", phone: "" }, existing);
+  assert.ok(missingPhone.phone);
+
+  const shortName = validateClientFields({ name: "A", phone: "+503 7111 2222" }, existing);
+  assert.ok(shortName.name);
+
+  const duplicateCreate = validateClient(
+    { name: "Otra María", phone: "+503 7000 1234" },
+    existing,
+  );
+  assert.equal(duplicateCreate.ok, false);
+  if (!duplicateCreate.ok) {
+    assert.match(duplicateCreate.error, /Ya existe un cliente/);
+  }
+
+  const samePhoneEdit = validateClient(
+    { name: "María Editada", phone: "+503 7000 1234" },
+    existing,
+    "50370001234",
+  );
+  assert.equal(samePhoneEdit.ok, true);
+
+  const conflictEdit = validateClient(
+    { name: "María Editada", phone: "+503 7000 5678" },
+    existing,
+    "50370001234",
+  );
+  assert.equal(conflictEdit.ok, false);
+  if (!conflictEdit.ok) {
+    assert.match(conflictEdit.error, /Ya existe otro cliente/);
+  }
 });

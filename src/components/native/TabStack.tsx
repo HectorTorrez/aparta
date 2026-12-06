@@ -9,12 +9,14 @@ export function TabStack({
   createRoute,
   createLabel,
   createIcon,
+  background = C.surface,
   children,
 }: {
   title: string;
   createRoute: HeaderCreateRoute;
   createLabel: string;
   createIcon?: IconName;
+  background?: string;
   children?: ReactNode;
 }) {
   return (
@@ -25,9 +27,9 @@ export function TabStack({
         headerLargeTitle: false,
         headerShadowVisible: false,
         headerTitleStyle: { color: C.dark, fontSize: 17, fontWeight: "600" },
-        headerStyle: { backgroundColor: C.surface },
+        headerStyle: { backgroundColor: background },
         headerTintColor: C.accent,
-        contentStyle: { backgroundColor: C.surface },
+        contentStyle: { backgroundColor: background },
         headerRight: () => (
           <HeaderActions
             createRoute={createRoute}

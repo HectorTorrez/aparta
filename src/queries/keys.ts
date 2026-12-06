@@ -7,6 +7,8 @@ export type QueryScope = {
 
 export type MutationKind =
   | "profile.update"
+  | "client.create"
+  | "client.update"
   | "product.create"
   | "product.updateStock"
   | "product.delete"
@@ -69,11 +71,20 @@ export function invalidationKeysFor(
   switch (kind) {
     case "profile.update":
       return [queryKeys.profile.all(scope)];
+    case "client.create":
+      return [queryKeys.clients.all(scope)];
+    case "client.update":
+      return [queryKeys.clients.all(scope), queryKeys.reservations.all(scope)];
     case "product.create":
     case "product.updateStock":
     case "product.delete":
       return [queryKeys.products.all(scope)];
     case "reservation.create":
+      return [
+        queryKeys.reservations.all(scope),
+        queryKeys.products.all(scope),
+        queryKeys.clients.all(scope),
+      ];
     case "reservation.cancel":
       return [queryKeys.reservations.all(scope), queryKeys.products.all(scope)];
     case "reservation.recordPayment":

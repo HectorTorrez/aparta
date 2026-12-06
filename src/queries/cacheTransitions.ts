@@ -1,14 +1,18 @@
 import {
+  addClient,
   addProduct,
   addReservation,
   cancelReservation,
   deleteProduct,
   markDelivered,
   recordPayment,
+  updateClient,
   updateProductStock,
   updateProfile,
+  type UpdateClientTransition,
 } from "../domain/store.ts";
 import type {
+  Client,
   Payment,
   Product,
   Reservation,
@@ -26,9 +30,11 @@ const toStore = (
   profile: StoreProfile | undefined,
   products: Product[] | undefined,
   reservations: Reservation[] | undefined,
+  clients?: Client[] | undefined,
 ): Store => ({
   name: profile?.name ?? EMPTY_PROFILE.name,
   owner: profile?.owner ?? EMPTY_PROFILE.owner,
+  clients: clients ?? [],
   products: products ?? [],
   reservations: reservations ?? [],
 });
@@ -41,6 +47,27 @@ export function applyProfileUpdate(
   const next = updateProfile(toStore(base, undefined, undefined), profile);
   if (next.name === base.name && next.owner === base.owner) return base;
   return { name: next.name, owner: next.owner };
+}
+
+export function applyClientCreate(
+  previous: Client[] | undefined,
+  client: Client,
+): Client[] {
+  const base = previous ?? [];
+  return addClient(toStore(undefined, undefined, undefined, base), client)
+    .clients;
+}
+
+export function applyClientUpdate(
+  previousClients: Client[] | undefined,
+  previousReservations: Reservation[] | undefined,
+  input: UpdateClientTransition,
+): { clients: Client[]; reservations: Reservation[] } {
+  const next = updateClient(
+    toStore(undefined, undefined, previousReservations, previousClients),
+    input,
+  );
+  return { clients: next.clients, reservations: next.reservations };
 }
 
 export function applyProductCreate(
@@ -76,12 +103,17 @@ export function applyReservationCreate(
   previousProducts: Product[] | undefined,
   previousReservations: Reservation[] | undefined,
   reservation: Reservation,
-): { products: Product[]; reservations: Reservation[] } {
+  previousClients?: Client[] | undefined,
+): { clients: Client[]; products: Product[]; reservations: Reservation[] } {
   const next = addReservation(
-    toStore(undefined, previousProducts, previousReservations),
+    toStore(undefined, previousProducts, previousReservations, previousClients),
     reservation,
   );
-  return { products: next.products, reservations: next.reservations };
+  return {
+    clients: next.clients,
+    products: next.products,
+    reservations: next.reservations,
+  };
 }
 
 export function applyReservationCancel(

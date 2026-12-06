@@ -19,6 +19,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomSheet } from "../../components/BottomSheet";
+import { ImageViewerModal } from "../../components/ImageViewerModal";
 import {
   QueryErrorState,
   QueryLoadingState,
@@ -37,6 +38,7 @@ import {
   countByAvailability,
   filterByAvailability,
   filterProducts,
+  productImages,
   stockLabel,
   type AvailabilityFilter,
 } from "../../domain/products";
@@ -121,6 +123,7 @@ export function ProductCatalog({
   const [refreshing, setRefreshing] = useState(false);
   const [managingId, setManagingId] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [viewerUri, setViewerUri] = useState<string | null>(null);
   const deferredQuery = useDeferredValue(query);
 
   const managing = useMemo(
@@ -331,11 +334,27 @@ export function ProductCatalog({
           <>
             <View style={s.grabber} />
             <View style={s.sheetHead}>
-              <ProductImage
-                uri={managing.image}
-                style={s.sheetPhoto}
-                iconSize={32}
-              />
+              <View style={s.sheetPhotos}>
+                {productImages(managing).map((uri, index) => (
+                  <Pressable
+                    key={`${uri}-${index}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Ver foto ${index + 1} de ${managing.name}`}
+                    onPress={() => setViewerUri(uri)}
+                    style={({ pressed }) => [pressed && s.pressed]}
+                  >
+                    <ProductImage
+                      uri={uri}
+                      style={
+                        productImages(managing).length > 1
+                          ? s.sheetPhotoSmall
+                          : s.sheetPhoto
+                      }
+                      iconSize={32}
+                    />
+                  </Pressable>
+                ))}
+              </View>
               <Text style={s.sheetTitle} numberOfLines={2}>
                 {managing.name}
               </Text>
@@ -404,6 +423,8 @@ export function ProductCatalog({
           </>
         )}
       </BottomSheet>
+
+      <ImageViewerModal uri={viewerUri} onClose={() => setViewerUri(null)} />
     </>
   );
 }
@@ -509,12 +530,24 @@ const s = StyleSheet.create({
     backgroundColor: "#C7C7CC",
   },
   sheetHead: { alignItems: "center", gap: 4 },
+  sheetPhotos: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    marginBottom: 8,
+  },
   sheetPhoto: {
     width: 120,
     height: 120,
     borderRadius: 22,
     backgroundColor: C.wash,
-    marginBottom: 8,
+  },
+  sheetPhotoSmall: {
+    width: 96,
+    height: 96,
+    borderRadius: 18,
+    backgroundColor: C.wash,
   },
   sheetTitle: {
     fontSize: 22,

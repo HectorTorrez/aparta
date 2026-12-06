@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { memo, useCallback, useDeferredValue, useMemo, useState } from "react";
 import {
   Pressable,
@@ -13,7 +14,7 @@ import {
   QueryLoadingState,
   QuerySyncBanner,
 } from "../components/QueryState";
-import { Icon } from "../components/ui";
+import { Btn, Icon } from "../components/ui";
 import {
   clientProfiles,
   clientStatusLine,
@@ -21,8 +22,12 @@ import {
   splitByBalance,
   type ClientProfile,
 } from "../domain/clients";
-import { classifyQueryState } from "../queries/queryState";
-import { useReservationsQuery } from "../queries/reservationQueries";
+import { EMPTY_CLIENTS, useClientsQuery } from "../queries/clientQueries";
+import { classifyQueryState, combineQueryStates } from "../queries/queryState";
+import {
+  EMPTY_RESERVATIONS,
+  useReservationsQuery,
+} from "../queries/reservationQueries";
 import { useFixture } from "../state/fixtureMode";
 import { C, TAB_BAR_CLEARANCE } from "../theme";
 import { today } from "../utils/dates";
@@ -30,6 +35,7 @@ import { count, initials, money } from "../utils/format";
 import { avatarColor } from "./avatarColor";
 
 const keyExtractor = (profile: ClientProfile) => profile.key;
+const openNewClient = () => router.push("/cliente");
 
 const ClientRow = memo(function ClientRow({
   profile,
@@ -40,6 +46,12 @@ const ClientRow = memo(function ClientRow({
 }) {
   const line = clientStatusLine(profile);
   const settled = profile.owed === 0;
+  const hasReservations = profile.reservations.length > 0;
+  const amountLabel = settled
+    ? hasReservations
+      ? "Pagado"
+      : "Sin saldo"
+    : money(profile.owed);
   return (
     <Pressable
       accessibilityRole="button"
@@ -61,8 +73,13 @@ const ClientRow = memo(function ClientRow({
           {line.text}
         </Text>
       </View>
-      <Text style={[s.owed, settled && s.paid]}>
-        {settled ? "Pagado" : money(profile.owed)}
+      <Text
+        style={[
+          s.owed,
+          settled && (hasReservations ? s.paid : s.noBalance),
+        ]}
+      >
+        {amountLabel}
       </Text>
       <Icon name="chevron-forward" size={16} color={C.tertiary} />
     </Pressable>
@@ -77,24 +94,31 @@ export function ClientsScreen({
   onSelect: (key: string) => void;
 }) {
   const fixture = useFixture();
+  const clientsQuery = useClientsQuery();
   const reservationsQuery = useReservationsQuery();
-  const reservations = reservationsQuery.data ?? [];
+  const clients = clientsQuery.data ?? EMPTY_CLIENTS;
+  const reservations = reservationsQuery.data ?? EMPTY_RESERVATIONS;
   const [query, setQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const deferredQuery = useDeferredValue(query);
   const day = today();
 
+  const refetchAll = useCallback(async () => {
+    await Promise.all([clientsQuery.refetch(), reservationsQuery.refetch()]);
+  }, [clientsQuery, reservationsQuery]);
+
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await reservationsQuery.refetch();
+      await refetchAll();
     } finally {
       setRefreshing(false);
     }
-  }, [reservationsQuery]);
+  }, [refetchAll]);
+
   const profiles = useMemo(
-    () => clientProfiles(reservations, day),
-    [reservations, day],
+    () => clientProfiles(reservations, day, clients),
+    [reservations, day, clients],
   );
   const groups = useMemo(() => splitByBalance(profiles), [profiles]);
   const sections = useMemo(() => {
@@ -106,6 +130,7 @@ export function ClientsScreen({
       { title: "Al corriente", data: settled },
     ].filter((section) => section.data.length > 0);
   }, [profiles, deferredQuery]);
+
   const renderClient = useCallback(
     ({ item }: { item: ClientProfile }) => (
       <ClientRow profile={item} onSelect={onSelect} />
@@ -113,24 +138,27 @@ export function ClientsScreen({
     [onSelect],
   );
 
-  const queryState = classifyQueryState(reservationsQuery, {
-    hasData: reservationsQuery.data !== undefined,
+  const combined = combineQueryStates([clientsQuery, reservationsQuery]);
+  const hasData =
+    clientsQuery.data !== undefined && reservationsQuery.data !== undefined;
+  const queryState = classifyQueryState(combined, {
+    hasData,
     isEmpty: sections.length === 0,
-    fallbackError: "No pudimos cargar tus clientas.",
+    fallbackError: "No pudimos cargar tus clientes.",
     ignoreStale: fixture !== "real",
   });
 
   if (queryState.view === "loading") {
-    return <QueryLoadingState label="Cargando clientas..." />;
+    return <QueryLoadingState label="Cargando clientes..." />;
   }
 
   if (queryState.view === "error") {
     return (
       <QueryErrorState
         message={
-          queryState.errorMessage ?? "No pudimos cargar tus clientas."
+          queryState.errorMessage ?? "No pudimos cargar tus clientes."
         }
-        onRetry={() => void reservationsQuery.refetch()}
+        onRetry={() => void refetchAll()}
       />
     );
   }
@@ -164,16 +192,16 @@ export function ClientsScreen({
         <View style={s.header}>
           <QuerySyncBanner
             banner={queryState.banner}
-            onRefresh={() => void reservationsQuery.refetch()}
+            onRefresh={() => void refetchAll()}
           />
           <Text style={s.summary}>
-            {count(profiles.length)} clienta{profiles.length !== 1 ? "s" : ""}{" "}
+            {count(profiles.length)} cliente{profiles.length !== 1 ? "s" : ""}{" "}
             · {count(groups.withBalance.length)} con saldo pendiente
           </Text>
           <View style={s.search}>
             <Icon name="search" size={17} color={C.muted} />
             <TextInput
-              accessibilityLabel="Buscar clientas"
+              accessibilityLabel="Buscar clientes"
               style={s.input}
               placeholder="Buscar por nombre o teléfono"
               placeholderTextColor={C.muted}
@@ -198,13 +226,18 @@ export function ClientsScreen({
         <View style={s.empty}>
           <Icon name="people-outline" size={40} color={C.tertiary} />
           <Text style={s.emptyTitle}>
-            {profiles.length === 0 ? "Aún no tienes clientas" : "Sin resultados"}
+            {profiles.length === 0 ? "Aún no tienes clientes" : "Sin resultados"}
           </Text>
           <Text style={s.emptyText}>
             {profiles.length === 0
-              ? "Cuando crees un apartado, tus clientas aparecerán aquí."
+              ? "Agrega tu primer cliente o crea un apartado para verlo aquí."
               : "Prueba con otro nombre o teléfono."}
           </Text>
+          {profiles.length === 0 && (
+            <View style={s.emptyButton}>
+              <Btn label="Agregar cliente" onPress={openNewClient} />
+            </View>
+          )}
         </View>
       }
     />
@@ -284,6 +317,7 @@ const s = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   paid: { color: C.accent },
+  noBalance: { color: C.secondary, fontWeight: "500", fontSize: 14 },
   empty: { paddingVertical: 56, gap: 8, alignItems: "center" },
   emptyTitle: {
     fontSize: 22,
@@ -296,5 +330,9 @@ const s = StyleSheet.create({
     lineHeight: 23,
     color: C.secondary,
     textAlign: "center",
+  },
+  emptyButton: {
+    alignSelf: "stretch",
+    paddingTop: 12,
   },
 });

@@ -23,11 +23,17 @@ export function createSnapshot(
   const product = store.products.find(
     (item) => item.id === reservation.productId,
   ) ?? missingProduct(reservation);
+  const { images: _ignoredImages, ...restProduct } = product;
+  const remoteImages = (product.images ?? []).filter((uri) =>
+    /^https?:\/\//.test(uri),
+  );
+  const primaryImage = /^https?:\/\//.test(product.image) ? product.image : "";
   return {
     reservation,
     product: {
-      ...product,
-      image: /^https?:\/\//.test(product.image) ? product.image : "",
+      ...restProduct,
+      image: primaryImage,
+      ...(remoteImages.length > 0 ? { images: remoteImages } : {}),
     },
     store: store.name,
     generated: new Date().toISOString(),

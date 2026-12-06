@@ -81,6 +81,7 @@ export function PressableScale({
   children,
   onPress,
   style,
+  containerStyle,
   scale = 0.98,
   disabled = false,
   hitSlop = 4,
@@ -91,6 +92,7 @@ export function PressableScale({
   children: React.ReactNode;
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
+  containerStyle?: StyleProp<ViewStyle>;
   scale?: number;
   disabled?: boolean;
   hitSlop?: number;
@@ -111,6 +113,7 @@ export function PressableScale({
       onPressOut={() => setPressed(false)}
       hitSlop={hitSlop}
       pressRetentionOffset={16}
+      style={containerStyle}
     >
       <ButtonSurface
         style={[

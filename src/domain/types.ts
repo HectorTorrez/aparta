@@ -4,6 +4,7 @@ export type Product = {
   category: string;
   price: number;
   image: string;
+  images?: string[];
   stock: number;
 };
 
@@ -22,9 +23,17 @@ export type Reservation = {
   deliveredAt?: string;
 };
 
+export type Client = {
+  id: string;
+  name: string;
+  phone: string;
+  createdAt: string;
+};
+
 export type Store = {
   name: string;
   owner: string;
+  clients: Client[];
   products: Product[];
   reservations: Reservation[];
 };

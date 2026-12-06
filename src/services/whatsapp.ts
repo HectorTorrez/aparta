@@ -32,3 +32,15 @@ export async function openWhatsAppReminder(
   await Linking.openURL(url);
   return true;
 }
+
+export async function openWhatsAppChat(
+  storeName: string,
+  clientName: string,
+  phone: string,
+): Promise<boolean> {
+  if (!phone) return false;
+  const text = `Hola ${clientName}, te saludamos de ${storeName}.`;
+  const url = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+  await Linking.openURL(url);
+  return true;
+}

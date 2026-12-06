@@ -12,6 +12,8 @@ import (
 type Repository interface {
 	GetStore(ctx context.Context, userID string) (StoreDTO, error)
 	UpdateProfile(ctx context.Context, userID, owner, name string) error
+	CreateClient(ctx context.Context, userID string, client ClientDTO) (ClientDTO, error)
+	UpdateClient(ctx context.Context, userID, clientID string, input UpdateClientInput) (ClientDTO, error)
 	CreateProduct(ctx context.Context, userID string, product ProductDTO) error
 	UpdateProductStock(ctx context.Context, userID, productID string, stock int) error
 	DeleteProduct(ctx context.Context, userID, productID string) error
@@ -31,6 +33,7 @@ func NewPostgresRepository(pool *pgxpool.Pool) *PostgresRepository {
 
 func (r *PostgresRepository) GetStore(ctx context.Context, userID string) (StoreDTO, error) {
 	result := StoreDTO{
+		Clients:      []ClientDTO{},
 		Products:     []ProductDTO{},
 		Reservations: []ReservationDTO{},
 	}
@@ -47,9 +50,31 @@ func (r *PostgresRepository) GetStore(ctx context.Context, userID string) (Store
 		return StoreDTO{}, err
 	}
 
+	clientRows, err := r.pool.Query(
+		ctx,
+		`SELECT id, name, phone, created_at_date
+		 FROM clients WHERE user_id = $1 ORDER BY created_at ASC`,
+		userID,
+	)
+	if err != nil {
+		return StoreDTO{}, err
+	}
+	defer clientRows.Close()
+
+	for clientRows.Next() {
+		var c ClientDTO
+		if err := clientRows.Scan(&c.ID, &c.Name, &c.Phone, &c.CreatedAt); err != nil {
+			return StoreDTO{}, err
+		}
+		result.Clients = append(result.Clients, c)
+	}
+	if err := clientRows.Err(); err != nil {
+		return StoreDTO{}, err
+	}
+
 	prodRows, err := r.pool.Query(
 		ctx,
-		`SELECT id, name, category, price::float8, image, stock
+		`SELECT id, name, category, price::float8, image, images, stock
 		 FROM products WHERE user_id = $1 ORDER BY created_at ASC`,
 		userID,
 	)
@@ -60,8 +85,11 @@ func (r *PostgresRepository) GetStore(ctx context.Context, userID string) (Store
 
 	for prodRows.Next() {
 		var p ProductDTO
-		if err := prodRows.Scan(&p.ID, &p.Name, &p.Category, &p.Price, &p.Image, &p.Stock); err != nil {
+		if err := prodRows.Scan(&p.ID, &p.Name, &p.Category, &p.Price, &p.Image, &p.Images, &p.Stock); err != nil {
 			return StoreDTO{}, err
+		}
+		if len(p.Images) == 0 && p.Image != "" {
+			p.Images = []string{p.Image}
 		}
 		result.Products = append(result.Products, p)
 	}
@@ -142,12 +170,179 @@ func (r *PostgresRepository) UpdateProfile(ctx context.Context, userID, owner, n
 	return nil
 }
 
-func (r *PostgresRepository) CreateProduct(ctx context.Context, userID string, product ProductDTO) error {
+func (r *PostgresRepository) CreateClient(ctx context.Context, userID string, client ClientDTO) (ClientDTO, error) {
+	var phoneExists bool
+	if err := r.pool.QueryRow(
+		ctx,
+		`SELECT EXISTS(SELECT 1 FROM clients WHERE user_id = $1 AND phone = $2)`,
+		userID, client.Phone,
+	).Scan(&phoneExists); err != nil {
+		return ClientDTO{}, err
+	}
+	if phoneExists {
+		return ClientDTO{}, ErrDuplicatePhone
+	}
+
 	_, err := r.pool.Exec(
 		ctx,
-		`INSERT INTO products (id, user_id, name, category, price, image, stock)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-		product.ID, userID, product.Name, product.Category, product.Price, product.Image, product.Stock,
+		`INSERT INTO clients (id, user_id, name, phone, created_at_date)
+		 VALUES ($1, $2, $3, $4, $5)`,
+		client.ID, userID, client.Name, client.Phone, client.CreatedAt,
+	)
+	if err != nil {
+		if db.IsUniqueViolation(err) {
+			var duplicate bool
+			if checkErr := r.pool.QueryRow(
+				ctx,
+				`SELECT EXISTS(SELECT 1 FROM clients WHERE user_id = $1 AND phone = $2)`,
+				userID, client.Phone,
+			).Scan(&duplicate); checkErr == nil && duplicate {
+				return ClientDTO{}, ErrDuplicatePhone
+			}
+			return ClientDTO{}, ErrConflict
+		}
+		return ClientDTO{}, err
+	}
+	return client, nil
+}
+
+func (r *PostgresRepository) UpdateClient(ctx context.Context, userID, clientID string, input UpdateClientInput) (ClientDTO, error) {
+	tx, err := r.pool.Begin(ctx)
+	if err != nil {
+		return ClientDTO{}, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var oldPhone, createdAt string
+	err = tx.QueryRow(
+		ctx,
+		`SELECT phone, created_at_date FROM clients WHERE user_id = $1 AND id = $2 FOR UPDATE`,
+		userID, clientID,
+	).Scan(&oldPhone, &createdAt)
+
+	if errors.Is(err, pgx.ErrNoRows) {
+		if input.PreviousClient == "" {
+			return ClientDTO{}, ErrClientNotFound
+		}
+		var duplicate bool
+		if err := tx.QueryRow(
+			ctx,
+			`SELECT EXISTS(SELECT 1 FROM clients WHERE user_id = $1 AND phone = $2)`,
+			userID, input.Phone,
+		).Scan(&duplicate); err != nil {
+			return ClientDTO{}, err
+		}
+		if duplicate {
+			return ClientDTO{}, ErrDuplicatePhone
+		}
+
+		var earliestDate string
+		err := tx.QueryRow(
+			ctx,
+			`SELECT COALESCE(MIN(date), '') FROM reservations
+			 WHERE user_id = $1 AND phone = ''
+			   AND LOWER(TRIM(REGEXP_REPLACE(client, '\s+', ' ', 'g'))) = LOWER($2)`,
+			userID, input.PreviousClient,
+		).Scan(&earliestDate)
+		if err != nil {
+			return ClientDTO{}, err
+		}
+		if earliestDate == "" {
+			return ClientDTO{}, ErrClientNotFound
+		}
+
+		if _, err := tx.Exec(
+			ctx,
+			`INSERT INTO clients (id, user_id, name, phone, created_at_date)
+			 VALUES ($1, $2, $3, $4, $5)`,
+			clientID, userID, input.Name, input.Phone, earliestDate,
+		); err != nil {
+			if db.IsUniqueViolation(err) {
+				return ClientDTO{}, ErrDuplicatePhone
+			}
+			return ClientDTO{}, err
+		}
+
+		if _, err := tx.Exec(
+			ctx,
+			`UPDATE reservations SET client = $1, phone = $2
+			 WHERE user_id = $3 AND phone = ''
+			   AND LOWER(TRIM(REGEXP_REPLACE(client, '\s+', ' ', 'g'))) = LOWER($4)`,
+			input.Name, input.Phone, userID, input.PreviousClient,
+		); err != nil {
+			return ClientDTO{}, err
+		}
+
+		if err := tx.Commit(ctx); err != nil {
+			return ClientDTO{}, err
+		}
+		return ClientDTO{
+			ID:        clientID,
+			Name:      input.Name,
+			Phone:     input.Phone,
+			CreatedAt: earliestDate,
+		}, nil
+	}
+	if err != nil {
+		return ClientDTO{}, err
+	}
+
+	if input.Phone != oldPhone {
+		var duplicate bool
+		if err := tx.QueryRow(
+			ctx,
+			`SELECT EXISTS(SELECT 1 FROM clients WHERE user_id = $1 AND phone = $2 AND id <> $3)`,
+			userID, input.Phone, clientID,
+		).Scan(&duplicate); err != nil {
+			return ClientDTO{}, err
+		}
+		if duplicate {
+			return ClientDTO{}, ErrDuplicatePhone
+		}
+	}
+
+	if _, err := tx.Exec(
+		ctx,
+		`UPDATE clients SET name = $1, phone = $2, updated_at = NOW()
+		 WHERE user_id = $3 AND id = $4`,
+		input.Name, input.Phone, userID, clientID,
+	); err != nil {
+		if db.IsUniqueViolation(err) {
+			return ClientDTO{}, ErrDuplicatePhone
+		}
+		return ClientDTO{}, err
+	}
+
+	if _, err := tx.Exec(
+		ctx,
+		`UPDATE reservations SET client = $1, phone = $2
+		 WHERE user_id = $3 AND phone = $4`,
+		input.Name, input.Phone, userID, oldPhone,
+	); err != nil {
+		return ClientDTO{}, err
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return ClientDTO{}, err
+	}
+	return ClientDTO{
+		ID:        clientID,
+		Name:      input.Name,
+		Phone:     input.Phone,
+		CreatedAt: createdAt,
+	}, nil
+}
+
+func (r *PostgresRepository) CreateProduct(ctx context.Context, userID string, product ProductDTO) error {
+	images := product.Images
+	if len(images) == 0 && product.Image != "" {
+		images = []string{product.Image}
+	}
+	_, err := r.pool.Exec(
+		ctx,
+		`INSERT INTO products (id, user_id, name, category, price, image, images, stock)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		product.ID, userID, product.Name, product.Category, product.Price, product.Image, images, product.Stock,
 	)
 	if err != nil {
 		if db.IsUniqueViolation(err) {
@@ -227,6 +422,18 @@ func (r *PostgresRepository) CreateReservation(ctx context.Context, userID strin
 		userID, res.ProductID,
 	); err != nil {
 		return ReservationDTO{}, err
+	}
+
+	if res.Phone != "" {
+		if _, err := tx.Exec(
+			ctx,
+			`INSERT INTO clients (id, user_id, name, phone, created_at_date)
+			 VALUES ($1, $2, $3, $4, $5)
+			 ON CONFLICT DO NOTHING`,
+			"c-res-"+res.ID, userID, res.Client, res.Phone, res.Date,
+		); err != nil {
+			return ReservationDTO{}, err
+		}
 	}
 
 	if _, err := tx.Exec(

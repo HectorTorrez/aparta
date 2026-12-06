@@ -108,7 +108,7 @@ export function LoginScreen() {
   return (
     <AuthShell
       title="Inicia sesión"
-      subtitle="Accede a tus apartados, clientas y pagos sincronizados."
+      subtitle="Accede a tus apartados, clientes y pagos sincronizados."
       footer={
         <Btn
           label={busy ? "Ingresando…" : "Iniciar sesión"}

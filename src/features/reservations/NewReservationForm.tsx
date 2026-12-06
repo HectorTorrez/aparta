@@ -5,6 +5,7 @@ import {
 } from "@/components/grouped";
 import { groupedStyles } from "@/components/groupedStyles";
 import { DateField } from "@/components/inputs/DateField";
+import { PhoneField } from "@/components/inputs/PhoneField";
 import {
   Btn,
   Chip,
@@ -13,6 +14,7 @@ import {
   ProductImage,
 } from "@/components/ui";
 import {
+  findClientByPhone,
   suggestClients,
   summarizeClients,
   type ClientSummary,
@@ -29,8 +31,14 @@ import {
 } from "@/domain/validation";
 import { ProductPicker } from "@/features/products/ProductPicker";
 import { selectionFeedback, successFeedback } from "@/services/feedback";
-import { useProductIndex, useProductsQuery } from "@/queries/productQueries";
+import { EMPTY_CLIENTS, useClientsQuery } from "@/queries/clientQueries";
 import {
+  EMPTY_PRODUCTS,
+  useProductIndex,
+  useProductsQuery,
+} from "@/queries/productQueries";
+import {
+  EMPTY_RESERVATIONS,
   useCreateReservationMutation,
   useReservationsQuery,
 } from "@/queries/reservationQueries";
@@ -39,7 +47,7 @@ import { C } from "@/theme";
 import { today } from "@/utils/dates";
 import { money } from "@/utils/format";
 import { sanitizeDecimalInput } from "@/utils/numbers";
-import { formatSalvadorPhone, salvadorLocalDigits } from "@/utils/phone";
+import { formatStoredPhone, storedPhone } from "@/utils/phone";
 import { router } from "expo-router";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -163,7 +171,7 @@ function ClientSuggestion({
         {match.name}
       </Text>
       {match.phone ? (
-        <Text style={s.suggestionPhone}>{formatSalvadorPhone(match.phone)}</Text>
+        <Text style={s.suggestionPhone}>{formatStoredPhone(match.phone)}</Text>
       ) : null}
     </Pressable>
   );
@@ -184,30 +192,43 @@ function ClientSection({
   onPhoneChange: (value: string) => void;
   touch: TouchField;
 }) {
-  const { data: reservations = [] } = useReservationsQuery();
+  const { data: registeredClients = EMPTY_CLIENTS } = useClientsQuery();
+  const { data: reservations = EMPTY_RESERVATIONS } = useReservationsQuery();
   const deferredClient = useDeferredValue(client);
-  const clients = useMemo(() => summarizeClients(reservations), [reservations]);
+  const deferredPhone = useDeferredValue(phone);
+  const clients = useMemo(
+    () => summarizeClients(reservations, registeredClients),
+    [reservations, registeredClients],
+  );
   const suggestions = useMemo(
     () => suggestClients(clients, deferredClient),
     [clients, deferredClient],
   );
+  const phoneMatch = useMemo(() => {
+    const match = findClientByPhone(clients, deferredPhone);
+    if (!match) return undefined;
+    if (match.name.toLowerCase() === client.trim().toLowerCase()) {
+      return undefined;
+    }
+    return match;
+  }, [clients, deferredPhone, client]);
 
   const pickSuggestion = (match: ClientSummary) => {
     selectionFeedback();
     onClientChange(match.name);
-    if (match.phone) onPhoneChange(salvadorLocalDigits(match.phone));
+    if (match.phone) onPhoneChange(`+${match.phone}`);
     touch("client");
   };
 
   return (
     <View style={s.section}>
       <GroupedSection
-        header="Clienta"
-        footer="Elige una clienta guardada o escribe una nueva."
+        header="Cliente"
+        footer="Elige un cliente guardado o escribe uno nuevo. El teléfono evita duplicados."
       >
         <GroupedField label="Nombre">
           <TextInput
-            accessibilityLabel="Nombre de la clienta"
+            accessibilityLabel="Nombre del cliente"
             value={client}
             onChangeText={onClientChange}
             onBlur={() => touch("client")}
@@ -221,22 +242,15 @@ function ClientSection({
         {suggestions.map((match) => (
           <ClientSuggestion key={match.key} match={match} onPick={pickSuggestion} />
         ))}
-        <GroupedField label="WhatsApp">
-          <Text style={s.prefix}>+503</Text>
-          <TextInput
-            accessibilityLabel="WhatsApp de El Salvador, ocho dígitos"
-            value={formatSalvadorPhone(phone)}
-            maxLength={9}
-            onChangeText={(text) => onPhoneChange(salvadorLocalDigits(text))}
-            onBlur={() => touch("phone")}
-            placeholder="7000 0000"
-            placeholderTextColor={C.tertiary}
-            keyboardType="phone-pad"
-            textContentType="telephoneNumber"
-            autoComplete="tel-national"
-            style={[groupedStyles.input, groupedStyles.inputLeft]}
-          />
-        </GroupedField>
+        <PhoneField
+          variant="row"
+          value={phone}
+          onChange={onPhoneChange}
+          onBlur={() => touch("phone")}
+        />
+        {phoneMatch ? (
+          <ClientSuggestion match={phoneMatch} onPick={pickSuggestion} />
+        ) : null}
       </GroupedSection>
       <FieldError message={error} />
     </View>
@@ -342,13 +356,16 @@ export function NewReservationForm({
   initialPhone?: string;
   onComplete: () => void;
 }) {
-  const { data: products = [] } = useProductsQuery();
+  const { data: products = EMPTY_PRODUCTS } = useProductsQuery();
   const productIndex = useProductIndex();
   const createReservationMutation = useCreateReservationMutation();
   const notify = useNotify();
   const available = useMemo(() => availableProducts(products), [products]);
   const [client, setClient] = useState(initialClient);
-  const [phone, setPhone] = useState(() => salvadorLocalDigits(initialPhone));
+  const [phone, setPhone] = useState(() => {
+    const normalized = storedPhone(initialPhone);
+    return normalized ? `+${normalized}` : "";
+  });
   const [productId, setProductId] = useState(() =>
     initialProductFor(initialProductId, productIndex, available),
   );
@@ -497,7 +514,6 @@ const s = StyleSheet.create({
   },
   suggestionName: { flex: 1, fontSize: 15, fontWeight: "500", color: C.dark },
   suggestionPhone: { fontSize: 13, color: C.secondary },
-  prefix: { fontSize: 17, letterSpacing: -0.4, color: C.secondary },
   accentInput: { color: C.accent },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 4 },
 });

@@ -25,7 +25,7 @@ import { STALE_TIME_MS } from "./queryClient";
 import { extractErrorMessage } from "./queryState";
 import { useStoreScope } from "./useStoreScope";
 
-const EMPTY_PRODUCTS: Product[] = [];
+export const EMPTY_PRODUCTS: Product[] = [];
 
 export function productsQueryOptions(
   scope: QueryScope,

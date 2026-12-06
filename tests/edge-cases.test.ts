@@ -90,7 +90,8 @@ test("el día de la semana solo capitaliza la primera letra", () => {
 
 test("los teléfonos guardados se muestran según su país", () => {
   assert.equal(formatStoredPhone("50370001234"), "+503 7000 1234");
-  assert.equal(formatStoredPhone("12135550147"), "+12135550147");
+  assert.equal(formatStoredPhone("12135550147"), "+1 213 555 0147");
+  assert.equal(formatStoredPhone("525512345678"), "+52 55 1234 5678");
   assert.equal(formatStoredPhone(""), "");
 });
 

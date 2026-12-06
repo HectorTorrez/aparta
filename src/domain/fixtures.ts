@@ -1,4 +1,5 @@
 import { addDays } from "../utils/dates.ts";
+import { deriveClientsFromReservations } from "./clients.ts";
 import { initialStore } from "./seed.ts";
 import type { Payment, Product, Reservation, Store } from "./types.ts";
 
@@ -213,17 +214,20 @@ function worstCaseReservations(today: string): Reservation[] {
 }
 
 export function worstCaseStore(today: string): Store {
+  const reservations = worstCaseReservations(today);
   return {
     name: "Boutique y Variedades La Bendición de Dios, Santa Tecla",
     owner: "María de los Ángeles Hernández de Martínez",
+    clients: deriveClientsFromReservations(reservations),
     products: worstCaseProducts(),
-    reservations: worstCaseReservations(today),
+    reservations,
   };
 }
 
 export const emptyStore = (): Store => ({
   name: "",
   owner: "",
+  clients: [],
   products: [],
   reservations: [],
 });
@@ -237,22 +241,24 @@ export function singleStore(today: string): Store {
     stock: 1,
     image: PHOTOS[1],
   };
+  const reservations: Reservation[] = [
+    {
+      id: "AP-000001",
+      client: "Ana Martínez",
+      phone: "50370009012",
+      productId: product.id,
+      total: 45,
+      payments: payments("one", [[15, today]]),
+      date: today,
+      due: addDays(today, 1),
+    },
+  ];
   return {
     name: "Mi tiendita",
     owner: "Valeria",
+    clients: deriveClientsFromReservations(reservations),
     products: [product],
-    reservations: [
-      {
-        id: "AP-000001",
-        client: "Ana Martínez",
-        phone: "50370009012",
-        productId: product.id,
-        total: 45,
-        payments: payments("one", [[15, today]]),
-        date: today,
-        due: addDays(today, 1),
-      },
-    ],
+    reservations,
   };
 }
 
@@ -330,7 +336,13 @@ export function hugeStore(
       };
     },
   );
-  return { name: "Mi tiendita", owner: "Valeria", products, reservations };
+  return {
+    name: "Mi tiendita",
+    owner: "Valeria",
+    clients: deriveClientsFromReservations(reservations),
+    products,
+    reservations,
+  };
 }
 
 export function fixtureStore(name: FixtureName, today: string): Store | null {

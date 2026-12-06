@@ -36,6 +36,19 @@ const monthFormatter = new Intl.DateTimeFormat("es-SV", {
 
 const monthOnlyFormatter = new Intl.DateTimeFormat("es-SV", { month: "long" });
 
+const shortWeekdayFormatter = new Intl.DateTimeFormat("es-SV", {
+  weekday: "short",
+});
+
+const shortMonthFormatter = new Intl.DateTimeFormat("es-SV", {
+  month: "short",
+});
+
+const capitalizeShort = (value: string) => {
+  const clean = value.replace(/\.$/, "");
+  return clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : clean;
+};
+
 export const atLocalNoon = (date: string) => new Date(`${date}T12:00:00`);
 
 export function dateLabel(date: string, currentYear = new Date().getFullYear()) {
@@ -64,6 +77,21 @@ export function monthLabel(date: string, currentYear = new Date().getFullYear())
   return value.getFullYear() === currentYear
     ? monthOnlyFormatter.format(value)
     : monthFormatter.format(value);
+}
+
+export const shortWeekdayLabel = (date: string) =>
+  capitalizeShort(shortWeekdayFormatter.format(atLocalNoon(date)));
+
+export const shortMonthLabel = (date: string) =>
+  capitalizeShort(shortMonthFormatter.format(atLocalNoon(date)));
+
+export function dateRangeLabel(
+  start: string,
+  end: string,
+  currentYear = new Date().getFullYear(),
+) {
+  if (start === end) return dateLabel(start, currentYear);
+  return `${dateLabel(start, currentYear)} – ${dateLabel(end, currentYear)}`;
 }
 
 export type CalendarDayCell = { key: string; iso: string; day: number };

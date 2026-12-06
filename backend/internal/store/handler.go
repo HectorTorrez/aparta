@@ -31,6 +31,8 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 
 	mux.Handle("GET /store", requireStoreAuth(http.HandlerFunc(h.GetStore)))
 	mux.Handle("PATCH /profile", requireAuth(http.HandlerFunc(h.UpdateProfile)))
+	mux.Handle("POST /clients", requireAuth(http.HandlerFunc(h.CreateClient)))
+	mux.Handle("PATCH /clients/{id}", requireAuth(http.HandlerFunc(h.UpdateClient)))
 	mux.Handle("POST /products", requireAuth(http.HandlerFunc(h.CreateProduct)))
 	mux.Handle("PATCH /products/{id}/stock", requireAuth(http.HandlerFunc(h.UpdateProductStock)))
 	mux.Handle("DELETE /products/{id}", requireAuth(http.HandlerFunc(h.DeleteProduct)))
@@ -81,6 +83,67 @@ func (h *Handler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 		default:
 			h.logger.Error("update profile failed", "error", err, "user_id", principal.UserID)
 			httpx.WriteError(w, http.StatusInternalServerError, "No pudimos actualizar tu perfil.")
+		}
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, updated)
+}
+
+func (h *Handler) CreateClient(w http.ResponseWriter, r *http.Request) {
+	principal, ok := httpx.PrincipalFromContext(r.Context())
+	if !ok {
+		httpx.WriteError(w, http.StatusUnauthorized, "No autorizado.")
+		return
+	}
+	var body ClientDTO
+	if err := httpx.DecodeJSON(w, r, httpx.StoreMaxBodyBytes, &body); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "Datos del cliente inválidos.")
+		return
+	}
+	created, err := h.service.CreateClient(r.Context(), principal.UserID, body)
+	if err != nil {
+		var valErr *ValidationError
+		switch {
+		case errors.As(err, &valErr):
+			httpx.WriteError(w, http.StatusBadRequest, valErr.Message)
+		case errors.Is(err, ErrDuplicatePhone):
+			httpx.WriteError(w, http.StatusConflict, "Ya existe un cliente registrado con este número de teléfono.")
+		case errors.Is(err, ErrConflict):
+			httpx.WriteError(w, http.StatusConflict, "Ya existe un cliente con este identificador.")
+		default:
+			h.logger.Error("create client failed", "error", err, "user_id", principal.UserID)
+			httpx.WriteError(w, http.StatusInternalServerError, "No pudimos guardar el cliente.")
+		}
+		return
+	}
+	httpx.WriteJSON(w, http.StatusCreated, created)
+}
+
+func (h *Handler) UpdateClient(w http.ResponseWriter, r *http.Request) {
+	principal, ok := httpx.PrincipalFromContext(r.Context())
+	if !ok {
+		httpx.WriteError(w, http.StatusUnauthorized, "No autorizado.")
+		return
+	}
+	clientID := r.PathValue("id")
+	var body UpdateClientInput
+	if err := httpx.DecodeJSON(w, r, httpx.StoreMaxBodyBytes, &body); err != nil {
+		httpx.WriteError(w, http.StatusBadRequest, "Datos del cliente inválidos.")
+		return
+	}
+	updated, err := h.service.UpdateClient(r.Context(), principal.UserID, clientID, body)
+	if err != nil {
+		var valErr *ValidationError
+		switch {
+		case errors.As(err, &valErr):
+			httpx.WriteError(w, http.StatusBadRequest, valErr.Message)
+		case errors.Is(err, ErrClientNotFound):
+			httpx.WriteError(w, http.StatusNotFound, "Cliente no encontrado.")
+		case errors.Is(err, ErrDuplicatePhone):
+			httpx.WriteError(w, http.StatusConflict, "Ya existe otro cliente con este número de teléfono.")
+		default:
+			h.logger.Error("update client failed", "error", err, "user_id", principal.UserID, "client_id", clientID)
+			httpx.WriteError(w, http.StatusInternalServerError, "No pudimos actualizar el cliente.")
 		}
 		return
 	}

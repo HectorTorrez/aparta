@@ -1,4 +1,8 @@
-import { CATEGORY_MAX, PRODUCT_NAME_MAX } from "@/domain/limits";
+import {
+  CATEGORY_MAX,
+  PRODUCT_IMAGES_MAX,
+  PRODUCT_NAME_MAX,
+} from "@/domain/limits";
 import {
   GroupedField,
   GroupedRow,
@@ -7,7 +11,7 @@ import {
 import { groupedStyles } from "@/components/groupedStyles";
 import { Segmented } from "@/components/Segmented";
 import { Btn, Chip, FieldError, Icon } from "@/components/ui";
-import { productCategories } from "@/domain/products";
+import { normalizeProductImages, productCategories } from "@/domain/products";
 import { createProduct } from "@/domain/store";
 import {
   hasFieldErrors,
@@ -20,8 +24,8 @@ import {
   successFeedback,
 } from "@/services/feedback";
 import {
-  persistProductPhoto,
-  pickProductPhoto,
+  persistProductPhotos,
+  pickProductPhotos,
 } from "@/services/productPhoto";
 import {
   useCreateProductMutation,
@@ -52,13 +56,14 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
   const [category, setCategory] = useState("");
   const [multiStock, setMultiStock] = useState(false);
   const [stock, setStock] = useState("2");
-  const [image, setImage] = useState("");
+  const [images, setImages] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
   const [touched, setTouched] = useState<TouchedFields>({});
   const [submitted, setSubmitted] = useState(false);
   const busy = useRef(false);
 
   const effectiveStock = multiStock ? stock : "1";
+  const remainingSlots = PRODUCT_IMAGES_MAX - images.length;
 
   const existingCategories = useMemo(
     () => productCategories(products).slice(0, 6),
@@ -71,10 +76,11 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
         name: productName,
         price,
         category,
-        image,
+        image: images[0] ?? "",
+        images,
         stock: effectiveStock,
       }),
-    [productName, price, category, image, effectiveStock],
+    [productName, price, category, images, effectiveStock],
   );
 
   const visibleError = (field: keyof TouchedFields) =>
@@ -85,13 +91,16 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
   }, []);
 
   const choosePhoto = async (source: "gallery" | "camera") => {
-    if (busy.current) return;
+    if (busy.current || remainingSlots <= 0) return;
     busy.current = true;
     setPicking(true);
     try {
-      const photo = await pickProductPhoto(source);
-      if (photo) {
-        setImage(photo);
+      const picked = await pickProductPhotos(
+        source,
+        source === "gallery" ? remainingSlots : 1,
+      );
+      if (picked.length > 0) {
+        setImages((prev) => normalizeProductImages([...prev, ...picked]));
         markTouched("image");
       }
     } catch (cause) {
@@ -108,37 +117,44 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
     }
   };
 
+  const removePhoto = (index: number) => {
+    selectionFeedback();
+    setImages((prev) => prev.filter((_, idx) => idx !== index));
+    markTouched("image");
+  };
+
   const saveProduct = () => {
     if (busy.current) return;
     setSubmitted(true);
-    const errors = validateProductFields({
+    const input = {
       name: productName,
       price,
       category,
-      image,
+      image: images[0] ?? "",
+      images,
       stock: effectiveStock,
-    });
+    };
+    const errors = validateProductFields(input);
     if (hasFieldErrors(errors)) return;
-    const result = validateProduct({
-      name: productName,
-      price,
-      category,
-      image,
-      stock: effectiveStock,
-    });
+    const result = validateProduct(input);
     if (!result.ok) {
       errorFeedback();
       return notify(result.error, "error");
     }
     const product = createProduct(result.value, Date.now());
     try {
+      const savedImages = persistProductPhotos(
+        product.images ?? [product.image],
+        product.id,
+      );
       createProductMutation.mutate({
         ...product,
-        image: persistProductPhoto(product.image, product.id),
+        image: savedImages[0],
+        images: savedImages,
       });
     } catch {
       errorFeedback();
-      return notify("No pudimos guardar la foto. Intenta de nuevo.", "error");
+      return notify("No pudimos guardar las fotos. Intenta de nuevo.", "error");
     }
     successFeedback();
     onComplete();
@@ -153,53 +169,99 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
   return (
     <>
       <View style={s.photoBlock}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={image ? "Cambiar foto" : "Agregar foto"}
-          disabled={picking}
-          onPress={() => void choosePhoto("gallery")}
-          style={({ pressed }) => [
-            s.photo,
-            !!imageError && s.photoError,
-            pressed && s.pressed,
-          ]}
-        >
-          {image ? (
-            <Image
-              source={{ uri: image }}
-              accessibilityLabel="Foto seleccionada del producto"
-              style={s.photoImage}
-              resizeMode="cover"
-            />
-          ) : (
+        {images.length === 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Agregar fotos"
+            disabled={picking}
+            onPress={() => void choosePhoto("gallery")}
+            style={({ pressed }) => [
+              s.photo,
+              !!imageError && s.photoError,
+              pressed && s.pressed,
+            ]}
+          >
             <Icon
               name="camera-outline"
               size={34}
               color={imageError ? C.danger : C.accent}
             />
-          )}
-        </Pressable>
+          </Pressable>
+        ) : (
+          <View style={s.photoRow}>
+            {images.map((uri, index) => (
+              <View key={`${uri}-${index}`} style={s.thumbWrap}>
+                <Image
+                  source={{ uri }}
+                  accessibilityLabel={`Foto ${index + 1} del producto`}
+                  style={s.thumbImage}
+                  resizeMode="cover"
+                />
+                {index === 0 ? (
+                  <View style={s.primaryBadge}>
+                    <Text style={s.primaryBadgeText}>Principal</Text>
+                  </View>
+                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Quitar foto ${index + 1}`}
+                  hitSlop={8}
+                  onPress={() => removePhoto(index)}
+                  style={({ pressed }) => [
+                    s.removeBtn,
+                    pressed && s.pressed,
+                  ]}
+                >
+                  <Icon name="close" size={14} color="#fff" />
+                </Pressable>
+              </View>
+            ))}
+            {remainingSlots > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Agregar otra foto"
+                disabled={picking}
+                onPress={() => void choosePhoto("gallery")}
+                style={({ pressed }) => [
+                  s.addThumb,
+                  pressed && s.pressed,
+                ]}
+              >
+                <Icon name="add" size={26} color={C.accent} />
+              </Pressable>
+            ) : null}
+          </View>
+        )}
         <View style={s.photoLinks}>
           <Pressable
             accessibilityRole="button"
-            disabled={picking}
+            disabled={picking || remainingSlots <= 0}
             hitSlop={8}
             onPress={() => void choosePhoto("gallery")}
           >
-            <Text style={s.link}>
-              {picking ? "Preparando…" : image ? "Cambiar foto" : "Elegir foto"}
+            <Text style={[s.link, remainingSlots <= 0 && s.disabled]}>
+              {picking
+                ? "Optimizando…"
+                : images.length > 0
+                  ? "Agregar fotos"
+                  : "Elegir fotos"}
             </Text>
           </Pressable>
           <Text style={s.dot}>·</Text>
           <Pressable
             accessibilityRole="button"
-            disabled={picking}
+            disabled={picking || remainingSlots <= 0}
             hitSlop={8}
             onPress={() => void choosePhoto("camera")}
           >
-            <Text style={s.link}>Tomar foto</Text>
+            <Text style={[s.link, remainingSlots <= 0 && s.disabled]}>
+              Tomar foto
+            </Text>
           </Pressable>
         </View>
+        <Text style={s.photoHint}>
+          {images.length}/{PRODUCT_IMAGES_MAX} fotos · se optimizan automáticamente
+        </Text>
         <FieldError message={imageError} />
       </View>
 
@@ -343,8 +405,54 @@ const s = StyleSheet.create({
     overflow: "hidden",
   },
   photoError: { borderWidth: 1.5, borderColor: C.danger },
-  photoImage: { width: "100%", height: "100%" },
+  photoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+  },
+  thumbWrap: {
+    width: 102,
+    height: 102,
+    borderRadius: 18,
+    overflow: "hidden",
+    backgroundColor: C.surface,
+  },
+  thumbImage: { width: "100%", height: "100%" },
+  primaryBadge: {
+    position: "absolute",
+    left: 6,
+    bottom: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: "rgba(0,0,0,0.58)",
+  },
+  primaryBadgeText: { fontSize: 10, fontWeight: "600", color: "#fff" },
+  removeBtn: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  addThumb: {
+    width: 102,
+    height: 102,
+    borderRadius: 18,
+    backgroundColor: C.surface,
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: C.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   photoLinks: { flexDirection: "row", alignItems: "center", gap: 8 },
+  photoHint: { fontSize: 12, color: C.secondary },
   link: { fontSize: 15, fontWeight: "500", color: C.accent },
   dot: { fontSize: 15, color: C.tertiary },
   pressed: { opacity: 0.55 },

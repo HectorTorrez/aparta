@@ -99,6 +99,16 @@ func seedCatalog(ctx context.Context, tx pgx.Tx, userID string) error {
 		{"AP-1022", "Ana Martínez", "50370009012", "p3", "2026-11-05", "2026-11-18", 55, 55, "c", false},
 	}
 	for _, r := range reservations {
+		if r.phone != "" {
+			if _, err := tx.Exec(
+				ctx,
+				`INSERT INTO clients (id, user_id, name, phone, created_at_date)
+				 VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`,
+				"c-"+r.phone, userID, r.client, r.phone, r.date,
+			); err != nil {
+				return fmt.Errorf("seed demo client %s: %w", r.phone, err)
+			}
+		}
 		if _, err := tx.Exec(
 			ctx,
 			`INSERT INTO reservations (id, user_id, product_id, client, phone, total, date, due, delivered)

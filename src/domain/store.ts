@@ -1,6 +1,26 @@
+import { cleanName } from "../utils/format.ts";
+import { storedPhone } from "../utils/phone.ts";
+import { clientKey } from "./clients.ts";
 import { createPayment } from "./reservations.ts";
-import type { ValidProduct, ValidReservation } from "./validation.ts";
-import type { Payment, Product, Reservation, Store } from "./types.ts";
+import type {
+  ValidClient,
+  ValidProduct,
+  ValidReservation,
+} from "./validation.ts";
+import type { Client, Payment, Product, Reservation, Store } from "./types.ts";
+
+export function createClient(
+  input: ValidClient,
+  today: string,
+  now: number,
+): Client {
+  return {
+    id: `c${now}`,
+    name: cleanName(input.name),
+    phone: storedPhone(input.phone),
+    createdAt: today,
+  };
+}
 
 export function createProduct(input: ValidProduct, now: number): Product {
   return { id: `p${now}`, ...input };
@@ -22,6 +42,102 @@ export function createReservation(
     payments:
       input.deposit > 0 ? [createPayment(input.deposit, today, now)] : [],
   };
+}
+
+export function addClient(store: Store, client: Client): Store {
+  const phone = storedPhone(client.phone);
+  const name = cleanName(client.name);
+  if (!phone || !name) return store;
+  const duplicate =
+    store.clients.some((item) => storedPhone(item.phone) === phone) ||
+    store.reservations.some((item) => storedPhone(item.phone) === phone);
+  if (duplicate) return store;
+  return {
+    ...store,
+    clients: [...store.clients, { ...client, name, phone }],
+  };
+}
+
+export type UpdateClientTransition = {
+  id?: string;
+  previousKey: string;
+  name: string;
+  phone: string;
+  createdAt?: string;
+  now?: number;
+};
+
+export function updateClient(
+  store: Store,
+  input: UpdateClientTransition,
+): Store {
+  const nextName = cleanName(input.name);
+  const nextPhone = storedPhone(input.phone);
+  if (!nextName || !nextPhone) return store;
+
+  const existingIndex = store.clients.findIndex(
+    (item) =>
+      (input.id !== undefined && item.id === input.id) ||
+      clientKey(item) === input.previousKey,
+  );
+  const existing = existingIndex !== -1 ? store.clients[existingIndex] : undefined;
+
+  const conflictsClient = store.clients.some(
+    (item, idx) =>
+      idx !== existingIndex && storedPhone(item.phone) === nextPhone,
+  );
+  const conflictsReservation = store.reservations.some(
+    (item) =>
+      clientKey(item) !== input.previousKey &&
+      storedPhone(item.phone) === nextPhone,
+  );
+  if (conflictsClient || conflictsReservation) return store;
+
+  let reservations = store.reservations;
+  let reservationsChanged = false;
+  let earliestDate = "";
+  for (const item of store.reservations) {
+    if (clientKey(item) === input.previousKey) {
+      if (item.date && (!earliestDate || item.date < earliestDate)) {
+        earliestDate = item.date;
+      }
+      if (item.client !== nextName || storedPhone(item.phone) !== nextPhone) {
+        reservationsChanged = true;
+      }
+    }
+  }
+  if (reservationsChanged) {
+    reservations = store.reservations.map((item) =>
+      clientKey(item) === input.previousKey
+        ? { ...item, client: nextName, phone: nextPhone }
+        : item,
+    );
+  }
+
+  let clients = store.clients;
+  if (existing) {
+    if (existing.name !== nextName || storedPhone(existing.phone) !== nextPhone) {
+      clients = store.clients.slice();
+      clients[existingIndex] = {
+        ...existing,
+        name: nextName,
+        phone: nextPhone,
+      };
+    }
+  } else {
+    const created: Client = {
+      id: input.id ?? `c${input.now ?? Date.now()}`,
+      name: nextName,
+      phone: nextPhone,
+      createdAt: input.createdAt ?? earliestDate,
+    };
+    clients = [...store.clients, created];
+  }
+
+  if (clients === store.clients && reservations === store.reservations) {
+    return store;
+  }
+  return { ...store, clients, reservations };
 }
 
 export const addProduct = (store: Store, product: Product): Store => ({
@@ -69,12 +185,29 @@ export function cancelReservation(store: Store, reservationId: string): Store {
 }
 
 export function addReservation(store: Store, reservation: Reservation): Store {
+  const phone = storedPhone(reservation.phone);
+  const needsClient =
+    phone.length > 0 &&
+    !store.clients.some((item) => storedPhone(item.phone) === phone);
+  const clients = needsClient
+    ? [
+        ...store.clients,
+        {
+          id: `c-res-${reservation.id}`,
+          name: cleanName(reservation.client),
+          phone,
+          createdAt: reservation.date,
+        },
+      ]
+    : store.clients;
+
   const index = store.products.findIndex(
     (product) => product.id === reservation.productId,
   );
   if (index === -1 || store.products[index].stock <= 0) {
     return {
       ...store,
+      clients,
       reservations: [reservation, ...store.reservations],
     };
   }
@@ -85,6 +218,7 @@ export function addReservation(store: Store, reservation: Reservation): Store {
   };
   return {
     ...store,
+    clients,
     products,
     reservations: [reservation, ...store.reservations],
   };
@@ -133,5 +267,8 @@ export function parseStoredStore(raw: string): Store {
     typeof data.owner !== "string"
   )
     throw new Error("Datos guardados inválidos");
-  return data;
+  return {
+    ...data,
+    clients: Array.isArray(data.clients) ? data.clients : [],
+  };
 }

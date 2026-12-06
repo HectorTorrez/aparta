@@ -1,5 +1,7 @@
 import { GroupedRow, GroupedSection } from "@/components/grouped";
+import { ImageViewerModal } from "@/components/ImageViewerModal";
 import { Icon, PressableScale, ProductImage, ProgressFill } from "@/components/ui";
+import { productImages } from "@/domain/products";
 import {
   describeReservationDetail,
   type ReservationDetailView,
@@ -33,6 +35,7 @@ import { C } from "@/theme";
 import { today } from "@/utils/dates";
 import { fitFontSize } from "@/utils/format";
 import { router } from "expo-router";
+import { useState } from "react";
 import {
   Alert,
   Platform,
@@ -40,7 +43,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -76,17 +82,71 @@ function MissingReservation() {
   );
 }
 
-function DetailHero({ color, image }: { color: string; image?: string }) {
+function DetailHero({
+  color,
+  images,
+  onSelectImage,
+}: {
+  color: string;
+  images: string[];
+  onSelectImage: (uri: string) => void;
+}) {
+  const { width } = useWindowDimensions();
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    if (width <= 0) return;
+    const index = Math.round(event.nativeEvent.contentOffset.x / width);
+    if (index !== activeIndex) setActiveIndex(index);
+  };
+
   return (
     <View style={[s.hero, { backgroundColor: color }]}>
-      {image ? (
-        <ProductImage uri={image} style={s.heroImage} />
+      {images.length > 1 ? (
+        <>
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={handleScroll}
+            onScrollEndDrag={handleScroll}
+          >
+            {images.map((uri, index) => (
+              <Pressable
+                key={`${uri}-${index}`}
+                accessibilityRole="button"
+                accessibilityLabel={`Ver foto ${index + 1} de ${images.length}`}
+                onPress={() => onSelectImage(uri)}
+                style={{ width, height: HERO_HEIGHT }}
+              >
+                <ProductImage uri={uri} style={s.heroImage} />
+              </Pressable>
+            ))}
+          </ScrollView>
+          <View style={s.heroDots} pointerEvents="none">
+            {images.map((uri, index) => (
+              <View
+                key={`dot-${uri}-${index}`}
+                style={[s.heroDot, index === activeIndex && s.heroDotActive]}
+              />
+            ))}
+          </View>
+        </>
+      ) : images.length === 1 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Ver foto del producto"
+          onPress={() => onSelectImage(images[0])}
+          style={s.heroImage}
+        >
+          <ProductImage uri={images[0]} style={s.heroImage} />
+        </Pressable>
       ) : (
         <View style={s.heroFallback}>
           <Icon name="bag-handle-outline" size={64} color="rgba(255,255,255,0.6)" />
         </View>
       )}
-      <View style={s.heroShade} />
+      <View style={s.heroShade} pointerEvents="none" />
     </View>
   );
 }
@@ -159,9 +219,12 @@ function DetailActions({
       <PressableScale
         accessibilityLabel={primaryLabel}
         onPress={view.primaryAction === "pay" ? onPay : onDeliver}
+        containerStyle={s.primaryWrap}
         style={s.primary}
       >
-        <Text style={s.primaryText}>{primaryLabel}</Text>
+        <Text style={s.primaryText} numberOfLines={1}>
+          {primaryLabel}
+        </Text>
       </PressableScale>
       {view.canMessage ? (
         <PressableScale
@@ -243,8 +306,10 @@ function ReservationDetailContent({
   onRefresh: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const [viewerUri, setViewerUri] = useState<string | null>(null);
   const view = describeReservationDetail(item, product, today());
   const handlers = useReservationHandlers(item, product);
+  const images = productImages(product);
 
   return (
     <View style={s.root}>
@@ -253,7 +318,11 @@ function ReservationDetailContent({
         contentContainerStyle={s.scrollContent}
         style={s.root}
       >
-        <DetailHero color={reservationColor(item.id)} image={product?.image} />
+        <DetailHero
+          color={reservationColor(item.id)}
+          images={images}
+          onSelectImage={setViewerUri}
+        />
 
         <View style={s.body}>
           <QuerySyncBanner banner={syncBanner} onRefresh={onRefresh} />
@@ -297,6 +366,8 @@ function ReservationDetailContent({
         <GlassButton icon="chevron-back" label="Atrás" onPress={goBack} />
         <GlassButton icon="share-outline" label="Compartir resumen" onPress={handlers.share} />
       </View>
+
+      <ImageViewerModal uri={viewerUri} onClose={() => setViewerUri(null)} />
     </View>
   );
 }
@@ -373,6 +444,25 @@ const s = StyleSheet.create({
   hero: { height: HERO_HEIGHT, overflow: "hidden" },
   heroImage: { width: "100%", height: "100%" },
   heroFallback: { flex: 1, alignItems: "center", justifyContent: "center" },
+  heroDots: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 52,
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 6,
+  },
+  heroDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "rgba(255,255,255,0.45)",
+  },
+  heroDotActive: {
+    width: 18,
+    backgroundColor: "#fff",
+  },
   heroShade: {
     position: "absolute",
     top: 0,
@@ -445,10 +535,12 @@ const s = StyleSheet.create({
     overflow: "hidden",
   },
   actions: { flexDirection: "row", gap: 10 },
+  primaryWrap: { flex: 1, minWidth: 0 },
   primary: {
-    flex: 1,
+    width: "100%",
     height: 50,
     borderRadius: 25,
+    paddingHorizontal: 20,
     backgroundColor: C.accent,
     alignItems: "center",
     justifyContent: "center",

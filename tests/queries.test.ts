@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { QueryClient } from "@tanstack/react-query";
 import {
+  applyClientCreate,
+  applyClientUpdate,
   applyMarkDelivered,
   applyPaymentRecord,
   applyProductCreate,
@@ -118,6 +120,13 @@ test("invalidationKeysFor invalida solo los dominios afectados por cada escritur
   assert.deepEqual(invalidationKeysFor("profile.update", scopeA), [
     queryKeys.profile.all(scopeA),
   ]);
+  assert.deepEqual(invalidationKeysFor("client.create", scopeA), [
+    queryKeys.clients.all(scopeA),
+  ]);
+  assert.deepEqual(invalidationKeysFor("client.update", scopeA), [
+    queryKeys.clients.all(scopeA),
+    queryKeys.reservations.all(scopeA),
+  ]);
   assert.deepEqual(invalidationKeysFor("product.create", scopeA), [
     queryKeys.products.all(scopeA),
   ]);
@@ -136,6 +145,7 @@ test("invalidationKeysFor invalida solo los dominios afectados por cada escritur
   assert.deepEqual(invalidationKeysFor("reservation.create", scopeA), [
     queryKeys.reservations.all(scopeA),
     queryKeys.products.all(scopeA),
+    queryKeys.clients.all(scopeA),
   ]);
   assert.deepEqual(invalidationKeysFor("reservation.cancel", scopeA), [
     queryKeys.reservations.all(scopeA),
@@ -285,6 +295,32 @@ test("las transiciones optimistas de caché actualizan inmutablemente y conserva
   assert.equal(delivered[0].delivered, true);
   assert.equal(delivered[0].deliveredAt, "2026-04-06");
   assert.equal(delivered[1], secondReservation);
+
+  const initialClients = [
+    { id: "c1", name: "Ana López", phone: "50370001111", createdAt: "2026-04-01" },
+    { id: "c2", name: "María Pérez", phone: "50370002222", createdAt: "2026-04-02" },
+  ];
+  const withClient = applyClientCreate(initialClients, {
+    id: "c3",
+    name: "Rosa Díaz",
+    phone: "50370003333",
+    createdAt: "2026-04-07",
+  });
+  assert.equal(withClient.length, 3);
+  assert.equal(withClient[0], initialClients[0]);
+
+  const updatedClient = applyClientUpdate(withClient, reservations, {
+    id: "c1",
+    previousKey: "phone:50370001111",
+    name: "Ana María López",
+    phone: "50370009999",
+  });
+  assert.equal(updatedClient.clients[0].name, "Ana María López");
+  assert.equal(updatedClient.clients[0].phone, "50370009999");
+  assert.equal(updatedClient.clients[1], withClient[1]);
+  assert.equal(updatedClient.reservations[0].client, "Ana María López");
+  assert.equal(updatedClient.reservations[0].phone, "50370009999");
+  assert.equal(updatedClient.reservations[1], secondReservation);
 });
 
 test("createCoalescedLoader fusiona lecturas concurrentes y libera tras finalizar o fallar", async () => {

@@ -8,4 +8,9 @@ export const TAB_ITEMS: Record<
   apartados: { label: "Apartados", icon: "wallet-outline", activeIcon: "wallet" },
   productos: { label: "Catálogo", icon: "bag-outline", activeIcon: "bag" },
   clientes: { label: "Clientes", icon: "people-outline", activeIcon: "people" },
+  reportes: {
+    label: "Reportes",
+    icon: "bar-chart-outline",
+    activeIcon: "bar-chart",
+  },
 };

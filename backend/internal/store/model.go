@@ -3,17 +3,22 @@ package store
 import "errors"
 
 const (
-	productNameMax = 120
-	categoryMax    = 40
-	priceMax       = 999999.99
+	productNameMax   = 120
+	categoryMax      = 40
+	priceMax         = 999999.99
+	productImagesMax = 3
+	phoneMinDigits   = 8
+	phoneMaxDigits   = 15
 )
 
 var (
 	ErrUserNotFound        = errors.New("user not found")
 	ErrProductNotFound     = errors.New("product not found")
+	ErrClientNotFound      = errors.New("client not found")
 	ErrReservationNotFound = errors.New("reservation not found")
 	ErrOutOfStock          = errors.New("product out of stock")
 	ErrConflict            = errors.New("resource already exists")
+	ErrDuplicatePhone      = errors.New("client phone already exists")
 	ErrOverpayment         = errors.New("payment exceeds remaining balance")
 )
 
@@ -31,12 +36,13 @@ type ProfileDTO struct {
 }
 
 type ProductDTO struct {
-	ID       string  `json:"id"`
-	Name     string  `json:"name"`
-	Category string  `json:"category"`
-	Price    float64 `json:"price"`
-	Image    string  `json:"image"`
-	Stock    int     `json:"stock"`
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	Category string   `json:"category"`
+	Price    float64  `json:"price"`
+	Image    string   `json:"image"`
+	Images   []string `json:"images,omitempty"`
+	Stock    int      `json:"stock"`
 }
 
 type PaymentDTO struct {
@@ -58,9 +64,23 @@ type ReservationDTO struct {
 	DeliveredAt string       `json:"deliveredAt,omitempty"`
 }
 
+type ClientDTO struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Phone     string `json:"phone"`
+	CreatedAt string `json:"createdAt"`
+}
+
+type UpdateClientInput struct {
+	Name           string `json:"name"`
+	Phone          string `json:"phone"`
+	PreviousClient string `json:"previousClient,omitempty"`
+}
+
 type StoreDTO struct {
 	Name         string           `json:"name"`
 	Owner        string           `json:"owner"`
+	Clients      []ClientDTO      `json:"clients"`
 	Products     []ProductDTO     `json:"products"`
 	Reservations []ReservationDTO `json:"reservations"`
 }

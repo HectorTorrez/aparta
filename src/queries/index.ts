@@ -1,5 +1,7 @@
 export { QueryProvider, useQueryRuntime } from "./QueryProvider";
 export {
+  applyClientCreate,
+  applyClientUpdate,
   applyMarkDelivered,
   applyPaymentRecord,
   applyProductCreate,
@@ -10,6 +12,15 @@ export {
   applyReservationCreate,
   type StoreProfile,
 } from "./cacheTransitions";
+export {
+  EMPTY_CLIENTS,
+  clientsQueryOptions,
+  useClientQuery,
+  useClientsQuery,
+  useCreateClientMutation,
+  useUpdateClientMutation,
+  type UpdateClientVariables,
+} from "./clientQueries";
 export { invalidateTargets } from "./invalidation";
 export {
   invalidationKeysFor,
@@ -18,6 +29,7 @@ export {
   type QueryScope,
 } from "./keys";
 export {
+  EMPTY_PRODUCTS,
   productsQueryOptions,
   useCreateProductMutation,
   useDeleteProductMutation,
@@ -50,6 +62,7 @@ export {
   type SyncBannerState,
 } from "./queryState";
 export {
+  EMPTY_RESERVATIONS,
   reservationsQueryOptions,
   useCancelReservationMutation,
   useCreateReservationMutation,

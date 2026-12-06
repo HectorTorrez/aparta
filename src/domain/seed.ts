@@ -1,61 +1,10 @@
-import type { Store } from "./types.ts";
+import { deriveClientsFromReservations } from "./clients.ts";
+import type { Reservation, Store } from "./types.ts";
 
 const photo = (id: string) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=500&q=85`;
-export const initialStore: Store = {
-  name: "Mi tiendita",
-  owner: "Valeria",
-  products: [
-    {
-      id: "p1",
-      name: "Nike Air Force 1",
-      category: "Tenis",
-      price: 120,
-      stock: 8,
-      image: photo("photo-1549298916-b41d501d3772"),
-    },
-    {
-      id: "p2",
-      name: "Bolso crossbody",
-      category: "Accesorios",
-      price: 45,
-      stock: 12,
-      image: photo("photo-1548036328-c9fa89d128fa"),
-    },
-    {
-      id: "p3",
-      name: "Hoodie essential",
-      category: "Ropa",
-      price: 55,
-      stock: 6,
-      image: photo("photo-1556821840-3a63f95609a7"),
-    },
-    {
-      id: "p4",
-      name: "Adidas Samba",
-      category: "Tenis",
-      price: 110,
-      stock: 5,
-      image: photo("photo-1608231387042-66d1773070a5"),
-    },
-    {
-      id: "p5",
-      name: "Camisa de lino",
-      category: "Ropa",
-      price: 38,
-      stock: 10,
-      image: photo("photo-1598033129183-c4f50c736f10"),
-    },
-    {
-      id: "p6",
-      name: "Pastel de celebración",
-      category: "Postres",
-      price: 65,
-      stock: 4,
-      image: photo("photo-1578985545062-69928b1d9587"),
-    },
-  ],
-  reservations: [
+
+const initialReservations: Reservation[] = [
     {
       id: "AP-1024",
       client: "María Fernández",
@@ -118,5 +67,61 @@ export const initialStore: Store = {
       delivered: true,
       deliveredAt: "2026-11-05",
     },
+];
+
+export const initialStore: Store = {
+  name: "Mi tiendita",
+  owner: "Valeria",
+  clients: deriveClientsFromReservations(initialReservations),
+  products: [
+    {
+      id: "p1",
+      name: "Nike Air Force 1",
+      category: "Tenis",
+      price: 120,
+      stock: 8,
+      image: photo("photo-1549298916-b41d501d3772"),
+    },
+    {
+      id: "p2",
+      name: "Bolso crossbody",
+      category: "Accesorios",
+      price: 45,
+      stock: 12,
+      image: photo("photo-1548036328-c9fa89d128fa"),
+    },
+    {
+      id: "p3",
+      name: "Hoodie essential",
+      category: "Ropa",
+      price: 55,
+      stock: 6,
+      image: photo("photo-1556821840-3a63f95609a7"),
+    },
+    {
+      id: "p4",
+      name: "Adidas Samba",
+      category: "Tenis",
+      price: 110,
+      stock: 5,
+      image: photo("photo-1608231387042-66d1773070a5"),
+    },
+    {
+      id: "p5",
+      name: "Camisa de lino",
+      category: "Ropa",
+      price: 38,
+      stock: 10,
+      image: photo("photo-1598033129183-c4f50c736f10"),
+    },
+    {
+      id: "p6",
+      name: "Pastel de celebración",
+      category: "Postres",
+      price: 65,
+      stock: 4,
+      image: photo("photo-1578985545062-69928b1d9587"),
+    },
   ],
+  reservations: initialReservations,
 };

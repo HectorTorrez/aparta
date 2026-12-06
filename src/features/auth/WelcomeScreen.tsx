@@ -90,7 +90,7 @@ export function WelcomeScreen() {
           <Text style={s.brand}>aparta</Text>
           <Text style={s.headline}>Tus apartados, en orden.</Text>
           <Text style={s.subtitle}>
-            Registra anticipos y abonos, y comparte el avance con tus clientas
+            Registra anticipos y abonos, y comparte el avance con tus clientes
             por WhatsApp.
           </Text>
         </View>

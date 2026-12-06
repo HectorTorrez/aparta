@@ -36,11 +36,69 @@ func (s *Service) UpdateProfile(ctx context.Context, userID string, input Profil
 	return ProfileDTO{Owner: owner, Name: name}, nil
 }
 
+func (s *Service) CreateClient(ctx context.Context, userID string, client ClientDTO) (ClientDTO, error) {
+	client.ID = strings.TrimSpace(client.ID)
+	client.Name = strings.Join(strings.Fields(client.Name), " ")
+	client.Phone = digitsOnly(client.Phone)
+	client.CreatedAt = strings.TrimSpace(client.CreatedAt)
+
+	if client.ID == "" {
+		return ClientDTO{}, &ValidationError{Message: "Falta el identificador del cliente."}
+	}
+	if err := validateClientNameAndPhone(client.Name, client.Phone); err != nil {
+		return ClientDTO{}, err
+	}
+	return s.repo.CreateClient(ctx, userID, client)
+}
+
+func (s *Service) UpdateClient(ctx context.Context, userID, clientID string, input UpdateClientInput) (ClientDTO, error) {
+	clientID = strings.TrimSpace(clientID)
+	input.Name = strings.Join(strings.Fields(input.Name), " ")
+	input.Phone = digitsOnly(input.Phone)
+	input.PreviousClient = strings.Join(strings.Fields(input.PreviousClient), " ")
+
+	if clientID == "" {
+		return ClientDTO{}, &ValidationError{Message: "Falta el identificador del cliente."}
+	}
+	if err := validateClientNameAndPhone(input.Name, input.Phone); err != nil {
+		return ClientDTO{}, err
+	}
+	return s.repo.UpdateClient(ctx, userID, clientID, input)
+}
+
 func (s *Service) CreateProduct(ctx context.Context, userID string, product ProductDTO) (ProductDTO, error) {
 	product.ID = strings.TrimSpace(product.ID)
 	product.Name = strings.TrimSpace(product.Name)
 	product.Category = strings.TrimSpace(product.Category)
 	product.Image = strings.TrimSpace(product.Image)
+	cleanedImages := make([]string, 0, len(product.Images)+1)
+	seenImages := map[string]struct{}{}
+	addImage := func(raw string) {
+		uri := strings.TrimSpace(raw)
+		if uri == "" {
+			return
+		}
+		if _, exists := seenImages[uri]; exists {
+			return
+		}
+		seenImages[uri] = struct{}{}
+		cleanedImages = append(cleanedImages, uri)
+	}
+	if product.Image != "" {
+		addImage(product.Image)
+	}
+	for _, img := range product.Images {
+		addImage(img)
+	}
+	if len(cleanedImages) > productImagesMax {
+		return ProductDTO{}, &ValidationError{Message: "Puedes agregar máximo 3 fotos por producto."}
+	}
+	if len(cleanedImages) > 0 {
+		product.Image = cleanedImages[0]
+		product.Images = cleanedImages
+	} else {
+		product.Images = nil
+	}
 	if product.Category == "" {
 		product.Category = "Otros"
 	}
@@ -81,7 +139,7 @@ func (s *Service) DeleteProduct(ctx context.Context, userID, productID string) e
 func (s *Service) CreateReservation(ctx context.Context, userID string, res ReservationDTO) (ReservationDTO, error) {
 	res.ID = strings.TrimSpace(res.ID)
 	res.Client = strings.Join(strings.Fields(res.Client), " ")
-	res.Phone = strings.TrimSpace(res.Phone)
+	res.Phone = digitsOnly(res.Phone)
 	res.ProductID = strings.TrimSpace(res.ProductID)
 	res.Date = strings.TrimSpace(res.Date)
 	res.Due = strings.TrimSpace(res.Due)
@@ -146,4 +204,33 @@ func isFinite(v float64) bool {
 
 func roundCents(v float64) float64 {
 	return math.Round(v*100) / 100
+}
+
+func digitsOnly(raw string) string {
+	var b strings.Builder
+	for _, r := range raw {
+		if r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+func validateClientNameAndPhone(name, phone string) error {
+	if name == "" {
+		return &ValidationError{Message: "Escribe el nombre del cliente."}
+	}
+	if utf8.RuneCountInString(name) < 2 {
+		return &ValidationError{Message: "El nombre debe tener al menos 2 caracteres."}
+	}
+	if tooLong(name, auth.PersonNameMax) {
+		return &ValidationError{Message: "Usa máximo 80 caracteres en el nombre del cliente."}
+	}
+	if phone == "" {
+		return &ValidationError{Message: "Escribe el número de teléfono del cliente."}
+	}
+	if len(phone) < phoneMinDigits || len(phone) > phoneMaxDigits {
+		return &ValidationError{Message: "Escribe un número de WhatsApp válido (incluyendo código de país)."}
+	}
+	return nil
 }

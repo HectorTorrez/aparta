@@ -1,4 +1,10 @@
-import type { Payment, Product, Reservation, Store } from "../domain/types";
+import type {
+  Client,
+  Payment,
+  Product,
+  Reservation,
+  Store,
+} from "../domain/types";
 import { apiBaseUrl, authHeaders } from "./authApi";
 
 async function authedJson<T>(
@@ -32,8 +38,30 @@ async function authedJson<T>(
   return (await response.json().catch(() => ({}))) as T;
 }
 
-export function fetchStore(token: string): Promise<Store> {
-  return authedJson<Store>("/store", token, { method: "GET" });
+export async function fetchStore(token: string): Promise<Store> {
+  const store = await authedJson<Store>("/store", token, { method: "GET" });
+  return {
+    ...store,
+    clients: Array.isArray(store.clients) ? store.clients : [],
+  };
+}
+
+export function apiCreateClient(token: string, client: Client): Promise<Client> {
+  return authedJson<Client>("/clients", token, {
+    method: "POST",
+    body: client,
+  });
+}
+
+export function apiUpdateClient(
+  token: string,
+  clientId: string,
+  payload: { name: string; phone: string; previousClient?: string },
+): Promise<Client> {
+  return authedJson<Client>(`/clients/${encodeURIComponent(clientId)}`, token, {
+    method: "PATCH",
+    body: payload,
+  });
 }
 
 export function apiUpdateProfile(
