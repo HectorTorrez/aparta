@@ -1,6 +1,6 @@
 import { isIsoDate } from "../utils/dates.ts";
 import { parseAmount, parseStock } from "../utils/numbers.ts";
-import { cleanName, money } from "../utils/format.ts";
+import { cleanName, count, money } from "../utils/format.ts";
 import { isValidPhone, storedPhone } from "../utils/phone.ts";
 import {
   CATEGORY_MAX,
@@ -8,6 +8,7 @@ import {
   PRICE_MAX,
   PRODUCT_IMAGES_MAX,
   PRODUCT_NAME_MAX,
+  STOCK_MAX,
   STORE_NAME_MAX,
 } from "./limits.ts";
 import { DEFAULT_CATEGORY, normalizeProductImages } from "./products.ts";
@@ -29,8 +30,10 @@ export type ProductInput = {
 export type ValidProduct = Omit<Product, "id">;
 
 const tooLong = (value: string, max: number) => Array.from(value).length > max;
+const tooShort = (value: string, min: number) => Array.from(value).length < min;
 
 const PRICE_TOO_HIGH = `El precio no puede superar ${money(PRICE_MAX)}.`;
+const STOCK_TOO_HIGH = `El stock no puede superar ${count(STOCK_MAX)} unidades.`;
 const PHONE_INVALID =
   "Escribe un número de WhatsApp válido (incluyendo código de país) o déjalo vacío.";
 const CLIENT_PHONE_REQUIRED = "Escribe el número de teléfono del cliente.";
@@ -73,6 +76,7 @@ export function validateProduct(input: ProductInput): Result<ValidProduct> {
   if (price > PRICE_MAX) return fail(PRICE_TOO_HIGH);
   if (!(stock >= 1))
     return fail("Escribe una cantidad disponible de al menos 1.");
+  if (stock > STOCK_MAX) return fail(STOCK_TOO_HIGH);
   if (normalized.length === 0)
     return fail("Elige una foto de la galería o toma una foto del producto.");
   if (rawCount > PRODUCT_IMAGES_MAX)
@@ -113,6 +117,8 @@ export function validateReservation(
   const deposit = input.deposit.trim() ? parseAmount(input.deposit) : 0;
   if (!client || !product)
     return fail("Escribe el nombre del cliente y elige un producto.");
+  if (tooShort(client, 2))
+    return fail("El nombre debe tener al menos 2 caracteres.");
   if (tooLong(client, PERSON_NAME_MAX))
     return fail(`Usa máximo ${PERSON_NAME_MAX} caracteres en el nombre.`);
   if (product.stock <= 0)
@@ -187,7 +193,7 @@ export function validateClientFields(
   const errors: ClientFieldErrors = {};
   const name = cleanName(input.name);
   if (!name) errors.name = "Escribe el nombre del cliente.";
-  else if (name.length < 2)
+  else if (tooShort(name, 2))
     errors.name = "El nombre debe tener al menos 2 caracteres.";
   else if (tooLong(name, PERSON_NAME_MAX))
     errors.name = `Usa máximo ${PERSON_NAME_MAX} caracteres.`;
@@ -240,7 +246,7 @@ export function validateProductFields(input: ProductInput): ProductFieldErrors {
   const price = parseAmount(input.price);
   const stock = parseStock(input.stock);
   if (!name) errors.name = "Escribe el nombre del producto.";
-  else if (name.length < 2)
+  else if (tooShort(name, 2))
     errors.name = "El nombre debe tener al menos 2 caracteres.";
   else if (tooLong(name, PRODUCT_NAME_MAX))
     errors.name = `Usa máximo ${PRODUCT_NAME_MAX} caracteres.`;
@@ -250,6 +256,7 @@ export function validateProductFields(input: ProductInput): ProductFieldErrors {
   const { rawCount, normalized } = resolveProductImages(input);
   if (!(stock >= 1))
     errors.stock = "Escribe una cantidad disponible de al menos 1.";
+  else if (stock > STOCK_MAX) errors.stock = STOCK_TOO_HIGH;
   if (normalized.length === 0)
     errors.image =
       "Elige una foto de la galería o toma una foto del producto.";
@@ -267,7 +274,7 @@ export function validateReservationFields(
   const client = cleanName(input.client);
   const product = products.get(input.productId);
   if (!client) errors.client = "Escribe el nombre del cliente.";
-  else if (client.length < 2)
+  else if (tooShort(client, 2))
     errors.client = "El nombre debe tener al menos 2 caracteres.";
   else if (tooLong(client, PERSON_NAME_MAX))
     errors.client = `Usa máximo ${PERSON_NAME_MAX} caracteres.`;

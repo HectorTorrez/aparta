@@ -32,7 +32,7 @@ import { ChipList } from "../../components/ChipList";
 import { selectionFeedback } from "../../services/feedback";
 import { useProductIndex } from "../../queries/productQueries";
 import { C } from "../../theme";
-import { money } from "../../utils/format";
+import { count, money } from "../../utils/format";
 
 const keyExtractor = (item: Product) => item.id;
 const INLINE_LIMIT = 5;
@@ -58,7 +58,9 @@ const ProductOptionRow = memo(function ProductOptionRow({
       <ProductImage uri={product.image} style={s.optionImage} />
       <View style={s.optionInfo}>
         <Text style={s.optionCategory} numberOfLines={1}>
-          {product.category} · {stockLabel(product.stock)}
+          {[product.category.trim(), stockLabel(product.stock)]
+            .filter(Boolean)
+            .join(" · ")}
         </Text>
         <Text style={s.optionName} numberOfLines={1}>
           {product.name}
@@ -131,8 +133,10 @@ function SelectedBanner({
         <Text style={s.selectedName} numberOfLines={1}>
           {product.name}
         </Text>
-        <Text style={s.selectedMeta}>
-          {product.category} · {money(product.price)}
+        <Text style={s.selectedMeta} numberOfLines={1}>
+          {[product.category.trim(), money(product.price)]
+            .filter(Boolean)
+            .join(" · ")}
         </Text>
       </View>
       {onExpand ? (
@@ -212,7 +216,7 @@ function InlineProducts({
           style={({ pressed }) => [s.moreBtn, pressed && s.pressed]}
         >
           <Text style={s.moreBtnText}>
-            Ver {hiddenCount} producto{plural(hiddenCount)} más
+            Ver {count(hiddenCount)} producto{plural(hiddenCount)} más
           </Text>
           <Icon name="chevron-forward" size={15} color={C.accent} />
         </Pressable>
@@ -233,7 +237,7 @@ function PanelFooter({
   return (
     <View style={s.panelFooter}>
       <Text style={s.countText}>
-        {shown} de {total} producto{plural(total)}
+        {count(shown)} de {count(total)} producto{plural(total)}
       </Text>
       {onCreateProduct ? (
         <Pressable
@@ -461,7 +465,7 @@ const s = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: C.wash,
   },
-  selectedInfo: { flex: 1, gap: 2 },
+  selectedInfo: { flex: 1, minWidth: 0, gap: 2 },
   selectedTag: {
     fontSize: 10,
     fontWeight: "700",
@@ -484,6 +488,7 @@ const s = StyleSheet.create({
     backgroundColor: C.surface,
     borderWidth: 1,
     borderColor: C.border,
+    flexShrink: 0,
   },
   expandText: { fontSize: 12, fontWeight: "600", color: C.dark },
   panel: {

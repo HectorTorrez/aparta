@@ -7,7 +7,12 @@ import {
   validateRegisterCredentialsStep,
   validateRegisterFields,
 } from "@/domain/auth";
-import { PERSON_NAME_MAX, STORE_NAME_MAX } from "@/domain/limits";
+import {
+  EMAIL_MAX,
+  PASSWORD_MAX,
+  PERSON_NAME_MAX,
+  STORE_NAME_MAX,
+} from "@/domain/limits";
 import {
   errorFeedback,
   selectionFeedback,
@@ -276,6 +281,7 @@ export function RegisterScreen() {
       <View style={s.card}>
         <Field
           label="Correo electrónico"
+          maxLength={EMAIL_MAX}
           value={email}
           set={setEmail}
           placeholder="tu@negocio.com"
@@ -292,6 +298,7 @@ export function RegisterScreen() {
         <PasswordField
           inputRef={passwordRef}
           label="Contraseña"
+          maxLength={PASSWORD_MAX}
           value={password}
           onChange={setPassword}
           placeholder="Mínimo 8 caracteres"
@@ -305,6 +312,7 @@ export function RegisterScreen() {
         <PasswordField
           inputRef={confirmRef}
           label="Confirmar contraseña"
+          maxLength={PASSWORD_MAX}
           value={confirmPassword}
           onChange={setConfirmPassword}
           placeholder="Repite tu contraseña"

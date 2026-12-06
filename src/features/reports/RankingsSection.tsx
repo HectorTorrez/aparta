@@ -54,10 +54,15 @@ export function TopProductsSection({
                     <Text style={s.amount}>{money(item.totalSold)}</Text>
                   </View>
                   <View style={s.metaLine}>
-                    <Text style={s.meta} numberOfLines={1}>
-                      {item.category} · {count(item.reservationsCount)} apartado
-                      {item.reservationsCount !== 1 ? "s" : ""}
-                    </Text>
+                    <View style={s.metaLeft}>
+                      <Text style={s.meta} numberOfLines={1}>
+                        {item.category}
+                      </Text>
+                      <Text style={s.metaCount}>
+                        · {count(item.reservationsCount)} apartado
+                        {item.reservationsCount !== 1 ? "s" : ""}
+                      </Text>
+                    </View>
                     {item.exists && item.stock === 0 && (
                       <Text style={s.outOfStock}>Sin stock</Text>
                     )}
@@ -297,10 +302,23 @@ const s = StyleSheet.create({
     letterSpacing: -0.3,
     color: C.dark,
   },
+  metaLeft: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
   meta: {
     flexShrink: 1,
     fontSize: 13,
     color: C.secondary,
+  },
+  metaCount: {
+    flexShrink: 0,
+    fontSize: 13,
+    color: C.secondary,
+    fontVariant: ["tabular-nums"],
   },
   percent: {
     fontSize: 12,
@@ -309,6 +327,7 @@ const s = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   outOfStock: {
+    flexShrink: 0,
     fontSize: 11,
     fontWeight: "600",
     color: C.danger,

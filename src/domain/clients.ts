@@ -1,5 +1,5 @@
 import { dateLabel } from "../utils/dates.ts";
-import { cleanName } from "../utils/format.ts";
+import { cleanName, count } from "../utils/format.ts";
 import { roundCents } from "../utils/numbers.ts";
 import { storedPhone } from "../utils/phone.ts";
 import { normalizeSearch } from "../utils/search.ts";
@@ -288,7 +288,7 @@ export function filterProfiles(
 }
 
 const plural = (value: number, singular: string, many: string) =>
-  `${value} ${value === 1 ? singular : many}`;
+  `${count(value)} ${value === 1 ? singular : many}`;
 
 export function clientStatusLine(
   profile: ClientProfile,

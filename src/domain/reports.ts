@@ -678,7 +678,7 @@ export function buildReportSummary(
     `Vendido: ${money(report.periodSummary.soldTotal)} (${count(report.periodSummary.reservationsCreated)} apartado${report.periodSummary.reservationsCreated !== 1 ? "s" : ""})`,
     "",
     "Cartera actual:",
-    `• Por cobrar: ${money(report.portfolio.totalPending)} (${count(report.portfolio.activeCount)} activos)`,
+    `• Por cobrar: ${money(report.portfolio.totalPending)} (${count(report.portfolio.activeCount)} activo${report.portfolio.activeCount !== 1 ? "s" : ""})`,
     `• Tasa de cobro: ${ratePercent}%`,
     `• Listos para entregar: ${count(report.portfolio.readyCount)}`,
     `• Entregados: ${count(report.portfolio.deliveredCount)}`,

@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Icon, ProgressFill } from "../../components/ui";
 import type { PortfolioHealth } from "../../domain/reports";
 import type { ReservationFilter } from "../../domain/reservations";
@@ -58,15 +58,12 @@ function MetricTile({
         style={[
           s.tileAmount,
           danger && s.dangerText,
-          { fontSize: fitFontSize(amount, 22, 9, 16) },
+          { fontSize: fitFontSize(amount, 22, 9, 15) },
         ]}
-        numberOfLines={1}
       >
         {amount}
       </Text>
-      <Text style={s.tileDetail} numberOfLines={1}>
-        {detail}
-      </Text>
+      <Text style={s.tileDetail}>{detail}</Text>
     </Pressable>
   );
 }
@@ -76,6 +73,8 @@ export function PortfolioSection({
 }: {
   portfolio: PortfolioHealth;
 }) {
+  const { width } = useWindowDimensions();
+  const stacked = width < 360;
   const ratePercent = Math.round(portfolio.collectionRate * 100);
   const segments = [
     {
@@ -132,7 +131,7 @@ export function PortfolioSection({
       </View>
 
       <View style={s.grid}>
-        <View style={s.gridRow}>
+        <View style={stacked ? s.gridStack : s.gridRow}>
           <MetricTile
             label="Por cobrar"
             amount={money(portfolio.totalPending)}
@@ -151,7 +150,7 @@ export function PortfolioSection({
             onPress={openActive}
           />
         </View>
-        <View style={s.gridRow}>
+        <View style={stacked ? s.gridStack : s.gridRow}>
           <MetricTile
             label="Por entregar"
             amount={count(portfolio.readyCount)}
@@ -256,6 +255,7 @@ const s = StyleSheet.create({
   },
   grid: { gap: 10 },
   gridRow: { flexDirection: "row", gap: 10 },
+  gridStack: { gap: 10 },
   tile: {
     flex: 1,
     minWidth: 0,

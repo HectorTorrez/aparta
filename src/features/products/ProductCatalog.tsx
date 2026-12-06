@@ -91,7 +91,9 @@ const ProductTile = memo(function ProductTile({
           <Text style={s.price}>{money(product.price)}</Text>
           {!soldOut && (
             <Text style={s.stock} numberOfLines={1}>
-              · {product.stock === 1 ? "Pieza única" : `${count(product.stock)} en stock`}
+              {product.stock === 1
+                ? "Pieza única"
+                : `${count(product.stock)} en stock`}
             </Text>
           )}
         </View>
@@ -371,7 +373,7 @@ export function ProductCatalog({
                 label="Existencias"
                 right={
                   <View style={s.stepper}>
-                    <Text style={s.stepValue}>{managing.stock}</Text>
+                    <Text style={s.stepValue}>{count(managing.stock)}</Text>
                     <View style={s.stepButtons}>
                       <Pressable
                         accessibilityRole="button"
@@ -483,7 +485,7 @@ const s = StyleSheet.create({
     letterSpacing: -0.2,
     color: C.dark,
   },
-  meta: { flexDirection: "row", gap: 4, marginTop: -6 },
+  meta: { gap: 1, marginTop: -4 },
   price: {
     fontSize: 15,
     fontWeight: "600",
@@ -491,7 +493,7 @@ const s = StyleSheet.create({
     color: C.dark,
     fontVariant: ["tabular-nums"],
   },
-  stock: { flexShrink: 1, fontSize: 15, color: C.secondary },
+  stock: { fontSize: 13, color: C.secondary, fontVariant: ["tabular-nums"] },
   empty: { alignItems: "center", gap: 10, paddingTop: 32 },
   emptyIcon: {
     width: 56,

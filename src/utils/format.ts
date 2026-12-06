@@ -30,14 +30,32 @@ function nameWords(name: string): string[] {
     );
 }
 
+const graphemeSegmenter =
+  typeof Intl !== "undefined" && "Segmenter" in Intl
+    ? new Intl.Segmenter("es", { granularity: "grapheme" })
+    : null;
+
+function firstGrapheme(value: string): string {
+  if (!value) return "";
+  if (graphemeSegmenter) {
+    const first = graphemeSegmenter.segment(value)[Symbol.iterator]().next();
+    if (!first.done) return first.value.segment;
+  }
+  return Array.from(value)[0] ?? "";
+}
+
 const firstLetter = (word: string) => Array.from(word)[0] ?? "";
 
-export const initials = (name: string) =>
-  nameWords(name)
+export const initials = (name: string) => {
+  const letters = nameWords(name)
     .slice(0, 2)
     .map(firstLetter)
     .join("")
     .toUpperCase();
+  if (letters) return letters;
+  const cleaned = cleanName(name);
+  return cleaned ? firstGrapheme(cleaned).toUpperCase() : "";
+};
 
 export function firstName(name: string): string {
   const [first] = nameWords(name);

@@ -45,7 +45,7 @@ import {
 import { useNotify } from "@/state/ToastProvider";
 import { C } from "@/theme";
 import { today } from "@/utils/dates";
-import { money } from "@/utils/format";
+import { count, money } from "@/utils/format";
 import { sanitizeDecimalInput } from "@/utils/numbers";
 import { formatStoredPhone, storedPhone } from "@/utils/phone";
 import { router } from "expo-router";
@@ -65,7 +65,7 @@ type TouchedFields = {
 type TouchField = (field: keyof TouchedFields) => void;
 
 const stockLabel = (product: Product) =>
-  product.stock === 1 ? " · pieza única" : ` · ${product.stock} en stock`;
+  product.stock === 1 ? " · pieza única" : ` · ${count(product.stock)} en stock`;
 
 function NoProductsAvailable({ hasProducts }: { hasProducts: boolean }) {
   return (

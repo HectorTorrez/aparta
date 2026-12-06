@@ -1,5 +1,10 @@
 import { hasFieldErrors } from "./validation.ts";
-import { PERSON_NAME_MAX, STORE_NAME_MAX } from "./limits.ts";
+import {
+  EMAIL_MAX,
+  PASSWORD_MAX,
+  PERSON_NAME_MAX,
+  STORE_NAME_MAX,
+} from "./limits.ts";
 
 export type AuthMethod = "email" | "google" | "apple";
 
@@ -83,12 +88,17 @@ export function passwordStrength(password: string): PasswordStrength {
 
 export function validateLoginFields(input: LoginInput): LoginFieldErrors {
   const errors: LoginFieldErrors = {};
-  if (!input.email.trim()) errors.email = "Escribe tu correo electrónico.";
-  else if (!isValidEmail(input.email))
+  const email = input.email.trim();
+  if (!email) errors.email = "Escribe tu correo electrónico.";
+  else if (email.length > EMAIL_MAX)
+    errors.email = `Usa máximo ${EMAIL_MAX} caracteres en tu correo.`;
+  else if (!isValidEmail(email))
     errors.email = "Escribe un correo electrónico válido.";
   if (!input.password) errors.password = "Escribe tu contraseña.";
   else if (input.password.length < 6)
     errors.password = "La contraseña debe tener al menos 6 caracteres.";
+  else if (input.password.length > PASSWORD_MAX)
+    errors.password = `Usa máximo ${PASSWORD_MAX} caracteres en tu contraseña.`;
   return errors;
 }
 
@@ -114,12 +124,17 @@ export function validateRegisterCredentialsStep(
   input: RegisterCredentialsInput,
 ): RegisterCredentialsFieldErrors {
   const errors: RegisterCredentialsFieldErrors = {};
-  if (!input.email.trim()) errors.email = "Escribe tu correo electrónico.";
-  else if (!isValidEmail(input.email))
+  const email = input.email.trim();
+  if (!email) errors.email = "Escribe tu correo electrónico.";
+  else if (email.length > EMAIL_MAX)
+    errors.email = `Usa máximo ${EMAIL_MAX} caracteres en tu correo.`;
+  else if (!isValidEmail(email))
     errors.email = "Escribe un correo electrónico válido.";
   if (!input.password) errors.password = "Crea una contraseña.";
   else if (input.password.length < 8)
     errors.password = "Usa al menos 8 caracteres.";
+  else if (input.password.length > PASSWORD_MAX)
+    errors.password = `Usa máximo ${PASSWORD_MAX} caracteres en tu contraseña.`;
   if (!input.confirmPassword)
     errors.confirmPassword = "Confirma tu contraseña.";
   else if (input.confirmPassword !== input.password)
@@ -137,8 +152,11 @@ export function validateRegisterFields(
 }
 
 export function validateForgotPasswordEmail(email: string): string | undefined {
-  if (!email.trim()) return "Escribe tu correo electrónico.";
-  if (!isValidEmail(email)) return "Escribe un correo electrónico válido.";
+  const trimmed = email.trim();
+  if (!trimmed) return "Escribe tu correo electrónico.";
+  if (trimmed.length > EMAIL_MAX)
+    return `Usa máximo ${EMAIL_MAX} caracteres en tu correo.`;
+  if (!isValidEmail(trimmed)) return "Escribe un correo electrónico válido.";
   return undefined;
 }
 

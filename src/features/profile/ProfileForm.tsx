@@ -134,11 +134,7 @@ export function ProfileForm({
         <Text style={s.name} numberOfLines={1}>
           {displayName}
         </Text>
-        {session && (
-          <Text style={s.email} numberOfLines={1}>
-            {session.user.email}
-          </Text>
-        )}
+        {session && <Text style={s.email}>{session.user.email}</Text>}
         {session && (
           <Text style={s.provider}>
             Cuenta activa · {providerLabel(session.user.provider)}
@@ -245,7 +241,12 @@ const s = StyleSheet.create({
     fontWeight: "700",
     letterSpacing: -0.6,
     color: C.dark,
+    textAlign: "center",
   },
-  email: { fontSize: 15, color: C.secondary },
+  email: {
+    fontSize: 15,
+    color: C.secondary,
+    textAlign: "center",
+  },
   provider: { fontSize: 13, color: C.muted, paddingTop: 2 },
 });

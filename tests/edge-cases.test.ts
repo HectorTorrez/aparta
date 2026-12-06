@@ -1,16 +1,29 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  validateForgotPasswordEmail,
+  validateLoginFields,
+} from "../src/domain/auth.ts";
+import { clientStatusLine } from "../src/domain/clients.ts";
+import {
   MISSING_PRODUCT_NAME,
   createSnapshot,
 } from "../src/domain/clientSnapshot.ts";
-import { PRICE_MAX, PRODUCT_NAME_MAX } from "../src/domain/limits.ts";
+import { singleStore } from "../src/domain/fixtures.ts";
+import {
+  EMAIL_MAX,
+  PASSWORD_MAX,
+  PRICE_MAX,
+  PRODUCT_NAME_MAX,
+  STOCK_MAX,
+} from "../src/domain/limits.ts";
 import {
   ALL_CATEGORIES,
   categoryOf,
   filterProducts,
   productCategories,
 } from "../src/domain/products.ts";
+import { buildReport, buildReportSummary } from "../src/domain/reports.ts";
 import {
   isReservationFilter,
   progressPercent,
@@ -20,6 +33,7 @@ import type { Product, Reservation } from "../src/domain/types.ts";
 import {
   validateProduct,
   validateProfileFields,
+  validateReservation,
 } from "../src/domain/validation.ts";
 import { dateLabel, weekdayLabel } from "../src/utils/dates.ts";
 import {
@@ -48,6 +62,8 @@ test("los nombres se limpian y dan iniciales con títulos, partículas y emoji",
   assert.equal(initials("José María Jr."), "JM");
   assert.equal(initials("🌸 Lucía Pérez"), "LP");
   assert.equal(initials("Óscar"), "Ó");
+  assert.equal(initials("🦊"), "🦊");
+  assert.equal(initials("123"), "1");
 });
 
 test("el primer nombre ignora títulos y espacios y se capitaliza", () => {
@@ -145,7 +161,45 @@ test("los formularios rechazan textos y precios fuera de límite", () => {
     validateProduct({ ...base, price: String(PRICE_MAX + 1) }).ok,
     false,
   );
+  assert.equal(
+    validateProduct({ ...base, stock: String(STOCK_MAX + 1) }).ok,
+    false,
+  );
   assert.ok(validateProfileFields({ owner: "x".repeat(81), name: "Tienda" }).owner);
+  const longEmail = `${"a".repeat(EMAIL_MAX)}@example.com`;
+  assert.ok(validateLoginFields({ email: longEmail, password: "a".repeat(PASSWORD_MAX + 1) }).email);
+  assert.ok(validateLoginFields({ email: longEmail, password: "a".repeat(PASSWORD_MAX + 1) }).password);
+  assert.ok(validateForgotPasswordEmail(longEmail));
+  const index = new Map(initialStore.products.map((item) => [item.id, item]));
+  assert.equal(
+    validateReservation(
+      { client: "🦊", phone: "", productId: initialStore.products[0].id, deposit: "", due: "" },
+      index,
+      "2026-12-05",
+    ).ok,
+    false,
+  );
+});
+
+test("los resúmenes y líneas de estado formatean miles y singulares", () => {
+  const line = clientStatusLine({
+    key: "phone:50370001234",
+    name: "Ana",
+    phone: "50370001234",
+    reservations: [],
+    owed: 100,
+    paid: 0,
+    activeCount: 1284,
+    overdueCount: 0,
+    nextDue: "",
+    since: "2026-01-01",
+  });
+  assert.equal(line.text, "1,284 apartados");
+
+  const one = singleStore("2026-12-05");
+  const report = buildReport(one, "2026-12-05", "30d");
+  const summary = buildReportSummary(one.name, report, "2026-12-05");
+  assert.match(summary, /\(1 activo\)/);
 });
 
 test("solo se aceptan filtros de apartados conocidos", () => {

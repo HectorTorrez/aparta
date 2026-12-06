@@ -161,9 +161,7 @@ function DetailTitle({
   return (
     <View style={s.titleBlock}>
       <View style={s.titleRow}>
-        <Text style={s.client} numberOfLines={2}>
-          {client}
-        </Text>
+        <Text style={s.client}>{client}</Text>
         <View style={[s.pill, view.overdue && s.pillDanger]}>
           <Text style={[s.pillText, view.overdue && s.danger]}>
             {view.statusLabel}
@@ -184,9 +182,8 @@ function BalanceSummary({ view }: { view: ReservationDetailView }) {
           <Text
             style={[
               s.balanceValue,
-              { fontSize: fitFontSize(view.amountLabel, 40, 10, 26) },
+              { fontSize: fitFontSize(view.amountLabel, 40, 10, 24) },
             ]}
-            numberOfLines={1}
           >
             {view.amountLabel}
           </Text>
@@ -484,12 +481,13 @@ const s = StyleSheet.create({
   titleBlock: { gap: 4 },
   titleRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     gap: 12,
   },
   client: {
     flex: 1,
+    minWidth: 0,
     fontSize: 28,
     fontWeight: "700",
     letterSpacing: -0.7,
@@ -500,6 +498,8 @@ const s = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 999,
     backgroundColor: C.accentSoft,
+    flexShrink: 0,
+    marginTop: 4,
   },
   pillDanger: { backgroundColor: C.dangerSoft },
   pillText: { fontSize: 13, fontWeight: "600", color: C.accent },
@@ -508,9 +508,10 @@ const s = StyleSheet.create({
   balance: { gap: 10 },
   balanceRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "flex-end",
     justifyContent: "space-between",
-    gap: 12,
+    gap: 8,
   },
   balanceMain: { flexShrink: 1 },
   balanceLabel: { fontSize: 13, fontWeight: "500", color: C.secondary },

@@ -205,7 +205,7 @@ export function SummaryScreen() {
           <Text style={s.cashMeta} numberOfLines={1}>
             {store.name || "Mi negocio"}
           </Text>
-          <Text style={s.cashMeta}>
+          <Text style={s.cashCount} numberOfLines={1}>
             {count(overview.activeCount)} activo
             {overview.activeCount !== 1 ? "s" : ""}
           </Text>
@@ -216,9 +216,8 @@ export function SummaryScreen() {
             <Text
               style={[
                 s.cashAmount,
-                { fontSize: fitFontSize(pendingLabel, 40, 10, 26) },
+                { fontSize: fitFontSize(pendingLabel, 40, 10, 24) },
               ]}
-              numberOfLines={1}
             >
               {pendingLabel}
             </Text>
@@ -403,6 +402,14 @@ const s = StyleSheet.create({
     fontWeight: "600",
     color: "rgba(255, 255, 255, 0.8)",
     flexShrink: 1,
+    minWidth: 0,
+  },
+  cashCount: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "rgba(255, 255, 255, 0.8)",
+    flexShrink: 0,
+    fontVariant: ["tabular-nums"],
   },
   cashBottom: { gap: 2 },
   cashLabel: {
@@ -412,9 +419,10 @@ const s = StyleSheet.create({
   },
   cashRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "flex-end",
     justifyContent: "space-between",
-    gap: 12,
+    gap: 8,
   },
   cashAmount: {
     flexShrink: 1,

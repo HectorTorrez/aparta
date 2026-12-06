@@ -59,7 +59,9 @@ export function GlassTabBar({ state, emitter, navigateToTab }: TabBarProps) {
                 size={21}
                 color={color}
               />
-              <Text style={[s.label, { color }]}>{item.label}</Text>
+              <Text style={[s.label, { color }]} numberOfLines={1}>
+                {item.label}
+              </Text>
             </Pressable>
           );
         })}
@@ -85,7 +87,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     width: "100%",
     maxWidth: 420,
-    height: 62,
+    minHeight: 62,
     padding: 4,
     borderRadius: 31,
     backgroundColor: C.glass,
@@ -95,9 +97,11 @@ const s = StyleSheet.create({
   },
   item: {
     flex: 1,
+    minWidth: 0,
     alignItems: "center",
     justifyContent: "center",
     gap: 2,
+    paddingVertical: 6,
     borderRadius: 27,
   },
   itemActive: { backgroundColor: "rgba(0, 0, 0, 0.05)" },

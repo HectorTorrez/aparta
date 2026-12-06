@@ -16,8 +16,8 @@ const openCatalog = () => router.navigate("/productos");
 const openClients = () => router.navigate("/clientes");
 
 function formatDelta(delta: number) {
-  if (delta > 0) return `+${delta}% vs anterior`;
-  if (delta < 0) return `${delta}% vs anterior`;
+  if (delta > 0) return `+${count(delta)}% vs anterior`;
+  if (delta < 0) return `${count(delta)}% vs anterior`;
   return "Sin cambio vs anterior";
 }
 

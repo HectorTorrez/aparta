@@ -67,11 +67,7 @@ export function GroupedRow({
       >
         {label}
       </Text>
-      {value !== undefined && (
-        <Text style={s.value} numberOfLines={1}>
-          {value}
-        </Text>
-      )}
+      {value !== undefined && <Text style={s.value}>{value}</Text>}
       {right}
       {chevron && (
         <Icon name="chevron-forward" size={16} color={C.tertiary} />
@@ -135,6 +131,7 @@ const s = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 16,
+    paddingVertical: 10,
   },
   pressed: { backgroundColor: C.border },
   iconBox: {
@@ -143,9 +140,11 @@ const s = StyleSheet.create({
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
   },
   label: {
     flex: 1,
+    minWidth: 0,
     fontSize: 17,
     letterSpacing: -0.4,
     color: C.dark,
@@ -153,11 +152,13 @@ const s = StyleSheet.create({
   centered: { textAlign: "center" },
   danger: { color: C.danger },
   value: {
-    flexShrink: 1,
+    flexShrink: 0,
+    maxWidth: "58%",
     fontSize: 17,
     letterSpacing: -0.4,
     color: C.secondary,
     textAlign: "right",
+    fontVariant: ["tabular-nums"],
   },
   fieldLabel: {
     width: 112,

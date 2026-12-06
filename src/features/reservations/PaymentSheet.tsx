@@ -19,7 +19,7 @@ import {
 import { useNotify } from "@/state/ToastProvider";
 import { C } from "@/theme";
 import { dateLabel, today } from "@/utils/dates";
-import { money } from "@/utils/format";
+import { fitFontSize, money } from "@/utils/format";
 import {
   formatAmountInput,
   parseAmount,
@@ -134,15 +134,23 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
               {r.client}
             </Text>
             <Text style={s.meta} numberOfLines={1}>
-              {product?.name || "Producto no disponible"} · resta{" "}
-              {money(remaining)}
+              {product?.name || "Producto no disponible"}
             </Text>
+            <Text style={s.metaBalance}>Resta {money(remaining)}</Text>
           </View>
         </View>
 
         <View style={s.amountBlock}>
           <View style={s.amountRow}>
-            <Text style={[s.amountText, !amount && s.placeholder]}>$</Text>
+            <Text
+              style={[
+                s.amountText,
+                { fontSize: fitFontSize(`$${amount || "0"}`, 64, 6, 36) },
+                !amount && s.placeholder,
+              ]}
+            >
+              $
+            </Text>
             <TextInput
               accessibilityLabel="Monto del abono"
               value={amount}
@@ -152,7 +160,11 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
               placeholderTextColor={C.tertiary}
               keyboardType="decimal-pad"
               autoFocus
-              style={[s.amountText, s.amountInput]}
+              style={[
+                s.amountText,
+                s.amountInput,
+                { fontSize: fitFontSize(`$${amount || "0"}`, 64, 6, 36) },
+              ]}
             />
           </View>
           {error ? (
@@ -221,6 +233,12 @@ const s = StyleSheet.create({
   reservationText: { flex: 1, minWidth: 0 },
   client: { fontSize: 17, fontWeight: "600", letterSpacing: -0.4, color: C.dark },
   meta: { fontSize: 13, color: C.secondary },
+  metaBalance: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: C.accent,
+    fontVariant: ["tabular-nums"],
+  },
   amountBlock: { alignItems: "center", gap: 6, paddingVertical: 12 },
   amountRow: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
   amountText: {

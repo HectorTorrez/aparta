@@ -3,4 +3,7 @@ export const STORE_NAME_MAX = 80;
 export const PRODUCT_NAME_MAX = 120;
 export const CATEGORY_MAX = 40;
 export const PRICE_MAX = 999999.99;
+export const STOCK_MAX = 99999;
 export const PRODUCT_IMAGES_MAX = 3;
+export const EMAIL_MAX = 254;
+export const PASSWORD_MAX = 128;

@@ -80,60 +80,61 @@ export function CollectionChart({
         </View>
       ) : (
         <View style={s.chartWrap}>
-          <View style={s.guides} pointerEvents="none">
-            <View style={s.guideRow}>
-              <Text style={s.guideLabel}>{money(maxValue)}</Text>
-              <View style={s.guideLine} />
-            </View>
-            <View style={s.guideRow}>
-              <Text style={s.guideLabel}>{money(maxValue / 2)}</Text>
-              <View style={s.guideLine} />
-            </View>
+          <View style={s.axis} pointerEvents="none">
+            <Text style={s.guideLabel}>{money(maxValue)}</Text>
+            <Text style={s.guideLabel}>{money(maxValue / 2)}</Text>
           </View>
 
-          <View style={s.bars}>
-            {series.map((bucket) => {
-              const isSelected = selected?.key === bucket.key;
-              const isPeak = !selected && peakBucket?.key === bucket.key;
-              const active = isSelected || isPeak;
-              const barHeight =
-                bucket.collected > 0
-                  ? Math.max(MIN_BAR_HEIGHT, Math.round(bucket.ratio * CHART_HEIGHT))
-                  : 3;
+          <View style={s.plot}>
+            <View style={s.guides} pointerEvents="none">
+              <View style={s.guideLine} />
+              <View style={s.guideLine} />
+            </View>
 
-              return (
-                <Pressable
-                  key={bucket.key}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${bucket.detailLabel}: ${money(bucket.collected)}, ${count(bucket.paymentCount)} abonos`}
-                  accessibilityState={{ selected: isSelected }}
-                  onPress={() => toggleBucket(bucket.key)}
-                  style={({ pressed }) => [s.col, pressed && s.pressed]}
-                >
-                  <View style={s.barSlot}>
-                    <AnimatedBar
-                      style={[
-                        s.bar,
-                        bucket.collected === 0 && s.barZero,
-                        active && s.barActive,
-                        {
-                          height: barHeight,
-                          transitionProperty: ["height", "backgroundColor"],
-                          transitionDuration: reduced ? "0ms" : STATE_DURATION,
-                          transitionTimingFunction: EASE_OUT_CSS,
-                        },
-                      ]}
-                    />
-                  </View>
-                  <Text
-                    style={[s.barLabel, active && s.barLabelActive]}
-                    numberOfLines={1}
+            <View style={s.bars}>
+              {series.map((bucket) => {
+                const isSelected = selected?.key === bucket.key;
+                const isPeak = !selected && peakBucket?.key === bucket.key;
+                const active = isSelected || isPeak;
+                const barHeight =
+                  bucket.collected > 0
+                    ? Math.max(MIN_BAR_HEIGHT, Math.round(bucket.ratio * CHART_HEIGHT))
+                    : 3;
+
+                return (
+                  <Pressable
+                    key={bucket.key}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${bucket.detailLabel}: ${money(bucket.collected)}, ${count(bucket.paymentCount)} abonos`}
+                    accessibilityState={{ selected: isSelected }}
+                    onPress={() => toggleBucket(bucket.key)}
+                    style={({ pressed }) => [s.col, pressed && s.pressed]}
                   >
-                    {bucket.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
+                    <View style={s.barSlot}>
+                      <AnimatedBar
+                        style={[
+                          s.bar,
+                          bucket.collected === 0 && s.barZero,
+                          active && s.barActive,
+                          {
+                            height: barHeight,
+                            transitionProperty: ["height", "backgroundColor"],
+                            transitionDuration: reduced ? "0ms" : STATE_DURATION,
+                            transitionTimingFunction: EASE_OUT_CSS,
+                          },
+                        ]}
+                      />
+                    </View>
+                    <Text
+                      style={[s.barLabel, active && s.barLabelActive]}
+                      numberOfLines={1}
+                    >
+                      {bucket.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
         </View>
       )}
@@ -171,20 +172,23 @@ const s = StyleSheet.create({
     color: C.accent,
     fontVariant: ["tabular-nums"],
   },
-  chartWrap: { gap: 10 },
+  chartWrap: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  axis: {
+    height: CHART_HEIGHT,
+    justifyContent: "space-between",
+    paddingBottom: CHART_HEIGHT / 2 - 6,
+    alignItems: "flex-end",
+    flexShrink: 0,
+  },
+  plot: { flex: 1, minWidth: 0 },
   guides: {
     position: "absolute",
-    top: 0,
+    top: 6,
     left: 0,
     right: 0,
     height: CHART_HEIGHT,
     justifyContent: "space-between",
-    paddingBottom: CHART_HEIGHT / 2 - 8,
-  },
-  guideRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
+    paddingBottom: CHART_HEIGHT / 2,
   },
   guideLabel: {
     fontSize: 10,
@@ -193,15 +197,15 @@ const s = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   guideLine: {
-    flex: 1,
+    width: "100%",
     height: StyleSheet.hairlineWidth,
     backgroundColor: C.borderSubtle,
   },
   bars: {
     flexDirection: "row",
     alignItems: "flex-end",
-    gap: 8,
-    paddingTop: 14,
+    gap: 6,
+    paddingTop: 6,
   },
   col: {
     flex: 1,

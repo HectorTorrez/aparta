@@ -38,11 +38,12 @@ function worstCaseProducts(): Product[] {
   return [
     {
       id: "w-sneaker",
-      name: "Tenis Nike Air Force 1 '07 LV8 edición especial blanco/negro talla 9.5",
-      category: "Calzado deportivo de importación",
+      name: "Tenis Nike Air Force 1 '07 LV8 edición especial aniversario blanco/negro cuero premium con caja original talla 9.5 US...",
+      category: "Calzado deportivo e importaciones del SV",
       price: 189.99,
       stock: 1,
       image: PHOTOS[0],
+      images: [PHOTOS[0], BROKEN_PHOTO, PHOTOS[4]],
     },
     {
       id: "w-cap",
@@ -64,7 +65,7 @@ function worstCaseProducts(): Product[] {
       id: "w-lot",
       name: "Lote 250 v² Lotificación Altos de San Juan, Nejapa",
       category: "",
-      price: 24750,
+      price: 999999.99,
       stock: 3,
       image: PHOTOS[3],
     },
@@ -101,10 +102,12 @@ function worstCaseReservations(today: string): Reservation[] {
     { length: 24 },
     (_, index) => [5, day(-60 + index * 2)] as const,
   );
+  const longClient =
+    "Aleksandra Wiśniewska-Kowalczyk de Montesinos-Villalobos y Castellanos III";
   return [
     {
       id: "AP-100245",
-      client: "María de los Ángeles Hernández de Martínez",
+      client: longClient,
       phone: "50370001234",
       productId: "w-sneaker",
       total: 189.99,
@@ -127,7 +130,7 @@ function worstCaseReservations(today: string): Reservation[] {
     },
     {
       id: "AP-100243",
-      client: "Jo",
+      client: "J",
       phone: "",
       productId: "w-cap",
       total: 8.5,
@@ -137,7 +140,7 @@ function worstCaseReservations(today: string): Reservation[] {
     },
     {
       id: "AP-100242",
-      client: "Carlos López",
+      client: "Đặng Thị Ngọc Hân",
       phone: "12135550147",
       productId: "w-dress",
       total: 349.5,
@@ -147,7 +150,7 @@ function worstCaseReservations(today: string): Reservation[] {
     },
     {
       id: "AP-100241",
-      client: "  carlos   lópez ",
+      client: "  dana  ",
       phone: "50360001111",
       productId: "w-hoodie-a",
       total: 55,
@@ -160,18 +163,18 @@ function worstCaseReservations(today: string): Reservation[] {
       client: "Lic. Ana Gabriela Quintanilla Bonilla",
       phone: "50379990000",
       productId: "w-lot",
-      total: 24750,
+      total: 999999.99,
       payments: payments("w6", [
-        [1250, day(-380)],
-        [1250, day(-350)],
-        [1250, day(-320)],
+        [1, day(-35)],
+        [125000, day(-2)],
+        [25000, day(0)],
       ]),
       date: day(-380),
-      due: day(400),
+      due: day(-5),
     },
     {
       id: "AP-100239",
-      client: "Sofía Ramírez",
+      client: "王秀英",
       phone: "50370002222",
       productId: "w-deleted",
       total: 45,
@@ -181,7 +184,7 @@ function worstCaseReservations(today: string): Reservation[] {
     },
     {
       id: "AP-100238",
-      client: "María José",
+      client: "نور الهدى عبد الرحمن",
       phone: "50371112222",
       productId: "w-hoodie-b",
       total: 62,
@@ -189,10 +192,11 @@ function worstCaseReservations(today: string): Reservation[] {
       date: day(-15),
       due: day(-10),
       delivered: true,
+      deliveredAt: day(-8),
     },
     {
       id: "AP-100237",
-      client: "María José",
+      client: "María José de la Cruz y Fernández",
       phone: "50376665555",
       productId: "w-hoodie-a",
       total: 55,
@@ -202,7 +206,7 @@ function worstCaseReservations(today: string): Reservation[] {
     },
     {
       id: "AP-100236",
-      client: "Ernesto",
+      client: "🦊",
       phone: "50378889999",
       productId: "w-dress",
       total: 349.5,
@@ -210,15 +214,71 @@ function worstCaseReservations(today: string): Reservation[] {
       date: day(-7),
       due: day(1),
     },
+    {
+      id: "AP-100235",
+      client: longClient,
+      phone: "50370001234",
+      productId: "w-hoodie-b",
+      total: 62,
+      payments: payments("w11", [[62, day(-22)]]),
+      date: day(-25),
+      due: day(-15),
+      delivered: true,
+    },
+    {
+      id: "AP-100234",
+      client: longClient,
+      phone: "50370001234",
+      productId: "w-hoodie-a",
+      total: 55,
+      payments: payments("w12", [[25, day(-3)]]),
+      date: day(-5),
+      due: day(14),
+    },
+    {
+      id: "AP-100233",
+      client: longClient,
+      phone: "50370001234",
+      productId: "w-dress",
+      total: 349.5,
+      payments: payments("w13", [[349.5, day(-1)]]),
+      date: day(-10),
+      due: day(4),
+    },
+    {
+      id: "AP-100232",
+      client: "Sofía <script>alert(1)</script> &amp; **VIP**",
+      phone: "50374445555",
+      productId: "w-hoodie-a",
+      total: 55,
+      payments: payments("w14", [[15, day(-6)]]),
+      date: day(-6),
+      due: day(8),
+    },
   ];
 }
 
 export function worstCaseStore(today: string): Store {
   const reservations = worstCaseReservations(today);
+  const derived = deriveClientsFromReservations(reservations);
   return {
-    name: "Boutique y Variedades La Bendición de Dios, Santa Tecla",
+    name: "Boutique y Variedades La Bendición de Dios, Centro Histórico de Santa Tecla, SV",
     owner: "María de los Ángeles Hernández de Martínez",
-    clients: deriveClientsFromReservations(reservations),
+    clients: [
+      ...derived,
+      {
+        id: "c-worst-empty-1",
+        name: "Christopher Alexander Montgomery III",
+        phone: "491512345678901",
+        createdAt: addDays(today, -120),
+      },
+      {
+        id: "c-worst-empty-2",
+        name: "Jo",
+        phone: "50372223333",
+        createdAt: today,
+      },
+    ],
     products: worstCaseProducts(),
     reservations,
   };

@@ -37,6 +37,21 @@ test("el peor caso incluye un apartado cuyo producto fue eliminado", () => {
   assert.ok(store.reservations.some((item) => !productIds.has(item.productId)));
 });
 
+test("el peor caso cubre clientes sin apartados, galería múltiple y precio máximo", () => {
+  const store = fixtureStore("worst", TODAY);
+  assert.ok(store);
+  const phonesWithReservations = new Set(
+    store.reservations.map((item) => item.phone).filter(Boolean),
+  );
+  assert.ok(
+    store.clients.some((client) => !phonesWithReservations.has(client.phone)),
+  );
+  assert.ok(
+    store.products.some((product) => (product.images?.length ?? 0) >= 3),
+  );
+  assert.ok(store.products.some((product) => product.price >= 999999));
+});
+
 test("solo se aceptan nombres de fixture conocidos", () => {
   assert.equal(isFixtureName("worst"), true);
   assert.equal(isFixtureName("worse"), false);

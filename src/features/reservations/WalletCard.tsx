@@ -1,9 +1,10 @@
-import { memo } from "react";
+import { memo, useState } from "react";
 import { ImageBackground, StyleSheet, Text, View } from "react-native";
 import { PressableScale, ProgressFill } from "../../components/ui";
 import { describeWalletCard } from "../../domain/walletCard";
 import type { Product, Reservation } from "../../domain/types";
 import { C } from "../../theme";
+import { fitFontSize } from "../../utils/format";
 import {
   WALLET_CARD_HEIGHT,
   WALLET_CARD_PEEK,
@@ -26,10 +27,12 @@ export const WalletCard = memo(function WalletCard({
   const view = describeWalletCard(item, product, today);
   const color = walletColor(item);
   const photo = stacked ? undefined : product?.image;
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
+  const showPhoto = Boolean(photo) && failedPhoto !== photo;
 
   const body = (
     <>
-      {photo ? <View style={s.shade} /> : null}
+      {showPhoto ? <View style={s.shade} /> : null}
       <View style={s.top}>
         <View style={s.titles}>
           <Text style={s.client} numberOfLines={1}>
@@ -44,10 +47,15 @@ export const WalletCard = memo(function WalletCard({
       <View style={s.bottom}>
         <Text style={s.label}>{view.amountCaption}</Text>
         <View style={s.amountRow}>
-          <Text style={s.amount} numberOfLines={1}>
+          <Text
+            style={[
+              s.amount,
+              { fontSize: fitFontSize(view.amountLabel, 34, 9, 22) },
+            ]}
+          >
             {view.amountLabel}
           </Text>
-          <Text style={s.of}>{view.totalLabel}</Text>
+          {view.totalLabel ? <Text style={s.of}>{view.totalLabel}</Text> : null}
         </View>
         <View style={s.track}>
           <ProgressFill ratio={view.progress} color="#fff" />
@@ -68,11 +76,12 @@ export const WalletCard = memo(function WalletCard({
         stacked && s.stacked,
       ]}
     >
-      {photo ? (
+      {showPhoto && photo ? (
         <ImageBackground
           source={{ uri: photo }}
           style={s.fill}
           imageStyle={s.image}
+          onError={() => setFailedPhoto(photo)}
         >
           {body}
         </ImageBackground>
@@ -126,18 +135,19 @@ const s = StyleSheet.create({
     letterSpacing: -0.4,
     color: "#fff",
     fontVariant: ["tabular-nums"],
+    flexShrink: 0,
   },
   bottom: { gap: 2 },
   label: { fontSize: 13, fontWeight: "500", color: "rgba(255,255,255,0.7)" },
   amountRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "flex-end",
     justifyContent: "space-between",
-    gap: 12,
+    gap: 8,
   },
   amount: {
     flexShrink: 1,
-    fontSize: 34,
     fontWeight: "700",
     letterSpacing: -1.2,
     color: "#fff",
@@ -148,6 +158,8 @@ const s = StyleSheet.create({
     fontWeight: "500",
     color: "rgba(255,255,255,0.7)",
     paddingBottom: 5,
+    flexShrink: 0,
+    fontVariant: ["tabular-nums"],
   },
   track: {
     height: 5,

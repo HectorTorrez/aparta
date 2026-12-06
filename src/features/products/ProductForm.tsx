@@ -2,6 +2,7 @@ import {
   CATEGORY_MAX,
   PRODUCT_IMAGES_MAX,
   PRODUCT_NAME_MAX,
+  STOCK_MAX,
 } from "@/domain/limits";
 import {
   GroupedField,
@@ -33,6 +34,7 @@ import {
 } from "@/queries/productQueries";
 import { useNotify } from "@/state/ToastProvider";
 import { C } from "@/theme";
+import { count } from "@/utils/format";
 import { sanitizeDecimalInput, sanitizeIntegerInput } from "@/utils/numbers";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
@@ -346,7 +348,7 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
               label="Existencias"
               right={
                 <View style={s.stepper}>
-                  <Text style={s.stepValue}>{stockCount}</Text>
+                  <Text style={s.stepValue}>{count(stockCount)}</Text>
                   <View style={s.stepButtons}>
                     <Pressable
                       accessibilityRole="button"
@@ -369,12 +371,17 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel="Sumar una unidad"
+                      disabled={stockCount >= STOCK_MAX}
                       onPress={() => {
                         selectionFeedback();
-                        setStock(String(stockCount + 1));
+                        setStock(String(Math.min(STOCK_MAX, stockCount + 1)));
                         markTouched("stock");
                       }}
-                      style={({ pressed }) => [s.stepBtn, pressed && s.pressed]}
+                      style={({ pressed }) => [
+                        s.stepBtn,
+                        pressed && s.pressed,
+                        stockCount >= STOCK_MAX && s.disabled,
+                      ]}
                     >
                       <Icon name="add" size={18} color={C.dark} />
                     </Pressable>

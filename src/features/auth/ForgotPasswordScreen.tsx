@@ -1,5 +1,6 @@
 import { Btn, Field, Icon } from "@/components/ui";
 import { validateForgotPasswordEmail } from "@/domain/auth";
+import { EMAIL_MAX } from "@/domain/limits";
 import { errorFeedback, successFeedback } from "@/services/feedback";
 import { useAuthActions } from "@/state/AuthProvider";
 import { useNotify } from "@/state/ToastProvider";
@@ -84,6 +85,7 @@ export function ForgotPasswordScreen() {
       <View style={s.card}>
         <Field
           label="Correo electrónico"
+          maxLength={EMAIL_MAX}
           value={email}
           set={setEmail}
           placeholder="tu@negocio.com"

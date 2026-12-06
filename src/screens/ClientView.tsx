@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ImageBackground, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -19,6 +20,8 @@ export function ClientView({
   onBack?: () => void;
 }) {
   const { reservation, product, store, generated } = publicView;
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  const showPhoto = Boolean(product.image) && failedImage !== product.image;
   const remaining = balance(reservation);
   const overdue = isOverdue(reservation, today());
   const amountLabel = money(remaining > 0 ? remaining : reservation.total);
@@ -31,7 +34,7 @@ export function ClientView({
         : "Al corriente";
   const cardBody = (
     <>
-      <View style={s.shade} />
+      {showPhoto ? <View style={s.shade} /> : null}
       <View style={s.cardTop}>
         <Text style={s.cardProduct} numberOfLines={1}>
           {product.name}
@@ -46,8 +49,7 @@ export function ClientView({
         </Text>
         <View style={s.amountRow}>
           <Text
-            style={[s.amount, { fontSize: fitFontSize(amountLabel, 40, 10, 26) }]}
-            numberOfLines={1}
+            style={[s.amount, { fontSize: fitFontSize(amountLabel, 40, 10, 24) }]}
           >
             {amountLabel}
           </Text>
@@ -70,7 +72,7 @@ export function ClientView({
             <View style={s.logo}>
               <Text style={s.logoText}>{initials(store) || "A"}</Text>
             </View>
-            <View>
+            <View style={s.storeText}>
               <Text style={s.storeName}>{store}</Text>
               <Text style={s.storeMeta}>
                 Apartado de {reservation.client}
@@ -87,11 +89,12 @@ export function ClientView({
               },
             ]}
           >
-            {product.image ? (
+            {showPhoto ? (
               <ImageBackground
                 source={{ uri: product.image }}
                 style={s.cardFill}
                 imageStyle={s.cardImage}
+                onError={() => setFailedImage(product.image)}
               >
                 {cardBody}
               </ImageBackground>
@@ -151,8 +154,10 @@ const s = StyleSheet.create({
     backgroundColor: C.accent,
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
   },
   logoText: { color: "#fff", fontSize: 14, fontWeight: "700" },
+  storeText: { flex: 1, minWidth: 0 },
   storeName: {
     fontSize: 17,
     fontWeight: "600",
@@ -186,14 +191,16 @@ const s = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 999,
     backgroundColor: "rgba(255,255,255,0.22)",
+    flexShrink: 0,
   },
   badgeText: { fontSize: 13, fontWeight: "600", color: "#fff" },
   cardLabel: { fontSize: 13, fontWeight: "500", color: "rgba(255,255,255,0.7)" },
   amountRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "flex-end",
     justifyContent: "space-between",
-    gap: 12,
+    gap: 8,
   },
   amount: {
     flexShrink: 1,
@@ -207,6 +214,7 @@ const s = StyleSheet.create({
     fontWeight: "500",
     color: "rgba(255,255,255,0.7)",
     paddingBottom: 6,
+    fontVariant: ["tabular-nums"],
   },
   track: {
     height: 5,

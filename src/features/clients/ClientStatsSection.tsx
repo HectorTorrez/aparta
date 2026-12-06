@@ -63,9 +63,7 @@ function DetailLine({ label, value }: { label: string; value: string }) {
   return (
     <View style={s.detailRow}>
       <Text style={s.detailLabel}>{label}</Text>
-      <Text style={s.detailValue} numberOfLines={1}>
-        {value}
-      </Text>
+      <Text style={s.detailValue}>{value}</Text>
     </View>
   );
 }
@@ -282,9 +280,10 @@ const s = StyleSheet.create({
   details: { gap: 8 },
   detailRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "baseline",
     justifyContent: "space-between",
-    gap: 12,
+    gap: 6,
   },
   detailLabel: {
     fontSize: 14,

@@ -5,6 +5,7 @@ import {
 import { groupedStyles } from "@/components/groupedStyles";
 import { Btn, FieldError, Icon } from "@/components/ui";
 import { hasAuthErrors, validateLoginFields } from "@/domain/auth";
+import { EMAIL_MAX, PASSWORD_MAX } from "@/domain/limits";
 import {
   errorFeedback,
   selectionFeedback,
@@ -127,6 +128,7 @@ export function LoginScreen() {
               value={email}
               onChangeText={setEmail}
               onBlur={() => markTouched("email")}
+              maxLength={EMAIL_MAX}
               placeholder="tu@negocio.com"
               placeholderTextColor={C.tertiary}
               autoCapitalize="none"
@@ -146,6 +148,7 @@ export function LoginScreen() {
               value={password}
               onChangeText={setPassword}
               onBlur={() => markTouched("password")}
+              maxLength={PASSWORD_MAX}
               placeholder="Requerida"
               placeholderTextColor={C.tertiary}
               secureTextEntry={!showPassword}

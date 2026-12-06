@@ -47,20 +47,28 @@ export function Segmented<T extends string>({
 const s = StyleSheet.create({
   track: {
     flexDirection: "row",
-    height: 34,
+    minHeight: 34,
     padding: 2,
     borderRadius: 9,
     backgroundColor: C.fill,
   },
-  trackCompact: { height: 30, borderRadius: 8 },
+  trackCompact: { minHeight: 30, borderRadius: 8 },
   item: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 7,
     paddingHorizontal: 8,
+    paddingVertical: 6,
   },
-  itemCompact: { flex: 0, paddingHorizontal: 10, borderRadius: 6 },
+  itemCompact: {
+    flexGrow: 0,
+    flexShrink: 0,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 6,
+  },
   selected: {
     backgroundColor: C.surface,
     boxShadow: "0 2px 6px rgba(0, 0, 0, 0.12)",

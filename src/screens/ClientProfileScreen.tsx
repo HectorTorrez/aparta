@@ -38,7 +38,7 @@ import { useFixture } from "../state/fixtureMode";
 import { useNotify } from "../state/ToastProvider";
 import { C, TAB_BAR_CLEARANCE } from "../theme";
 import { dateLabel, monthLabel, today } from "../utils/dates";
-import { count, firstName, initials, money } from "../utils/format";
+import { count, firstName, fitFontSize, initials, money } from "../utils/format";
 import { formatStoredPhone } from "../utils/phone";
 import { avatarColor } from "./avatarColor";
 
@@ -180,7 +180,13 @@ function ClientBalanceCard({ profile }: { profile: ClientProfile }) {
   return (
     <View style={s.balance}>
       <Text style={s.balanceLabel}>{label}</Text>
-      <Text style={[s.balanceAmount, profile.owed === 0 && s.settled]}>
+      <Text
+        style={[
+          s.balanceAmount,
+          profile.owed === 0 && s.settled,
+          { fontSize: fitFontSize(money(profile.owed), 34, 10, 24) },
+        ]}
+      >
         {money(profile.owed)}
       </Text>
       <Text style={s.balanceDetail}>{detail}</Text>
@@ -472,11 +478,13 @@ const s = StyleSheet.create({
     color: C.accent,
     fontVariant: ["tabular-nums"],
   },
-  since: { fontSize: 15, color: C.secondary },
+  since: { fontSize: 15, color: C.secondary, textAlign: "center" },
   contacts: { flexDirection: "row", gap: 10 },
   contact: {
     flex: 1,
-    height: 64,
+    minHeight: 64,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
     borderRadius: 14,
     backgroundColor: C.surface,
     alignItems: "center",
@@ -510,9 +518,10 @@ const s = StyleSheet.create({
   },
   cards: { gap: 10 },
   mini: {
-    height: 84,
+    minHeight: 84,
     borderRadius: 18,
     paddingHorizontal: 18,
+    paddingVertical: 14,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
@@ -526,7 +535,7 @@ const s = StyleSheet.create({
   },
   miniDetail: { fontSize: 13, color: "rgba(255,255,255,0.75)" },
   miniOverdue: { color: "#FFD9D4" },
-  miniAmount: { alignItems: "flex-end", gap: 3 },
+  miniAmount: { alignItems: "flex-end", gap: 3, flexShrink: 0 },
   miniOwed: {
     fontSize: 20,
     fontWeight: "700",

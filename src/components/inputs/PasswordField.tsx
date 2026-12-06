@@ -24,6 +24,7 @@ export function PasswordField({
   returnKeyType,
   onSubmitEditing,
   inputRef,
+  maxLength,
 }: {
   label: string;
   value: string;
@@ -37,6 +38,7 @@ export function PasswordField({
   returnKeyType?: TextInputProps["returnKeyType"];
   onSubmitEditing?: () => void;
   inputRef?: Ref<ComponentRef<typeof TextInput>>;
+  maxLength?: number;
 }) {
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
@@ -80,6 +82,7 @@ export function PasswordField({
           }
           returnKeyType={returnKeyType}
           onSubmitEditing={onSubmitEditing}
+          maxLength={maxLength}
           style={s.input}
         />
         <Pressable
