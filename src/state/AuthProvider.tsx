@@ -15,6 +15,7 @@ import {
   type RegisterInput,
 } from "../domain/auth";
 import {
+  deleteAccount as deleteRemoteAccount,
   loginWithEmail,
   loginWithSocial,
   logoutAuthSession,
@@ -58,6 +59,7 @@ export type AuthActions = {
   setBiometricEnabled: (enabled: boolean) => Promise<boolean>;
   requestReset: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
   setSession: (session: AuthSession) => Promise<void>;
 };
 
@@ -271,6 +273,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (current && !keepRefresh) {
           await logoutAuthSession(current.accessToken, current.refreshToken);
         }
+      },
+      deleteAccount: async () => {
+        const { session: current } = stateRef.current;
+        if (!current) return;
+        await deleteRemoteAccount(current.accessToken);
+        const updated = await removeBiometricSession(current.user.id);
+        setBiometricSessions(updated);
+        await clearAuthSession();
+        setSessionState(null);
       },
       setSession: async (next) => {
         await saveAuthSession(next);

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { EMPTY_PROFILE, useProfileQuery } from "../../queries/profileQueries";
 import { C } from "../../theme";
 import { initials } from "../../utils/format";
-import { Icon, type IconName } from "../ui";
+import { IconButton, type IconName } from "../ui";
 
 export type HeaderCreateRoute = "/new" | "/product" | "/cliente";
 
@@ -23,15 +23,12 @@ export function HeaderActions({
   const letters = initials(owner || name) || "A";
   return (
     <View style={s.row}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={createLabel}
-        hitSlop={6}
+      <IconButton
+        icon={createIcon}
+        label={createLabel}
+        tone="accent"
         onPress={() => router.push(createRoute)}
-        style={({ pressed }) => [s.circle, s.create, pressed && s.pressed]}
-      >
-        <Icon name={createIcon} size={20} color={C.accent} />
-      </Pressable>
+      />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Mi cuenta"
@@ -54,7 +51,6 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  create: { backgroundColor: C.fill },
   avatar: { backgroundColor: C.accent },
   initials: { color: "#fff", fontSize: 14, fontWeight: "600" },
   pressed: { opacity: 0.6 },

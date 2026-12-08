@@ -22,6 +22,7 @@ type Repository interface {
 	RevokeAllUserRefreshTokens(ctx context.Context, userID string) error
 	InsertPasswordReset(ctx context.Context, userID, tokenHash string, expiresAt time.Time) error
 	ConsumePasswordReset(ctx context.Context, tokenHash, newPasswordHash string) error
+	DeleteUser(ctx context.Context, userID string) error
 }
 
 type PostgresRepository struct {
@@ -230,4 +231,15 @@ func (r *PostgresRepository) ConsumePasswordReset(ctx context.Context, tokenHash
 	}
 
 	return tx.Commit(ctx)
+}
+
+func (r *PostgresRepository) DeleteUser(ctx context.Context, userID string) error {
+	tag, err := r.pool.Exec(ctx, `DELETE FROM users WHERE id = $1`, userID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
 }

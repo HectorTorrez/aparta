@@ -84,7 +84,7 @@ export function QuerySyncBanner({
         <Text style={[s.bannerText, s.bannerErrorText]} numberOfLines={2}>
           {banner.message}
         </Text>
-        <Text style={s.bannerActionError}>Reintentar</Text>
+        <Icon name="refresh" size={16} color={C.danger} />
       </Pressable>
     );
   }
@@ -104,7 +104,7 @@ export function QuerySyncBanner({
       <Text style={[s.bannerText, s.bannerStaleText]}>
         Datos sin actualizar
       </Text>
-      <Text style={s.bannerAction}>Actualizar</Text>
+      <Icon name="refresh" size={16} color={C.accent} />
     </Pressable>
   );
 }
@@ -181,16 +181,6 @@ const s = StyleSheet.create({
   },
   bannerStaleText: {
     color: C.secondary,
-  },
-  bannerAction: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: C.accent,
-  },
-  bannerActionError: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: C.danger,
   },
   pressed: { opacity: 0.7 },
 });

@@ -18,6 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import {
   FieldError,
   Icon,
+  IconButton,
   PressableScale,
   ProductImage,
 } from "../../components/ui";
@@ -297,14 +298,11 @@ function CatalogModal({
       <SafeAreaView style={s.modalRoot}>
         <View style={s.modalHeader}>
           <Text style={s.modalTitle}>Elige un producto</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cerrar selector de productos"
+          <IconButton
+            icon="close"
+            label="Cerrar selector de productos"
             onPress={onClose}
-            style={s.modalClose}
-          >
-            <Icon name="close-circle" size={28} color={C.muted} />
-          </Pressable>
+          />
         </View>
         <View style={s.modalControls}>
           <SearchBox
@@ -643,12 +641,6 @@ const s = StyleSheet.create({
     backgroundColor: C.surface,
   },
   modalTitle: { fontSize: 18, fontWeight: "700", color: C.dark },
-  modalClose: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   modalControls: {
     backgroundColor: C.surface,
     borderBottomWidth: 1,

@@ -9,13 +9,15 @@ import {
 } from "../domain/auth";
 
 const DEFAULT_API_PORT = "8080";
-const DEFAULT_API_URL = `http://localhost:${DEFAULT_API_PORT}`;
 
 function extractHost(uri?: string | null): string | null {
   if (!uri) return null;
   const cleaned = uri.replace(/^[a-zA-Z+.-]+:\/\//, "");
   const host = cleaned.split(/[/:?]/)[0]?.trim();
-  if (!host || host === "localhost" || host === "127.0.0.1") return null;
+  if (!host) return null;
+  if (__DEV__) {
+    if (host === "localhost" || host === "127.0.0.1") return null;
+  }
   return host;
 }
 
@@ -36,17 +38,24 @@ function resolveMetroHost(): string | null {
 }
 
 export const apiBaseUrl = () => {
-  const configured = (process.env.EXPO_PUBLIC_API_URL || DEFAULT_API_URL)
+  const configured = (process.env.EXPO_PUBLIC_API_URL ?? "")
     .trim()
     .replace(/\/+$/, "");
-  if (
-    Platform.OS !== "web" &&
-    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(configured)
-  ) {
-    const metroHost = resolveMetroHost();
-    if (metroHost) {
-      return configured.replace(/localhost|127\.0\.0\.1/i, metroHost);
+  if (__DEV__) {
+    const devBase = configured || `http://localhost:${DEFAULT_API_PORT}`;
+    if (
+      Platform.OS !== "web" &&
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(devBase)
+    ) {
+      const metroHost = resolveMetroHost();
+      if (metroHost) {
+        return devBase.replace(/localhost|127\.0\.0\.1/i, metroHost);
+      }
     }
+    return devBase;
+  }
+  if (!configured) {
+    throw new Error("El servidor de producción no está configurado.");
   }
   return configured;
 };
@@ -187,4 +196,11 @@ export async function logoutAuthSession(
       body: refreshToken ? { refreshToken } : {},
     });
   } catch {}
+}
+
+export async function deleteAccount(accessToken: string): Promise<void> {
+  await requestJson<{ ok: boolean }>("/auth/account", {
+    method: "DELETE",
+    token: accessToken,
+  });
 }

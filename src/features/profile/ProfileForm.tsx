@@ -30,7 +30,15 @@ import { useNotify } from "@/state/ToastProvider";
 import { C } from "@/theme";
 import { initials } from "@/utils/format";
 import { useCallback, useMemo, useState } from "react";
-import { StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import {
+  Alert,
+  Platform,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
 type TouchedFields = { owner?: boolean; name?: boolean };
 
@@ -44,9 +52,11 @@ const providerLabel = (provider: string) =>
 export function ProfileForm({
   onComplete,
   onHelp,
+  onPrivacyPolicy,
 }: {
   onComplete: () => void;
   onHelp: () => void;
+  onPrivacyPolicy: () => void;
 }) {
   const { data: profileData } = useProfileQuery();
   const store = profileData ?? EMPTY_PROFILE;
@@ -60,6 +70,7 @@ export function ProfileForm({
   const [touched, setTouched] = useState<TouchedFields>({});
   const [submitted, setSubmitted] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [togglingBio, setTogglingBio] = useState(false);
 
   const fieldErrors = useMemo(
@@ -87,7 +98,7 @@ export function ProfileForm({
   };
 
   const handleSignOut = async () => {
-    if (signingOut) return;
+    if (signingOut || deletingAccount) return;
     setSigningOut(true);
     try {
       await auth.signOut();
@@ -95,6 +106,46 @@ export function ProfileForm({
     } finally {
       setSigningOut(false);
     }
+  };
+
+  const executeDeleteAccount = async () => {
+    if (deletingAccount || signingOut) return;
+    setDeletingAccount(true);
+    try {
+      await auth.deleteAccount();
+      successFeedback();
+      notify("Tu cuenta y tus datos fueron eliminados.");
+    } catch (cause) {
+      errorFeedback();
+      notify(
+        cause instanceof Error
+          ? cause.message
+          : "No pudimos eliminar tu cuenta. Intenta de nuevo.",
+        "error",
+      );
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
+  const confirmDeleteAccount = () => {
+    if (deletingAccount || signingOut) return;
+    const message =
+      "Se eliminarán permanentemente tu cuenta, tus productos, clientes, apartados y abonos. Esta acción no se puede deshacer.";
+    if (Platform.OS === "web") {
+      if (typeof window !== "undefined" && window.confirm(message)) {
+        void executeDeleteAccount();
+      }
+      return;
+    }
+    Alert.alert("¿Eliminar cuenta?", message, [
+      { text: "Cancelar", style: "cancel" },
+      {
+        text: "Eliminar cuenta",
+        style: "destructive",
+        onPress: () => void executeDeleteAccount(),
+      },
+    ]);
   };
 
   const handleToggleBiometrics = async (nextValue: boolean) => {
@@ -206,16 +257,37 @@ export function ProfileForm({
           label="Ayuda"
           onPress={onHelp}
         />
+        <GroupedRow
+          icon="shield-checkmark-outline"
+          iconColor={C.secondary}
+          label="Política de privacidad"
+          onPress={onPrivacyPolicy}
+        />
       </GroupedSection>
 
       {session && (
         <GroupedSection>
           <GroupedRow
+            icon="log-out-outline"
+            iconColor={C.danger}
             label={signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
             danger
-            centered
             chevron={false}
-            onPress={signingOut ? undefined : () => void handleSignOut()}
+            onPress={
+              signingOut || deletingAccount
+                ? undefined
+                : () => void handleSignOut()
+            }
+          />
+          <GroupedRow
+            icon="trash-outline"
+            iconColor={C.danger}
+            label={deletingAccount ? "Eliminando cuenta…" : "Eliminar cuenta"}
+            danger
+            chevron={false}
+            onPress={
+              deletingAccount || signingOut ? undefined : confirmDeleteAccount
+            }
           />
         </GroupedSection>
       )}

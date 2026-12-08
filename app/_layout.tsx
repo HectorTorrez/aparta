@@ -3,9 +3,7 @@ import { StatusBar } from "expo-status-bar";
 import {
   ActivityIndicator,
   Platform,
-  Pressable,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
@@ -13,6 +11,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { FixtureToggle } from "../src/components/FixtureToggle";
 import { Toast } from "../src/components/Toast";
+import { IconButton } from "../src/components/ui";
 import { QueryProvider } from "../src/queries/QueryProvider";
 import {
   AuthProvider,
@@ -27,31 +26,7 @@ const closeSheet = () =>
   router.canGoBack() ? router.back() : router.replace("/");
 
 function CloseSheet() {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Cancelar"
-      hitSlop={8}
-      onPress={closeSheet}
-      style={({ pressed }) => [s.close, pressed && s.pressed]}
-    >
-      <Text style={s.closeText}>Cancelar</Text>
-    </Pressable>
-  );
-}
-
-function DoneSheet() {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Listo"
-      hitSlop={8}
-      onPress={closeSheet}
-      style={({ pressed }) => [s.close, pressed && s.pressed]}
-    >
-      <Text style={[s.closeText, s.doneText]}>Listo</Text>
-    </Pressable>
-  );
+  return <IconButton icon="close" label="Cerrar" onPress={closeSheet} />;
 }
 
 function RootNavigation() {
@@ -70,7 +45,7 @@ function RootNavigation() {
       <Stack
         screenOptions={{
           headerTintColor: C.accent,
-          headerBackTitle: "Atrás",
+          headerBackButtonDisplayMode: "minimal",
           headerShadowVisible: false,
           headerStyle: { backgroundColor: C.bg },
           headerTitleStyle: { color: C.dark, fontSize: 17, fontWeight: "600" },
@@ -79,6 +54,16 @@ function RootNavigation() {
         }}
       >
         <Stack.Screen name="apartado" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="privacy-policy"
+          options={{
+            title: "Política de privacidad",
+            presentation: Platform.OS === "ios" ? "formSheet" : "modal",
+            sheetAllowedDetents: [0.75, 1],
+            sheetGrabberVisible: true,
+            headerLeft: CloseSheet,
+          }}
+        />
         <Stack.Protected guard={authAllowed} redirectTo="/(tabs)/(home)">
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         </Stack.Protected>
@@ -123,7 +108,7 @@ function RootNavigation() {
               title: "Cuenta",
               presentation: "modal",
               headerLeft: () => null,
-              headerRight: DoneSheet,
+              headerRight: CloseSheet,
             }}
           />
           <Stack.Screen
@@ -196,11 +181,4 @@ const s = StyleSheet.create({
     alignItems: "center",
     backgroundColor: C.bg,
   },
-  close: {
-    minHeight: 44,
-    justifyContent: "center",
-  },
-  closeText: { fontSize: 17, letterSpacing: -0.4, color: C.accent },
-  doneText: { fontWeight: "600" },
-  pressed: { opacity: 0.5 },
 });

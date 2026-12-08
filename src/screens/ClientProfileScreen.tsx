@@ -15,7 +15,12 @@ import {
   QueryLoadingState,
   QuerySyncBanner,
 } from "../components/QueryState";
-import { Icon, PressableScale, type IconName } from "../components/ui";
+import {
+  Icon,
+  IconButton,
+  PressableScale,
+  type IconName,
+} from "../components/ui";
 import { findClientProfile, type ClientProfile } from "../domain/clients";
 import { buildClientStats } from "../domain/clientStats";
 import { balance, isOverdue } from "../domain/reservations";
@@ -50,15 +55,12 @@ const openEditClient = (key: string) =>
 
 function EditHeaderButton({ clientKey }: { clientKey: string }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Editar cliente"
-      hitSlop={8}
+    <IconButton
+      icon="create-outline"
+      label="Editar cliente"
+      tone="accent"
       onPress={() => openEditClient(clientKey)}
-      style={({ pressed }) => [s.headerBtn, pressed && s.pressed]}
-    >
-      <Text style={s.headerBtnText}>Editar</Text>
-    </Pressable>
+    />
   );
 }
 
@@ -446,13 +448,6 @@ export function ClientProfileScreen({ clientKey }: { clientKey: string }) {
 const s = StyleSheet.create({
   screen: { backgroundColor: C.bg },
   content: { padding: 16, gap: 20, paddingBottom: TAB_BAR_CLEARANCE },
-  headerBtn: { minHeight: 44, justifyContent: "center" },
-  headerBtnText: {
-    fontSize: 17,
-    fontWeight: "600",
-    letterSpacing: -0.4,
-    color: C.accent,
-  },
   pressed: { opacity: 0.55 },
   disabled: { opacity: 0.4 },
   hero: { alignItems: "center", gap: 4, paddingTop: 4 },

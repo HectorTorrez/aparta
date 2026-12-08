@@ -164,6 +164,10 @@ func (s *Service) Me(ctx context.Context, userID string) (UserDTO, error) {
 	return s.repo.FindUserByID(ctx, userID)
 }
 
+func (s *Service) DeleteAccount(ctx context.Context, userID string) error {
+	return s.repo.DeleteUser(ctx, userID)
+}
+
 func (s *Service) ForgotPassword(ctx context.Context, rawEmail string) error {
 	email := strings.ToLower(strings.TrimSpace(rawEmail))
 	if !emailPattern.MatchString(email) {

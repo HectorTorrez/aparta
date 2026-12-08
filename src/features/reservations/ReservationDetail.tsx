@@ -1,6 +1,12 @@
 import { GroupedRow, GroupedSection } from "@/components/grouped";
 import { ImageViewerModal } from "@/components/ImageViewerModal";
-import { Icon, PressableScale, ProductImage, ProgressFill } from "@/components/ui";
+import {
+  Icon,
+  IconButton,
+  PressableScale,
+  ProductImage,
+  ProgressFill,
+} from "@/components/ui";
 import { productImages } from "@/domain/products";
 import {
   describeReservationDetail,
@@ -224,14 +230,14 @@ function DetailActions({
         </Text>
       </PressableScale>
       {view.canMessage ? (
-        <PressableScale
-          accessibilityLabel="Enviar por WhatsApp"
+        <IconButton
+          icon="logo-whatsapp"
+          label="Enviar por WhatsApp"
+          tone="accentSoft"
+          size={50}
+          iconSize={22}
           onPress={onMessage}
-          style={s.secondary}
-        >
-          <Icon name="paper-plane-outline" size={18} color={C.accent} />
-          <Text style={s.secondaryText}>Enviar</Text>
-        </PressableScale>
+        />
       ) : null}
     </View>
   );
@@ -350,6 +356,8 @@ function ReservationDetailContent({
             />
             <GroupedRow
               label="Cancelar apartado"
+              icon="trash-outline"
+              iconColor={C.danger}
               danger
               onPress={handlers.confirmCancel}
               chevron={false}
@@ -551,21 +559,6 @@ const s = StyleSheet.create({
     fontWeight: "600",
     letterSpacing: -0.4,
     color: "#fff",
-  },
-  secondary: {
-    height: 50,
-    borderRadius: 25,
-    paddingHorizontal: 18,
-    backgroundColor: C.fill,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  secondaryText: {
-    fontSize: 17,
-    fontWeight: "600",
-    letterSpacing: -0.4,
-    color: C.accent,
   },
   topBar: {
     position: "absolute",

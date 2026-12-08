@@ -21,7 +21,7 @@ import {
   today,
 } from "../../utils/dates";
 import { BottomSheet } from "../BottomSheet";
-import { Btn, Chip, FieldError, Icon, PressableScale } from "../ui";
+import { Btn, Chip, FieldError, Icon, IconButton, PressableScale } from "../ui";
 import type { DateFieldProps } from "./DateField.types";
 
 const WEEKDAYS = ["L", "M", "X", "J", "V", "S", "D"];
@@ -231,15 +231,11 @@ function CalendarSheet({
             {value ? longDateLabel(value) : "Selecciona un día"}
           </Text>
         </View>
-        <PressableScale
-          accessibilityLabel="Cerrar calendario"
+        <IconButton
+          icon="close"
+          label="Cerrar calendario"
           onPress={onClose}
-          scale={0.95}
-          hitSlop={8}
-          style={s.closeBtn}
-        >
-          <Icon name="close" size={20} color={C.dark} />
-        </PressableScale>
+        />
       </View>
 
       <MonthBar cursor={cursor} currentDay={currentDay} onShift={shiftMonth} />
@@ -521,14 +517,6 @@ const s = StyleSheet.create({
     color: C.accent,
   },
   sheetTitle: { fontSize: 18, fontWeight: "700", color: C.dark },
-  closeBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: C.wash,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   monthBar: {
     flexDirection: "row",
     alignItems: "center",

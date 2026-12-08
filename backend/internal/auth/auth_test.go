@@ -176,6 +176,26 @@ func (m *memoryRepo) ConsumePasswordReset(_ context.Context, tokenHash, newPassw
 	return nil
 }
 
+func (m *memoryRepo) DeleteUser(_ context.Context, userID string) error {
+	u, ok := m.usersByID[userID]
+	if !ok {
+		return ErrNotFound
+	}
+	delete(m.usersByID, userID)
+	delete(m.usersByEmail, u.Email)
+	for token, rec := range m.refresh {
+		if rec.userID == userID {
+			delete(m.refresh, token)
+		}
+	}
+	for token, rec := range m.resets {
+		if rec.userID == userID {
+			delete(m.resets, token)
+		}
+	}
+	return nil
+}
+
 type fakeAppleVerifier struct {
 	claims *AppleClaims
 	err    error
@@ -328,5 +348,52 @@ func TestAppleLoginIgnoresUntrustedBodyEmail(t *testing.T) {
 	}
 	if session.User.Email != "apple-user-xyz@appleid.aparta.local" {
 		t.Fatalf("unexpected fallback email: %s", session.User.Email)
+	}
+}
+
+func TestDeleteAccountFlow(t *testing.T) {
+	repo := newMemoryRepo()
+	tokens := NewTokenManager("test-secret", 15*time.Minute, 24*time.Hour)
+	svc := NewService(repo, tokens, fakeAppleVerifier{}, nil, false)
+	h := NewHandler(svc, tokens, nil, nil)
+	mux := http.NewServeMux()
+	h.RegisterRoutes(mux)
+
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodDelete, "/auth/account", nil))
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 without auth, got %d", rec.Code)
+	}
+
+	regBody, _ := json.Marshal(RegisterInput{
+		Owner:     "Valeria",
+		StoreName: "Mi Tiendita",
+		Email:     "delete-me@aparta.sv",
+		Password:  "Aparta2026!",
+	})
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/auth/register", bytes.NewReader(regBody)))
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("expected 201 register, got %d", rec.Code)
+	}
+	var session SessionDTO
+	if err := json.Unmarshal(rec.Body.Bytes(), &session); err != nil {
+		t.Fatalf("decode session: %v", err)
+	}
+
+	delReq := httptest.NewRequest(http.MethodDelete, "/auth/account", nil)
+	delReq.Header.Set("Authorization", "Bearer "+session.AccessToken)
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, delReq)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 DELETE /auth/account, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	meReq := httptest.NewRequest(http.MethodGet, "/auth/me", nil)
+	meReq.Header.Set("Authorization", "Bearer "+session.AccessToken)
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, meReq)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401 /auth/me after deletion, got %d", rec.Code)
 	}
 }

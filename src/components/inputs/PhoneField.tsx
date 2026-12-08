@@ -23,7 +23,7 @@ import { containsSearch, normalizeSearch } from "../../utils/search";
 import { BottomSheet } from "../BottomSheet";
 import { GroupedField } from "../grouped";
 import { groupedStyles } from "../groupedStyles";
-import { FieldError, Icon } from "../ui";
+import { FieldError, Icon, IconButton } from "../ui";
 
 const countryKey = (item: CountryCode) => `${item.code}-${item.dialCode}`;
 const SELECTED_STATE = { selected: true } as const;
@@ -132,7 +132,14 @@ function CountryCodeModal({
       style={[s.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}
     >
       <View style={s.grabber} />
-      <Text style={s.sheetTitle}>Código de país</Text>
+      <View style={s.sheetHeader}>
+        <Text style={s.sheetTitle}>Código de país</Text>
+        <IconButton
+          icon="close"
+          label="Cerrar selector de país"
+          onPress={handleClose}
+        />
+      </View>
       <View style={s.searchBox}>
         <Icon name="search" size={16} color={C.muted} />
         <TextInput
@@ -429,12 +436,17 @@ const s = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: "#C7C7CC",
   },
+  sheetHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
   sheetTitle: {
     fontSize: 18,
     fontWeight: "700",
     letterSpacing: -0.4,
     color: C.dark,
-    textAlign: "center",
   },
   searchBox: {
     flexDirection: "row",

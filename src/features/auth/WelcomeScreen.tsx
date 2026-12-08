@@ -16,6 +16,7 @@ import { SocialAuthButtons } from "./SocialAuthButtons";
 
 const openRegister = () => router.push("/(auth)/register");
 const openLogin = () => router.push("/(auth)/login");
+const openPrivacyPolicy = () => router.push("/privacy-policy");
 
 const PREVIEW_CARDS = [
   { client: "Lucía Pérez", product: "Sombrero de palma", owed: "$18.00", ratio: 0.4 },
@@ -123,6 +124,15 @@ export function WelcomeScreen() {
               ¿Ya tienes cuenta? <Text style={s.loginLink}>Inicia sesión</Text>
             </Text>
           </Pressable>
+          <Pressable
+            accessibilityRole="link"
+            disabled={busy}
+            hitSlop={8}
+            onPress={openPrivacyPolicy}
+            style={({ pressed }) => [s.privacy, pressed && s.pressed]}
+          >
+            <Text style={s.privacyText}>Política de privacidad</Text>
+          </Pressable>
         </View>
       </View>
     </SafeAreaView>
@@ -207,4 +217,6 @@ const s = StyleSheet.create({
   pressed: { opacity: 0.55 },
   loginText: { fontSize: 15, color: C.secondary },
   loginLink: { color: C.accent, fontWeight: "600" },
+  privacy: { alignItems: "center", paddingVertical: 4 },
+  privacyText: { fontSize: 13, color: C.muted },
 });

@@ -272,9 +272,8 @@ export function RegisterScreen() {
             {owner.trim()}
           </Text>
         </View>
-        <View style={s.editPill}>
-          <Icon name="pencil-outline" size={13} color={C.secondary} />
-          <Text style={s.editText}>Editar</Text>
+        <View style={s.editBadge}>
+          <Icon name="create-outline" size={18} color={C.secondary} />
         </View>
       </Pressable>
 
@@ -410,19 +409,13 @@ const s = StyleSheet.create({
     fontSize: 12,
     color: C.secondary,
   },
-  editPill: {
-    flexDirection: "row",
+  editBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
+    justifyContent: "center",
     backgroundColor: C.wash,
-  },
-  editText: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: C.secondary,
   },
   card: {
     backgroundColor: C.surface,

@@ -43,6 +43,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /auth/refresh", h.Refresh)
 	mux.HandleFunc("POST /auth/logout", h.Logout)
 	mux.Handle("GET /auth/me", requireAuth(http.HandlerFunc(h.Me)))
+	mux.Handle("DELETE /auth/account", requireAuth(http.HandlerFunc(h.DeleteAccount)))
 	mux.Handle("POST /auth/forgot-password", limit(h.ForgotPassword))
 	mux.Handle("POST /auth/reset-password", limit(h.ResetPassword))
 }
@@ -190,6 +191,24 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"user": user})
+}
+
+func (h *Handler) DeleteAccount(w http.ResponseWriter, r *http.Request) {
+	principal, ok := httpx.PrincipalFromContext(r.Context())
+	if !ok {
+		httpx.WriteError(w, http.StatusUnauthorized, "No autorizado.")
+		return
+	}
+	if err := h.service.DeleteAccount(r.Context(), principal.UserID); err != nil {
+		if errors.Is(err, ErrNotFound) {
+			httpx.WriteError(w, http.StatusNotFound, "Usuario no encontrado.")
+			return
+		}
+		h.logger.Error("delete account failed", "error", err)
+		httpx.WriteError(w, http.StatusInternalServerError, "No pudimos eliminar tu cuenta.")
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 func (h *Handler) ForgotPassword(w http.ResponseWriter, r *http.Request) {

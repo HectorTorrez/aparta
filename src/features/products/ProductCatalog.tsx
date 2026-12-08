@@ -30,6 +30,7 @@ import { Segmented } from "../../components/Segmented";
 import {
   Btn,
   Icon,
+  IconButton,
   PressableScale,
   ProductImage,
 } from "../../components/ui";
@@ -334,7 +335,15 @@ export function ProductCatalog({
       >
         {managing && (
           <>
-            <View style={s.grabber} />
+            <View style={s.sheetTop}>
+              <View style={s.grabber} />
+              <IconButton
+                icon="close"
+                label="Cerrar producto"
+                onPress={closeManage}
+                style={s.sheetClose}
+              />
+            </View>
             <View style={s.sheetHead}>
               <View style={s.sheetPhotos}>
                 {productImages(managing).map((uri, index) => (
@@ -415,9 +424,10 @@ export function ProductCatalog({
             )}
             <GroupedSection>
               <GroupedRow
+                icon="trash-outline"
+                iconColor={C.danger}
                 label="Eliminar producto"
                 danger
-                centered
                 onPress={confirmDelete}
                 chevron={false}
               />
@@ -523,6 +533,16 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 8,
     gap: 18,
+  },
+  sheetTop: {
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 28,
+  },
+  sheetClose: {
+    position: "absolute",
+    right: 0,
+    top: -4,
   },
   grabber: {
     alignSelf: "center",

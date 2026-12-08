@@ -145,6 +145,60 @@ export const Icon = ({
   color?: string;
 }) => <Ionicons name={name} size={size} color={color} />;
 
+export function IconButton({
+  icon,
+  label,
+  onPress,
+  tone = "neutral",
+  size = 36,
+  iconSize = 20,
+  disabled = false,
+  style,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  tone?: "neutral" | "accent" | "accentSoft" | "danger";
+  size?: number;
+  iconSize?: number;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const iconColor =
+    tone === "accent" || tone === "accentSoft"
+      ? C.accent
+      : tone === "danger"
+        ? C.danger
+        : C.dark;
+  const backgroundColor =
+    tone === "accentSoft"
+      ? C.accentSoft
+      : tone === "danger"
+        ? C.dangerSoft
+        : C.fill;
+  return (
+    <PressableScale
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+      scale={0.92}
+      hitSlop={6}
+      style={[
+        s.iconBtn,
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor,
+        },
+        style,
+      ]}
+    >
+      <Icon name={icon} size={iconSize} color={iconColor} />
+    </PressableScale>
+  );
+}
+
 export function FieldError({ message }: { message?: string }) {
   if (!message) return null;
   return (
@@ -510,6 +564,10 @@ const s = StyleSheet.create({
     backgroundColor: C.secondary,
   },
   pillText: { fontSize: 11, fontWeight: "600", color: C.secondary },
+  iconBtn: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
   imageFallback: {
     alignItems: "center",
     justifyContent: "center",

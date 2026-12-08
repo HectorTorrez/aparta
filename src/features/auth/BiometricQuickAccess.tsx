@@ -1,5 +1,5 @@
 import { BottomSheet } from "@/components/BottomSheet";
-import { Icon, PressableScale } from "@/components/ui";
+import { Icon, IconButton, PressableScale } from "@/components/ui";
 import type { AuthUser } from "@/domain/auth";
 import {
   errorFeedback,
@@ -119,10 +119,19 @@ export function BiometricQuickAccess({
         style={[s.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}
       >
         <View style={s.grabber} />
-        <Text style={s.sheetTitle}>Elige tu negocio</Text>
-        <Text style={s.sheetSubtitle}>
-          Selecciona la cuenta con la que deseas ingresar.
-        </Text>
+        <View style={s.sheetHeader}>
+          <View style={s.flex}>
+            <Text style={s.sheetTitle}>Elige tu negocio</Text>
+            <Text style={s.sheetSubtitle}>
+              Selecciona la cuenta con la que deseas ingresar.
+            </Text>
+          </View>
+          <IconButton
+            icon="close"
+            label="Cerrar selector de cuenta"
+            onPress={closeChooser}
+          />
+        </View>
         <View style={s.accountList}>
           {accounts.map((account) => (
             <PressableScale
@@ -190,6 +199,12 @@ const s = StyleSheet.create({
     backgroundColor: C.border,
     alignSelf: "center",
     marginBottom: 4,
+  },
+  sheetHeader: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 12,
   },
   sheetTitle: { fontSize: 18, fontWeight: "700", color: C.dark },
   sheetSubtitle: { fontSize: 14, color: C.secondary },
