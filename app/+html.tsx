@@ -13,7 +13,7 @@ html, body, #root {
 }
 @media (prefers-color-scheme: dark) {
   html, body, #root {
-    background-color: #000000;
+    background-color: #0A0F14;
   }
 }
 a, button, input, select, textarea, [role="button"], [role="tab"], [role="radio"] {

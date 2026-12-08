@@ -499,13 +499,13 @@ const createStyles = (C: ThemeColors) =>
       alignItems: "center",
       justifyContent: "center",
       gap: 8,
-      backgroundColor: C.accent,
+      backgroundColor: C.accentSolid,
       minHeight: 52,
       borderRadius: 26,
       paddingVertical: 14,
       paddingHorizontal: 18,
     },
-    accentButton: { backgroundColor: C.accent },
+    accentButton: { backgroundColor: C.accentSolid },
     secondary: { backgroundColor: C.fill },
     buttonText: {
       color: "#fff",
@@ -567,7 +567,7 @@ const createStyles = (C: ThemeColors) =>
       backgroundColor: C.fill,
       justifyContent: "center",
     },
-    chipSelected: { backgroundColor: C.accent },
+    chipSelected: { backgroundColor: C.accentSolid },
     chipPressed: { opacity: 0.72 },
     chipText: {
       fontSize: 13,
@@ -598,6 +598,8 @@ const createStyles = (C: ThemeColors) =>
     iconBtn: {
       alignItems: "center",
       justifyContent: "center",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: C.border,
     },
     imageFallback: {
       alignItems: "center",

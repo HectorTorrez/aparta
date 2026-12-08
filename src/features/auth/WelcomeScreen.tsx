@@ -194,7 +194,7 @@ const createStyles = (C: ThemeColors, isDark: boolean) =>
     bottom: 0,
     height: 120,
     experimental_backgroundImage: isDark
-      ? "linear-gradient(to bottom, rgba(28,28,30,0), #1C1C1E)"
+      ? "linear-gradient(to bottom, rgba(17,24,32,0), #111820)"
       : "linear-gradient(to bottom, rgba(255,255,255,0), #FFFFFF)",
   },
   copy: { gap: 8 },

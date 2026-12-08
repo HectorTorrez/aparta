@@ -577,7 +577,7 @@ const createStyles = (C: ThemeColors) =>
     height: 50,
     borderRadius: 25,
     paddingHorizontal: 20,
-    backgroundColor: C.accent,
+    backgroundColor: C.accentSolid,
     alignItems: "center",
     justifyContent: "center",
   },

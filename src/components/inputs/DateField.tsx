@@ -607,7 +607,7 @@ const createStyles = (C: ThemeColors) =>
     backgroundColor: C.accentSoft,
   },
   daySelected: {
-    backgroundColor: C.accent,
+    backgroundColor: C.accentSolid,
   },
   dayText: {
     fontSize: 15,

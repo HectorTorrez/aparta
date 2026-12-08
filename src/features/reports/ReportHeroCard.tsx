@@ -152,7 +152,7 @@ export function InventorySection({
       />
       <GroupedRow
         icon="alert-circle-outline"
-        iconColor={stockAlerts > 0 ? colors.danger : colors.accent}
+        iconColor={stockAlerts > 0 ? colors.danger : colors.accentSolid}
         label="Stock bajo o agotado"
         value={stockLabel}
         danger={inventory.outOfStockCount > 0}
@@ -168,18 +168,20 @@ export function InventorySection({
   );
 }
 
-const createStyles = (C: ThemeColors) =>
+const createStyles = (C: ThemeColors, isDark: boolean) =>
   StyleSheet.create({
   heroGroup: { gap: 10 },
   heroCard: {
     minHeight: 186,
     borderRadius: 22,
     padding: 20,
-    backgroundColor: C.accent,
+    backgroundColor: C.accentSolid,
     justifyContent: "space-between",
     borderTopWidth: 1,
     borderTopColor: "rgba(255, 255, 255, 0.2)",
-    boxShadow: "0 10px 24px rgba(10, 124, 110, 0.22)",
+    boxShadow: isDark
+      ? "0 10px 24px rgba(3, 105, 161, 0.3)"
+      : "0 10px 24px rgba(10, 124, 110, 0.22)",
   },
   heroTop: {
     flexDirection: "row",

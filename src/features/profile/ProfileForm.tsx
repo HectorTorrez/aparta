@@ -6,9 +6,8 @@ import {
 } from "@/components/grouped";
 import { useGroupedStyles } from "@/components/groupedStyles";
 import { QueryLoadingState } from "@/components/QueryState";
-import { Segmented } from "@/components/Segmented";
+import { ThemePicker } from "@/components/ThemePicker";
 import { Btn } from "@/components/ui";
-import { THEME_LABELS, THEME_PREFERENCES } from "@/domain/theme";
 import {
   firstFieldError,
   validateProfile,
@@ -250,14 +249,10 @@ export function ProfileForm({
         header="Apariencia"
         footer="Elige tema claro, oscuro o sigue la configuración del sistema."
       >
-        <View style={s.themeRow}>
-          <Segmented
-            options={THEME_PREFERENCES}
-            value={themePreference}
-            onChange={setThemePreference}
-            labels={THEME_LABELS}
-          />
-        </View>
+        <ThemePicker
+          value={themePreference}
+          onChange={setThemePreference}
+        />
       </GroupedSection>
 
       {session && (
@@ -333,13 +328,12 @@ export function ProfileForm({
 const createStyles = (C: ThemeColors) =>
   StyleSheet.create({
     section: { gap: 10 },
-    themeRow: { paddingHorizontal: 14, paddingVertical: 12 },
     hero: { alignItems: "center", gap: 2, paddingVertical: 8 },
     avatar: {
       width: 84,
       height: 84,
       borderRadius: 42,
-      backgroundColor: C.accent,
+      backgroundColor: C.accentSolid,
       alignItems: "center",
       justifyContent: "center",
       marginBottom: 10,

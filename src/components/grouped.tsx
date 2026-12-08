@@ -66,7 +66,7 @@ export function GroupedRow({
 }) {
   const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
-  const resolvedIconColor = iconColor ?? colors.accent;
+  const resolvedIconColor = iconColor ?? colors.accentSolid;
   const content = (
     <>
       {icon && (

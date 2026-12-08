@@ -54,7 +54,7 @@ const createStyles = (C: ThemeColors) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    avatar: { backgroundColor: C.accent },
+    avatar: { backgroundColor: C.accentSolid },
     initials: { color: "#fff", fontSize: 14, fontWeight: "600" },
     pressed: { opacity: 0.6 },
   });

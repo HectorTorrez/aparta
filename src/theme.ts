@@ -2,6 +2,7 @@ import { Platform, StyleSheet } from "react-native";
 
 export interface ThemeColors {
   accent: string;
+  accentSolid: string;
   accentSoft: string;
   dark: string;
   darkSoft: string;
@@ -33,6 +34,7 @@ export interface ThemeColors {
 
 export const LIGHT_COLORS: ThemeColors = {
   accent: "#0A7C6E",
+  accentSolid: "#0A7C6E",
   accentSoft: "#E3F1EF",
   dark: "#000000",
   darkSoft: "#1C1C1E",
@@ -63,34 +65,35 @@ export const LIGHT_COLORS: ThemeColors = {
 };
 
 export const DARK_COLORS: ThemeColors = {
-  accent: "#129A88",
-  accentSoft: "#132E2B",
-  dark: "#FFFFFF",
-  darkSoft: "#E5E5EA",
-  muted: "#8E8E93",
-  secondary: "#AEAEB2",
-  tertiary: "#636366",
-  border: "#2C2C2E",
-  borderSubtle: "#242426",
-  bg: "#000000",
-  green: "#129A88",
-  greenSoft: "#132E2B",
-  danger: "#FF453A",
-  dangerSoft: "#3A1B1C",
-  surface: "#1C1C1E",
-  wash: "#2C2C2E",
-  fill: "rgba(120, 120, 128, 0.32)",
-  glass: "rgba(28, 28, 30, 0.82)",
-  glassBorder: "rgba(255, 255, 255, 0.14)",
-  glassActive: "rgba(255, 255, 255, 0.12)",
-  tabInactive: "#AEAEB2",
-  warning: "#F59E0B",
-  delivered: "#AEAEB2",
-  handle: "#48484A",
-  toastBg: "#2C2C2E",
-  toastText: "#FFFFFF",
+  accent: "#38BDF8",
+  accentSolid: "#0369A1",
+  accentSoft: "#122D40",
+  dark: "#F8FAFC",
+  darkSoft: "#E2E8F0",
+  muted: "#64748B",
+  secondary: "#94A3B8",
+  tertiary: "#475569",
+  border: "#22303D",
+  borderSubtle: "#1B2631",
+  bg: "#0A0F14",
+  green: "#38BDF8",
+  greenSoft: "#122D40",
+  danger: "#FB7185",
+  dangerSoft: "#331822",
+  surface: "#111820",
+  wash: "#1B2631",
+  fill: "#1D2A36",
+  glass: "#17212B",
+  glassBorder: "#263544",
+  glassActive: "#233342",
+  tabInactive: "#8BA0B5",
+  warning: "#FBBF24",
+  delivered: "#94A3B8",
+  handle: "#334155",
+  toastBg: "#1D2A36",
+  toastText: "#F8FAFC",
   appleBg: "#FFFFFF",
-  appleText: "#000000",
+  appleText: "#0A0F14",
 };
 
 export const C = LIGHT_COLORS;

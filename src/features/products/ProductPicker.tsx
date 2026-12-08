@@ -604,8 +604,8 @@ const createStyles = (C: ThemeColors) =>
     backgroundColor: C.surface,
   },
   checkCircleSelected: {
-    borderColor: C.accent,
-    backgroundColor: C.accent,
+    borderColor: C.accentSolid,
+    backgroundColor: C.accentSolid,
   },
   panelFooter: {
     flexDirection: "row",

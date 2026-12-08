@@ -373,7 +373,7 @@ function Section({
   );
 }
 
-const createStyles = (C: ThemeColors) =>
+const createStyles = (C: ThemeColors, isDark: boolean) =>
   StyleSheet.create({
   screen: { backgroundColor: C.surface },
   content: {
@@ -393,11 +393,13 @@ const createStyles = (C: ThemeColors) =>
     minHeight: 196,
     borderRadius: 22,
     padding: 20,
-    backgroundColor: C.accent,
+    backgroundColor: C.accentSolid,
     justifyContent: "space-between",
     borderTopWidth: 1,
     borderTopColor: "rgba(255, 255, 255, 0.2)",
-    boxShadow: "0 10px 24px rgba(10, 124, 110, 0.25)",
+    boxShadow: isDark
+      ? "0 10px 24px rgba(3, 105, 161, 0.32)"
+      : "0 10px 24px rgba(10, 124, 110, 0.25)",
   },
   cardPressed: { opacity: 0.85 },
   cashTop: {

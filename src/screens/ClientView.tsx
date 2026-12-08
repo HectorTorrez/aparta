@@ -155,7 +155,7 @@ const createStyles = (C: ThemeColors) =>
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: C.accent,
+    backgroundColor: C.accentSolid,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
