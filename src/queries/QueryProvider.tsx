@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import type { AuthSession } from "../domain/auth";
 import type { Store } from "../domain/types";
 import { refreshAuthSession } from "../services/authApi";
 import { fetchStore } from "../services/storeApi";
@@ -38,6 +39,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
   const authActions = useAuthActions();
   const sessionRef = useRef(session);
   const previousUserIdRef = useRef<string | null>(session?.user.id ?? null);
+  const inflightRefreshRef = useRef<Promise<AuthSession> | null>(null);
 
   useEffect(() => {
     sessionRef.current = session;
@@ -57,6 +59,27 @@ export function QueryProvider({ children }: { children: ReactNode }) {
     }
   }, [currentUserId, queryClient]);
 
+  const refreshOnce = useCallback(
+    async (refreshToken: string): Promise<AuthSession> => {
+      if (inflightRefreshRef.current) return inflightRefreshRef.current;
+      const promise = refreshAuthSession(refreshToken)
+        .then(async (refreshed) => {
+          await authActions.setSession(refreshed);
+          return refreshed;
+        })
+        .catch(async (error) => {
+          await authActions.signOut();
+          throw error;
+        })
+        .finally(() => {
+          inflightRefreshRef.current = null;
+        });
+      inflightRefreshRef.current = promise;
+      return promise;
+    },
+    [authActions],
+  );
+
   const withFreshToken = useCallback<AuthedRunner>(
     async (run) => {
       const current = sessionRef.current;
@@ -65,14 +88,13 @@ export function QueryProvider({ children }: { children: ReactNode }) {
         return await run(current.accessToken);
       } catch (cause) {
         if (extractHttpStatus(cause) === 401 && current.refreshToken) {
-          const refreshed = await refreshAuthSession(current.refreshToken);
-          await authActions.setSession(refreshed);
+          const refreshed = await refreshOnce(current.refreshToken);
           return run(refreshed.accessToken);
         }
         throw cause;
       }
     },
-    [authActions],
+    [refreshOnce],
   );
 
   const coalescedStoreFetch = useMemo(

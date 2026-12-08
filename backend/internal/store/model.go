@@ -20,6 +20,7 @@ var (
 	ErrConflict            = errors.New("resource already exists")
 	ErrDuplicatePhone      = errors.New("client phone already exists")
 	ErrOverpayment         = errors.New("payment exceeds remaining balance")
+	ErrPublicLinkNotFound  = errors.New("public link not found")
 )
 
 type ValidationError struct {
@@ -83,4 +84,32 @@ type StoreDTO struct {
 	Clients      []ClientDTO      `json:"clients"`
 	Products     []ProductDTO     `json:"products"`
 	Reservations []ReservationDTO `json:"reservations"`
+}
+
+type PublicReservationDTO struct {
+	ID          string       `json:"id"`
+	Client      string       `json:"client"`
+	ProductID   string       `json:"productId"`
+	Total       float64      `json:"total"`
+	Payments    []PaymentDTO `json:"payments"`
+	Date        string       `json:"date"`
+	Due         string       `json:"due"`
+	Delivered   bool         `json:"delivered,omitempty"`
+	DeliveredAt string       `json:"deliveredAt,omitempty"`
+}
+
+type PublicProductDTO struct {
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	Category string   `json:"category"`
+	Price    float64  `json:"price"`
+	Image    string   `json:"image"`
+	Images   []string `json:"images,omitempty"`
+}
+
+type PublicSnapshotDTO struct {
+	Store       string               `json:"store"`
+	Generated   string               `json:"generated"`
+	Reservation PublicReservationDTO `json:"reservation"`
+	Product     PublicProductDTO     `json:"product"`
 }

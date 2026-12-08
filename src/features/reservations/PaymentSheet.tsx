@@ -53,6 +53,7 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
   const [amount, setAmount] = useState("");
   const [touched, setTouched] = useState(false);
   const [sendReceipt, setSendReceipt] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
   const store = profile ?? EMPTY_PROFILE;
   const r = reservationQuery.data;
@@ -89,6 +90,7 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
   };
 
   const submit = async () => {
+    if (submitting || recordPaymentMutation.isPending) return;
     setTouched(true);
     const result = validatePayment(amount, r);
     if (!result.ok) {
@@ -96,7 +98,13 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
       return;
     }
     const payment = createPayment(result.value, today(), Date.now());
-    recordPaymentMutation.mutate({ reservationId: r.id, payment });
+    setSubmitting(true);
+    try {
+      await recordPaymentMutation.mutateAsync({ reservationId: r.id, payment });
+    } catch {
+      setSubmitting(false);
+      return;
+    }
     successFeedback();
     notify(
       result.value >= remaining
@@ -116,6 +124,16 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
       }
     }
   };
+
+  if (remaining <= 0) {
+    return (
+      <View style={s.settledBox}>
+        <Text style={s.settledTitle}>Este apartado ya está liquidado</Text>
+        <Text style={s.missing}>No tiene saldo pendiente por cobrar.</Text>
+        <Btn label="Volver" secondary onPress={close} />
+      </View>
+    );
+  }
 
   return (
     <KeyboardAvoidingView
@@ -215,8 +233,14 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
       </ScrollView>
       <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <Btn
-          label={valid ? `Registrar ${money(typed)}` : "Registrar abono"}
-          disabled={!valid}
+          label={
+            submitting || recordPaymentMutation.isPending
+              ? "Registrando…"
+              : valid
+                ? `Registrar ${money(typed)}`
+                : "Registrar abono"
+          }
+          disabled={!valid || submitting || recordPaymentMutation.isPending}
           onPress={() => void submit()}
         />
       </View>
@@ -226,6 +250,14 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
+  settledBox: {
+    flex: 1,
+    backgroundColor: C.bg,
+    padding: 24,
+    justifyContent: "center",
+    gap: 12,
+  },
+  settledTitle: { fontSize: 22, fontWeight: "700", color: C.dark },
   missing: { padding: 24, fontSize: 17, color: C.secondary },
   content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 20 },
   reservation: { flexDirection: "row", alignItems: "center", gap: 12 },

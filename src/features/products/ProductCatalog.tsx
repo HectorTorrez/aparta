@@ -34,6 +34,7 @@ import {
   PressableScale,
   ProductImage,
 } from "../../components/ui";
+import { STOCK_MAX } from "../../domain/limits";
 import {
   AVAILABILITY_FILTERS,
   countByAvailability,
@@ -45,12 +46,17 @@ import {
 } from "../../domain/products";
 import type { Product } from "../../domain/types";
 import {
+  EMPTY_PRODUCTS,
   useDeleteProductMutation,
+  useProductIndex,
   useProductsQuery,
   useUpdateProductStockMutation,
 } from "../../queries/productQueries";
 import { classifyQueryState } from "../../queries/queryState";
-import { useReservationsQuery } from "../../queries/reservationQueries";
+import {
+  EMPTY_RESERVATIONS,
+  useReservationsQuery,
+} from "../../queries/reservationQueries";
 import { destructiveFeedback, selectionFeedback } from "../../services/feedback";
 import { useFixture } from "../../state/fixtureMode";
 import { useNotify } from "../../state/ToastProvider";
@@ -115,8 +121,9 @@ export function ProductCatalog({
   const reservationsQuery = useReservationsQuery();
   const updateStockMutation = useUpdateProductStockMutation();
   const deleteProductMutation = useDeleteProductMutation();
-  const products = productsQuery.data ?? [];
-  const reservations = reservationsQuery.data ?? [];
+  const products = productsQuery.data ?? EMPTY_PRODUCTS;
+  const reservations = reservationsQuery.data ?? EMPTY_RESERVATIONS;
+  const productIndex = useProductIndex();
   const notify = useNotify();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -129,9 +136,10 @@ export function ProductCatalog({
   const [viewerUri, setViewerUri] = useState<string | null>(null);
   const deferredQuery = useDeferredValue(query);
 
-  const managing = useMemo(
-    () => products.find((item) => item.id === managingId) ?? null,
-    [products, managingId],
+  const managing = managingId ? (productIndex.get(managingId) ?? null) : null;
+  const managingImages = useMemo(
+    () => (managing ? productImages(managing) : []),
+    [managing],
   );
   const counts = useMemo(() => countByAvailability(products), [products]);
   const activeReservations = useMemo(
@@ -173,7 +181,8 @@ export function ProductCatalog({
 
   const changeStock = (delta: number) => {
     if (!managing) return;
-    const next = Math.max(0, managing.stock + delta);
+    const next = Math.min(STOCK_MAX, Math.max(0, managing.stock + delta));
+    if (next === managing.stock) return;
     selectionFeedback();
     updateStockMutation.mutate({ productId: managing.id, stock: next });
   };
@@ -346,7 +355,7 @@ export function ProductCatalog({
             </View>
             <View style={s.sheetHead}>
               <View style={s.sheetPhotos}>
-                {productImages(managing).map((uri, index) => (
+                {managingImages.map((uri, index) => (
                   <Pressable
                     key={`${uri}-${index}`}
                     accessibilityRole="button"
@@ -357,7 +366,7 @@ export function ProductCatalog({
                     <ProductImage
                       uri={uri}
                       style={
-                        productImages(managing).length > 1
+                        managingImages.length > 1
                           ? s.sheetPhotoSmall
                           : s.sheetPhoto
                       }
@@ -387,6 +396,7 @@ export function ProductCatalog({
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel="Restar una unidad"
+                        accessibilityState={{ disabled: managing.stock <= 0 }}
                         disabled={managing.stock <= 0}
                         onPress={() => changeStock(-1)}
                         style={({ pressed }) => [
@@ -401,8 +411,16 @@ export function ProductCatalog({
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel="Sumar una unidad"
+                        accessibilityState={{
+                          disabled: managing.stock >= STOCK_MAX,
+                        }}
+                        disabled={managing.stock >= STOCK_MAX}
                         onPress={() => changeStock(1)}
-                        style={({ pressed }) => [s.stepBtn, pressed && s.pressed]}
+                        style={({ pressed }) => [
+                          s.stepBtn,
+                          pressed && s.pressed,
+                          managing.stock >= STOCK_MAX && s.disabled,
+                        ]}
                       >
                         <Icon name="add" size={18} color={C.dark} />
                       </Pressable>

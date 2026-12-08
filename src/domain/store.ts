@@ -1,7 +1,8 @@
 import { cleanName } from "../utils/format.ts";
 import { storedPhone } from "../utils/phone.ts";
 import { clientKey } from "./clients.ts";
-import { createPayment } from "./reservations.ts";
+import { STOCK_MAX } from "./limits.ts";
+import { balance, createPayment } from "./reservations.ts";
 import type {
   ValidClient,
   ValidProduct,
@@ -30,9 +31,19 @@ export function createReservation(
   input: ValidReservation,
   today: string,
   now: number,
+  existingIds?: ReadonlySet<string>,
 ): Reservation {
+  const baseId = `AP-${String(now).slice(-6)}`;
+  let id = baseId;
+  if (existingIds?.has(id)) {
+    let suffix = 1;
+    while (existingIds.has(`${baseId}-${suffix}`)) {
+      suffix += 1;
+    }
+    id = `${baseId}-${suffix}`;
+  }
   return {
-    id: `AP-${String(now).slice(-6)}`,
+    id,
     client: input.client,
     phone: input.phone,
     productId: input.product.id,
@@ -150,7 +161,8 @@ export function updateProductStock(
   productId: string,
   stock: number,
 ): Store {
-  const nextStock = Math.max(0, Math.floor(stock));
+  if (!Number.isFinite(stock)) return store;
+  const nextStock = Math.min(STOCK_MAX, Math.max(0, Math.floor(stock)));
   const index = store.products.findIndex((item) => item.id === productId);
   if (index === -1 || store.products[index].stock === nextStock) return store;
   const products = store.products.slice();
@@ -166,11 +178,13 @@ export function deleteProduct(store: Store, productId: string): Store {
 }
 
 export function cancelReservation(store: Store, reservationId: string): Store {
-  const target = store.reservations.find((item) => item.id === reservationId);
-  if (!target) return store;
-  const reservations = store.reservations.filter(
-    (item) => item.id !== reservationId,
+  const targetIndex = store.reservations.findIndex(
+    (item) => item.id === reservationId,
   );
+  if (targetIndex === -1) return store;
+  const target = store.reservations[targetIndex];
+  const reservations = store.reservations.slice();
+  reservations.splice(targetIndex, 1);
   if (target.delivered) return { ...store, reservations };
   const productIndex = store.products.findIndex(
     (item) => item.id === target.productId,
@@ -179,12 +193,21 @@ export function cancelReservation(store: Store, reservationId: string): Store {
   const products = store.products.slice();
   products[productIndex] = {
     ...products[productIndex],
-    stock: products[productIndex].stock + 1,
+    stock: Math.min(STOCK_MAX, products[productIndex].stock + 1),
   };
   return { ...store, products, reservations };
 }
 
 export function addReservation(store: Store, reservation: Reservation): Store {
+  if (store.reservations.some((item) => item.id === reservation.id)) {
+    return store;
+  }
+  const index = store.products.findIndex(
+    (product) => product.id === reservation.productId,
+  );
+  if (index !== -1 && store.products[index].stock <= 0) {
+    return store;
+  }
   const phone = storedPhone(reservation.phone);
   const needsClient =
     phone.length > 0 &&
@@ -201,10 +224,7 @@ export function addReservation(store: Store, reservation: Reservation): Store {
       ]
     : store.clients;
 
-  const index = store.products.findIndex(
-    (product) => product.id === reservation.productId,
-  );
-  if (index === -1 || store.products[index].stock <= 0) {
+  if (index === -1) {
     return {
       ...store,
       clients,
@@ -231,16 +251,27 @@ function updateReservation(
 ): Store {
   const index = store.reservations.findIndex((item) => item.id === id);
   if (index === -1) return store;
+  const current = store.reservations[index];
+  const next = update(current);
+  if (next === current) return store;
   const reservations = store.reservations.slice();
-  reservations[index] = update(reservations[index]);
+  reservations[index] = next;
   return { ...store, reservations };
 }
 
-export const recordPayment = (store: Store, id: string, payment: Payment) =>
-  updateReservation(store, id, (reservation) => ({
-    ...reservation,
-    payments: [...reservation.payments, payment],
-  }));
+export function recordPayment(store: Store, id: string, payment: Payment): Store {
+  if (!Number.isFinite(payment.amount) || payment.amount <= 0) return store;
+  return updateReservation(store, id, (reservation) => {
+    const remaining = balance(reservation);
+    if (reservation.delivered || remaining <= 0 || payment.amount > remaining) {
+      return reservation;
+    }
+    return {
+      ...reservation,
+      payments: [...reservation.payments, payment],
+    };
+  });
+}
 
 export const markDelivered = (store: Store, id: string, date: string) =>
   updateReservation(store, id, (reservation) =>
@@ -268,7 +299,10 @@ export function parseStoredStore(raw: string): Store {
   )
     throw new Error("Datos guardados inválidos");
   return {
-    ...data,
+    name: data.name,
+    owner: data.owner,
     clients: Array.isArray(data.clients) ? data.clients : [],
+    products: data.products,
+    reservations: data.reservations,
   };
 }

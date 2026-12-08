@@ -63,7 +63,7 @@ func main() {
 
 	storeRepo := store.NewPostgresRepository(pool)
 	storeService := store.NewService(storeRepo)
-	storeHandler := store.NewHandler(storeService, tokens, logger)
+	storeHandler := store.NewHandler(storeService, tokens, logger).WithMediaConfig(cfg.UploadDir, cfg.PublicBaseURL)
 
 	mux := http.NewServeMux()
 	authHandler.RegisterRoutes(mux)

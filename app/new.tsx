@@ -1,6 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { FormScreen } from "../src/components/native/FormScreen";
 import { NewReservationForm } from "../src/features/reservations/NewReservationForm";
+
+const finishNewReservation = () => router.dismissTo("/apartados");
+
 export default function NewReservation() {
   const { productId, client, phone } = useLocalSearchParams<{
     productId?: string;
@@ -13,7 +16,7 @@ export default function NewReservation() {
         initialProductId={productId}
         initialClient={client}
         initialPhone={phone}
-        onComplete={() => router.dismissTo("/apartados")}
+        onComplete={finishNewReservation}
       />
     </FormScreen>
   );

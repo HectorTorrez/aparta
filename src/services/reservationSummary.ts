@@ -10,8 +10,20 @@ export async function shareReservationSummary(
   reservation: Reservation,
   product: Product | undefined,
   notify: (message: string) => void,
+  resolvePublicUrl?: () => Promise<string | null>,
 ) {
-  const message = buildReservationSummary(storeName, reservation, product);
+  let publicUrl: string | null = null;
+  if (resolvePublicUrl) {
+    try {
+      publicUrl = await resolvePublicUrl();
+    } catch {
+      publicUrl = null;
+    }
+  }
+  const baseMessage = buildReservationSummary(storeName, reservation, product);
+  const message = publicUrl
+    ? `${baseMessage}\n\nConsulta tu saldo actualizado aquí:\n${publicUrl}`
+    : baseMessage;
   try {
     if (Platform.OS === "web") {
       if (navigator.share) {

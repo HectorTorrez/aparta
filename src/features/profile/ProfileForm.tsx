@@ -5,6 +5,7 @@ import {
   GroupedSection,
 } from "@/components/grouped";
 import { groupedStyles } from "@/components/groupedStyles";
+import { QueryLoadingState } from "@/components/QueryState";
 import { Btn, FieldError } from "@/components/ui";
 import {
   hasFieldErrors,
@@ -29,7 +30,7 @@ import {
 import { useNotify } from "@/state/ToastProvider";
 import { C } from "@/theme";
 import { initials } from "@/utils/format";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Platform,
@@ -53,13 +54,15 @@ export function ProfileForm({
   onComplete,
   onHelp,
   onPrivacyPolicy,
+  onSignedOut,
 }: {
   onComplete: () => void;
   onHelp: () => void;
   onPrivacyPolicy: () => void;
+  onSignedOut: () => void;
 }) {
-  const { data: profileData } = useProfileQuery();
-  const store = profileData ?? EMPTY_PROFILE;
+  const profileQuery = useProfileQuery();
+  const store = profileQuery.data ?? EMPTY_PROFILE;
   const updateProfileMutation = useUpdateProfileMutation();
   const session = useAuthSession();
   const biometrics = useAuthBiometrics();
@@ -72,6 +75,14 @@ export function ProfileForm({
   const [signingOut, setSigningOut] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [togglingBio, setTogglingBio] = useState(false);
+  const [hydrated, setHydrated] = useState(Boolean(profileQuery.data));
+
+  useEffect(() => {
+    if (hydrated || !profileQuery.data) return;
+    setOwner(profileQuery.data.owner);
+    setStoreName(profileQuery.data.name);
+    setHydrated(true);
+  }, [hydrated, profileQuery.data]);
 
   const fieldErrors = useMemo(
     () => validateProfileFields({ owner, name: storeName }),
@@ -84,6 +95,10 @@ export function ProfileForm({
   const markTouched = useCallback((field: keyof TouchedFields) => {
     setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
   }, []);
+
+  if (profileQuery.isPending && !profileQuery.data) {
+    return <QueryLoadingState label="Cargando perfil..." />;
+  }
 
   const saveProfile = () => {
     setSubmitted(true);
@@ -102,6 +117,7 @@ export function ProfileForm({
     setSigningOut(true);
     try {
       await auth.signOut();
+      onSignedOut();
       notify("Sesión cerrada.");
     } finally {
       setSigningOut(false);
@@ -114,6 +130,7 @@ export function ProfileForm({
     try {
       await auth.deleteAccount();
       successFeedback();
+      onSignedOut();
       notify("Tu cuenta y tus datos fueron eliminados.");
     } catch (cause) {
       errorFeedback();

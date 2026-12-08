@@ -4,7 +4,9 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"math/big"
 	"net/http"
@@ -65,5 +67,33 @@ func TestAppleVerifierWithMockJWKS(t *testing.T) {
 
 	if _, err := verifier.Verify(context.Background(), signToken("com.other.app")); err == nil {
 		t.Fatal("expected audience mismatch error")
+	}
+
+	rawNonce := "apple-test-nonce-123"
+	sum := sha256.Sum256([]byte(rawNonce))
+	hashedNonce := hex.EncodeToString(sum[:])
+
+	tokWithNonce := jwt.NewWithClaims(jwt.SigningMethodRS256, AppleClaims{
+		Email: "valeria@icloud.com",
+		Nonce: hashedNonce,
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer:    "https://appleid.apple.com",
+			Subject:   "apple-sub-123",
+			Audience:  jwt.ClaimStrings{"com.aparta.app"},
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(5 * time.Minute)),
+		},
+	})
+	tokWithNonce.Header["kid"] = "kid-1"
+	signedNonceTok, err := tokWithNonce.SignedString(priv)
+	if err != nil {
+		t.Fatalf("sign apple nonce token: %v", err)
+	}
+
+	nonceClaims, err := verifier.Verify(context.Background(), signedNonceTok)
+	if err != nil {
+		t.Fatalf("expected valid nonce token, got %v", err)
+	}
+	if nonceClaims.Nonce != hashedNonce {
+		t.Fatalf("expected nonce %q, got %q", hashedNonce, nonceClaims.Nonce)
 	}
 }

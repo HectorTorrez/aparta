@@ -55,6 +55,7 @@ type LoginInput struct {
 
 type AppleLoginInput struct {
 	IdentityToken string `json:"identityToken"`
+	Nonce         string `json:"nonce,omitempty"`
 	Email         string `json:"email"`
 	FullName      string `json:"fullName"`
 }

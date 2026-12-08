@@ -51,39 +51,56 @@ const capitalizeShort = (value: string) => {
 
 export const atLocalNoon = (date: string) => new Date(`${date}T12:00:00`);
 
+const isValidDate = (value: Date) => !Number.isNaN(value.getTime());
+
 export function dateLabel(date: string, currentYear = new Date().getFullYear()) {
   const value = atLocalNoon(date);
+  if (!isValidDate(value)) return "";
   return value.getFullYear() === currentYear
     ? shortFormatter.format(value)
     : shortYearFormatter.format(value);
 }
 
-export const longDateLabel = (date: string) =>
-  longFormatter.format(atLocalNoon(date));
+export function longDateLabel(date: string) {
+  const value = atLocalNoon(date);
+  return isValidDate(value) ? longFormatter.format(value) : "";
+}
 
 export function weekdayLabel(date: Date) {
+  if (!isValidDate(date)) return "";
   const label = weekdayFormatter.format(date);
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
-export const dateTimeLabel = (timestamp: string | number) =>
-  dateTimeFormatter.format(new Date(timestamp));
+export function dateTimeLabel(timestamp: string | number) {
+  const value = new Date(timestamp);
+  return isValidDate(value) ? dateTimeFormatter.format(value) : "";
+}
 
 export const monthYearLabel = (year: number, monthIndex: number) =>
   monthFormatter.format(new Date(year, monthIndex, 1, 12));
 
 export function monthLabel(date: string, currentYear = new Date().getFullYear()) {
   const value = atLocalNoon(date);
+  if (!isValidDate(value)) return "";
   return value.getFullYear() === currentYear
     ? monthOnlyFormatter.format(value)
     : monthFormatter.format(value);
 }
 
-export const shortWeekdayLabel = (date: string) =>
-  capitalizeShort(shortWeekdayFormatter.format(atLocalNoon(date)));
+export function shortWeekdayLabel(date: string) {
+  const value = atLocalNoon(date);
+  return isValidDate(value)
+    ? capitalizeShort(shortWeekdayFormatter.format(value))
+    : "";
+}
 
-export const shortMonthLabel = (date: string) =>
-  capitalizeShort(shortMonthFormatter.format(atLocalNoon(date)));
+export function shortMonthLabel(date: string) {
+  const value = atLocalNoon(date);
+  return isValidDate(value)
+    ? capitalizeShort(shortMonthFormatter.format(value))
+    : "";
+}
 
 export function dateRangeLabel(
   start: string,

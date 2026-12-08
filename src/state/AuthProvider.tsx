@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   createContext,
   useContext,
@@ -36,6 +37,10 @@ import {
   getBiometricCapability,
   type BiometricCapability,
 } from "../services/biometrics";
+import { clearProductPhotos } from "../services/productPhoto";
+
+const BIOMETRIC_CHOICE_TTL_MS = 60_000;
+const LEGACY_STORE_KEY = "aparta-store-v1";
 
 export type BiometricStatus = {
   capability: BiometricCapability;
@@ -152,6 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     capability,
     hasCurrentUserBiometric,
   });
+  const biometricVerifiedAtRef = useRef<number | null>(null);
   useEffect(() => {
     stateRef.current = {
       session,
@@ -225,15 +231,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return { kind: "cancelled" };
         }
         if (list.length > 1) {
+          biometricVerifiedAtRef.current = Date.now();
           return {
             kind: "choose",
             accounts: list.map((item) => item.user),
           };
         }
+        biometricVerifiedAtRef.current = null;
         const restored = await activateSession(list[0]);
         return { kind: "signed_in", session: restored };
       },
       completeBiometricAccount: async (userId) => {
+        const verifiedAt = biometricVerifiedAtRef.current;
+        if (!verifiedAt || Date.now() - verifiedAt > BIOMETRIC_CHOICE_TTL_MS) {
+          biometricVerifiedAtRef.current = null;
+          throw new Error("Vuelve a verificar tu identidad biométrica.");
+        }
+        biometricVerifiedAtRef.current = null;
         const target = stateRef.current.biometricSessions.find(
           (item) => item.user.id === userId,
         );
@@ -268,11 +282,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut: async () => {
         const { session: current, hasCurrentUserBiometric: keepRefresh } =
           stateRef.current;
-        setSessionState(null);
+        biometricVerifiedAtRef.current = null;
         await clearAuthSession();
-        if (current && !keepRefresh) {
-          await logoutAuthSession(current.accessToken, current.refreshToken);
+        if (current) {
+          await logoutAuthSession(
+            current.accessToken,
+            keepRefresh ? undefined : current.refreshToken,
+          );
         }
+        setSessionState(null);
       },
       deleteAccount: async () => {
         const { session: current } = stateRef.current;
@@ -280,6 +298,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await deleteRemoteAccount(current.accessToken);
         const updated = await removeBiometricSession(current.user.id);
         setBiometricSessions(updated);
+        clearProductPhotos();
+        await AsyncStorage.removeItem(LEGACY_STORE_KEY).catch(() => {});
         await clearAuthSession();
         setSessionState(null);
       },

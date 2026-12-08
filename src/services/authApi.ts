@@ -1,5 +1,6 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import Constants from "expo-constants";
+import * as Crypto from "expo-crypto";
 import { NativeModules, Platform } from "react-native";
 import {
   normalizeEmail,
@@ -56,6 +57,15 @@ export const apiBaseUrl = () => {
   }
   if (!configured) {
     throw new Error("El servidor de producción no está configurado.");
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(configured);
+  } catch {
+    throw new Error("La dirección del servidor de producción no es válida.");
+  }
+  if (parsed.protocol !== "https:") {
+    throw new Error("El servidor de producción debe usar HTTPS.");
   }
   return configured;
 };
@@ -128,6 +138,16 @@ export async function requestPasswordReset(email: string): Promise<void> {
   });
 }
 
+async function generateAppleNonce(): Promise<{ raw: string; hashed: string }> {
+  const bytes = await Crypto.getRandomBytesAsync(32);
+  const raw = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  const hashed = await Crypto.digestStringAsync(
+    Crypto.CryptoDigestAlgorithm.SHA256,
+    raw,
+  );
+  return { raw, hashed };
+}
+
 export async function loginWithSocial(
   provider: "google" | "apple",
 ): Promise<AuthSession | null> {
@@ -142,11 +162,13 @@ export async function loginWithSocial(
     throw new Error("Sign in with Apple no está disponible en este dispositivo.");
   }
   try {
+    const nonce = await generateAppleNonce();
     const credential = await AppleAuthentication.signInAsync({
       requestedScopes: [
         AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
         AppleAuthentication.AppleAuthenticationScope.EMAIL,
       ],
+      nonce: nonce.hashed,
     });
     if (!credential.identityToken) {
       throw new Error("Apple no devolvió un token de identidad válido.");
@@ -161,6 +183,7 @@ export async function loginWithSocial(
       method: "POST",
       body: {
         identityToken: credential.identityToken,
+        nonce: nonce.raw,
         email: credential.email || "",
         fullName,
       },

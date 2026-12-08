@@ -2,6 +2,9 @@ package auth
 
 import (
 	"context"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/hex"
 	"errors"
 	"log/slog"
 	"regexp"
@@ -99,6 +102,17 @@ func (s *Service) AppleLogin(ctx context.Context, input AppleLoginInput) (Sessio
 	claims, err := s.apple.Verify(ctx, input.IdentityToken)
 	if err != nil {
 		return SessionDTO{}, ErrAppleVerification
+	}
+	if claims.Nonce != "" || strings.TrimSpace(input.Nonce) != "" {
+		rawNonce := strings.TrimSpace(input.Nonce)
+		if rawNonce == "" || claims.Nonce == "" {
+			return SessionDTO{}, ErrAppleVerification
+		}
+		sum := sha256.Sum256([]byte(rawNonce))
+		expected := hex.EncodeToString(sum[:])
+		if subtle.ConstantTimeCompare([]byte(strings.ToLower(claims.Nonce)), []byte(expected)) != 1 {
+			return SessionDTO{}, ErrAppleVerification
+		}
 	}
 
 	email := strings.ToLower(strings.TrimSpace(claims.Email))

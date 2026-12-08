@@ -9,7 +9,7 @@
     "userInterfaceStyle": "light",
     "web": {
       "bundler": "metro",
-      "name": "Aparta \u00b7 Tu negocio, en orden",
+      "name": "Aparta · Tu negocio, en orden",
       "themeColor": "#f7f8fa",
       "output": "single"
     },
@@ -43,11 +43,12 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Permite que Aparta acceda a tus fotos para agregar im\u00e1genes a tus productos.",
-          "cameraPermission": "Permite que Aparta use la c\u00e1mara para tomar fotos de tus productos.",
+          "photosPermission": "Permite que Aparta acceda a tus fotos para agregar imágenes a tus productos.",
+          "cameraPermission": "Permite que Aparta use la cámara para tomar fotos de tus productos.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-secure-store"
     ]
   }
 }

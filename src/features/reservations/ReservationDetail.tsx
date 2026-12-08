@@ -21,6 +21,7 @@ import {
   successFeedback,
 } from "@/services/feedback";
 import { shareReservationSummary } from "@/services/reservationSummary";
+import { apiCreatePublicLink } from "@/services/storeApi";
 import { openWhatsAppReminder } from "@/services/whatsapp";
 import {
   QueryErrorState,
@@ -35,6 +36,7 @@ import {
   useMarkDeliveredMutation,
   useReservationQuery,
 } from "@/queries/reservationQueries";
+import { useStoreScope } from "@/queries/useStoreScope";
 import { useFixture } from "@/state/fixtureMode";
 import { useNotify } from "@/state/ToastProvider";
 import { C } from "@/theme";
@@ -248,6 +250,7 @@ function useReservationHandlers(
   product: Product | undefined,
 ) {
   const { data: profile } = useProfileQuery();
+  const { isFixture, withFreshToken } = useStoreScope();
   const markDeliveredMutation = useMarkDeliveredMutation();
   const cancelReservationMutation = useCancelReservationMutation();
   const notify = useNotify();
@@ -274,7 +277,20 @@ function useReservationHandlers(
   };
 
   const share = () =>
-    void shareReservationSummary(storeName, item, product, notify);
+    void shareReservationSummary(
+      storeName,
+      item,
+      product,
+      notify,
+      isFixture
+        ? undefined
+        : async () => {
+            const link = await withFreshToken((token) =>
+              apiCreatePublicLink(token, item.id),
+            );
+            return link.url;
+          },
+    );
 
   const confirmCancel = () => {
     const message = item.delivered

@@ -34,6 +34,7 @@ type appleJWKS struct {
 
 type AppleClaims struct {
 	Email string `json:"email"`
+	Nonce string `json:"nonce,omitempty"`
 	jwt.RegisteredClaims
 }
 

@@ -19,6 +19,8 @@ type Config struct {
 	RefreshTokenTTL time.Duration
 	AllowedOrigins  []string
 	AppleClientIDs  []string
+	UploadDir       string
+	PublicBaseURL   string
 	SeedDemo        bool
 }
 
@@ -40,6 +42,8 @@ func Load() Config {
 		RefreshTokenTTL: durationOr("REFRESH_TOKEN_TTL", 30*24*time.Hour),
 		AllowedOrigins:  splitCSV(rawOrigins),
 		AppleClientIDs:  splitCSV(envOr("APPLE_CLIENT_IDS", "com.aparta.app,host.exp.Exponent")),
+		UploadDir:       envOr("UPLOAD_DIR", "./uploads"),
+		PublicBaseURL:   strings.TrimRight(envOr("PUBLIC_BASE_URL", ""), "/"),
 		SeedDemo:        strings.EqualFold(envOr("SEED_DEMO", defaultSeed), "true"),
 	}
 }

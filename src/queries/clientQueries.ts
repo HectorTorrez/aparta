@@ -68,9 +68,11 @@ export function useCreateClientMutation() {
         queryKey: queryKeys.clients.all(scope),
       });
       const previous = queryClient.getQueryData<Client[]>(key);
-      queryClient.setQueryData<Client[]>(key, (current) =>
-        applyClientCreate(current, client),
-      );
+      if (previous !== undefined) {
+        queryClient.setQueryData<Client[]>(key, (current) =>
+          applyClientCreate(current, client),
+        );
+      }
       return { previous, key };
     },
     onError: (cause, _client, context) => {
@@ -143,7 +145,9 @@ export function useUpdateClientMutation() {
         phone: variables.phone,
         createdAt: variables.createdAt,
       });
-      queryClient.setQueryData<Client[]>(clientsKey, next.clients);
+      if (previousClients !== undefined) {
+        queryClient.setQueryData<Client[]>(clientsKey, next.clients);
+      }
       if (previousReservations !== undefined) {
         queryClient.setQueryData<Reservation[]>(
           reservationsKey,

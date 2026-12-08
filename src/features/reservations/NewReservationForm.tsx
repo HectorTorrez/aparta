@@ -49,7 +49,7 @@ import { count, money } from "@/utils/format";
 import { sanitizeDecimalInput } from "@/utils/numbers";
 import { formatStoredPhone, storedPhone } from "@/utils/phone";
 import { router } from "expo-router";
-import { useCallback, useDeferredValue, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 const openProductForm = () => router.push("/product");
@@ -357,6 +357,7 @@ export function NewReservationForm({
   onComplete: () => void;
 }) {
   const { data: products = EMPTY_PRODUCTS } = useProductsQuery();
+  const { data: existingReservations = EMPTY_RESERVATIONS } = useReservationsQuery();
   const productIndex = useProductIndex();
   const createReservationMutation = useCreateReservationMutation();
   const notify = useNotify();
@@ -373,6 +374,15 @@ export function NewReservationForm({
   const [due, setDue] = useState("");
   const [touched, setTouched] = useState<TouchedFields>({});
   const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    const current = productIndex.get(productId);
+    if (current && current.stock > 0) return;
+    const fallback = initialProductFor(initialProductId, productIndex, available);
+    if (fallback && fallback !== productId) {
+      setProductId(fallback);
+    }
+  }, [available, initialProductId, productId, productIndex]);
 
   const day = today();
   const draft = { client, phone, productId, deposit: amount, due };
@@ -394,6 +404,7 @@ export function NewReservationForm({
   }, []);
 
   const addReservation = () => {
+    if (createReservationMutation.isPending) return;
     setSubmitted(true);
     const currentDay = today();
     if (hasFieldErrors(validateReservationFields(draft, productIndex, currentDay))) {
@@ -401,8 +412,9 @@ export function NewReservationForm({
     }
     const result = validateReservation(draft, productIndex, currentDay);
     if (!result.ok) return;
+    const existingIds = new Set(existingReservations.map((item) => item.id));
     createReservationMutation.mutate(
-      createReservation(result.value, currentDay, Date.now()),
+      createReservation(result.value, currentDay, Date.now(), existingIds),
     );
     successFeedback();
     onComplete();
@@ -445,7 +457,11 @@ export function NewReservationForm({
         onDueChange={setDue}
         touch={markTouched}
       />
-      <Btn label="Crear apartado" onPress={addReservation} />
+      <Btn
+        label="Crear apartado"
+        disabled={createReservationMutation.isPending}
+        onPress={addReservation}
+      />
     </>
   );
 }

@@ -3,6 +3,7 @@ import { balance, paid } from "../domain/reservations";
 import type { Product, Reservation } from "../domain/types";
 import { dateLabel } from "../utils/dates";
 import { money } from "../utils/format";
+import { sanitizePhoneForLink } from "../utils/phone";
 
 export function buildWhatsAppReminder(
   storeName: string,
@@ -26,9 +27,10 @@ export async function openWhatsAppReminder(
   reservation: Reservation,
   product?: Product,
 ): Promise<boolean> {
-  if (!reservation.phone) return false;
+  const digits = sanitizePhoneForLink(reservation.phone);
+  if (!digits) return false;
   const text = buildWhatsAppReminder(storeName, reservation, product);
-  const url = `https://wa.me/${reservation.phone}?text=${encodeURIComponent(text)}`;
+  const url = `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
   await Linking.openURL(url);
   return true;
 }
@@ -38,9 +40,10 @@ export async function openWhatsAppChat(
   clientName: string,
   phone: string,
 ): Promise<boolean> {
-  if (!phone) return false;
+  const digits = sanitizePhoneForLink(phone);
+  if (!digits) return false;
   const text = `Hola ${clientName}, te saludamos de ${storeName}.`;
-  const url = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+  const url = `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
   await Linking.openURL(url);
   return true;
 }

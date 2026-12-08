@@ -26,7 +26,10 @@ import {
 import type { Reservation } from "../../domain/types";
 import { useProductIndex } from "../../queries/productQueries";
 import { classifyQueryState } from "../../queries/queryState";
-import { useReservationsQuery } from "../../queries/reservationQueries";
+import {
+  EMPTY_RESERVATIONS,
+  useReservationsQuery,
+} from "../../queries/reservationQueries";
 import { useFixture } from "../../state/fixtureMode";
 import { C, TAB_BAR_CLEARANCE } from "../../theme";
 import { today } from "../../utils/dates";
@@ -46,7 +49,7 @@ export function ReservationList({
 }) {
   const fixture = useFixture();
   const reservationsQuery = useReservationsQuery();
-  const reservations = reservationsQuery.data ?? [];
+  const reservations = reservationsQuery.data ?? EMPTY_RESERVATIONS;
   const products = useProductIndex();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<ReservationFilter>(
@@ -198,7 +201,7 @@ export function ReservationList({
           </Text>
           <Text style={s.emptyText}>
             {reservations.length === 0
-              ? "Cada apartado aparece aquí como una tarjeta. Registra el anticipo y comparte el enlace con tu cliente."
+              ? "Cada apartado aparece aquí como una tarjeta. Registra el anticipo y comparte el resumen con tu cliente."
               : "Prueba otro filtro o busca con otras palabras."}
           </Text>
           <View style={s.emptyButton}>

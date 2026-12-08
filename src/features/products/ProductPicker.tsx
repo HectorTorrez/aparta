@@ -330,6 +330,7 @@ function CatalogModal({
           initialNumToRender={12}
           maxToRenderPerBatch={12}
           windowSize={7}
+          ListEmptyComponent={<NoMatches />}
         />
       </SafeAreaView>
     </Modal>

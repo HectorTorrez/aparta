@@ -28,10 +28,13 @@ import {
   persistProductPhotos,
   pickProductPhotos,
 } from "@/services/productPhoto";
+import { apiUploadProductPhoto } from "@/services/storeApi";
 import {
+  EMPTY_PRODUCTS,
   useCreateProductMutation,
   useProductsQuery,
 } from "@/queries/productQueries";
+import { useStoreScope } from "@/queries/useStoreScope";
 import { useNotify } from "@/state/ToastProvider";
 import { C } from "@/theme";
 import { count } from "@/utils/format";
@@ -42,6 +45,7 @@ import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-nativ
 type TouchedFields = {
   name?: boolean;
   price?: boolean;
+  category?: boolean;
   stock?: boolean;
   image?: boolean;
 };
@@ -50,8 +54,9 @@ const STOCK_MODES = ["single", "multi"] as const;
 const STOCK_LABELS = { single: "Pieza única", multi: "Con stock" };
 
 export function ProductForm({ onComplete }: { onComplete: () => void }) {
-  const { data: products = [] } = useProductsQuery();
+  const { data: products = EMPTY_PRODUCTS } = useProductsQuery();
   const createProductMutation = useCreateProductMutation();
+  const { isFixture, withFreshToken } = useStoreScope();
   const notify = useNotify();
   const [productName, setProductName] = useState("");
   const [price, setPrice] = useState("");
@@ -60,6 +65,7 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
   const [stock, setStock] = useState("2");
   const [images, setImages] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [touched, setTouched] = useState<TouchedFields>({});
   const [submitted, setSubmitted] = useState(false);
   const busy = useRef(false);
@@ -125,8 +131,8 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
     markTouched("image");
   };
 
-  const saveProduct = () => {
-    if (busy.current) return;
+  const saveProduct = async () => {
+    if (busy.current || saving || createProductMutation.isPending) return;
     setSubmitted(true);
     const input = {
       name: productName,
@@ -144,20 +150,32 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
       return notify(result.error, "error");
     }
     const product = createProduct(result.value, Date.now());
+    const sourceImages = product.images ?? [product.image];
+    setSaving(true);
     try {
-      const savedImages = persistProductPhotos(
-        product.images ?? [product.image],
-        product.id,
-      );
+      const savedImages = isFixture
+        ? persistProductPhotos(sourceImages, product.id)
+        : await Promise.all(
+            sourceImages.map((uri) =>
+              withFreshToken((token) => apiUploadProductPhoto(token, uri)),
+            ),
+          );
       createProductMutation.mutate({
         ...product,
         image: savedImages[0],
         images: savedImages,
       });
-    } catch {
+    } catch (cause) {
       errorFeedback();
-      return notify("No pudimos guardar las fotos. Intenta de nuevo.", "error");
+      setSaving(false);
+      return notify(
+        cause instanceof Error
+          ? cause.message
+          : "No pudimos subir las fotos. Intenta de nuevo.",
+        "error",
+      );
     }
+    setSaving(false);
     successFeedback();
     onComplete();
     notify("Producto agregado al catálogo.");
@@ -165,7 +183,8 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
 
   const imageError = visibleError("image");
   const detailError =
-    visibleError("name") ?? visibleError("price") ?? visibleError("stock");
+    visibleError("name") ?? visibleError("price") ?? visibleError("category");
+  const stockError = visibleError("stock");
   const stockCount = Number(stock) || 0;
 
   return (
@@ -320,6 +339,7 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
             ))}
           </View>
         )}
+        <FieldError message={detailError} />
       </View>
 
       <View style={s.section}>
@@ -391,10 +411,14 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
             />
           )}
         </GroupedSection>
-        <FieldError message={detailError} />
+        <FieldError message={stockError} />
       </View>
 
-      <Btn label="Guardar producto" disabled={picking} onPress={saveProduct} />
+      <Btn
+        label={saving ? "Subiendo fotos…" : "Guardar producto"}
+        disabled={picking || saving || createProductMutation.isPending}
+        onPress={() => void saveProduct()}
+      />
     </>
   );
 }

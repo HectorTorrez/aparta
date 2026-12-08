@@ -5,10 +5,12 @@ import (
 	"context"
 	"encoding/json"
 	"math"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"aparta/backend/internal/httpx"
 )
@@ -29,6 +31,7 @@ type fakeStoreRepo struct {
 	clients      map[string]ClientDTO
 	products     map[string]ProductDTO
 	reservations map[string]ReservationDTO
+	publicLinks  map[string]string
 }
 
 func newFakeStoreRepo() *fakeStoreRepo {
@@ -43,6 +46,7 @@ func newFakeStoreRepo() *fakeStoreRepo {
 		clients:      map[string]ClientDTO{},
 		products:     map[string]ProductDTO{},
 		reservations: map[string]ReservationDTO{},
+		publicLinks:  map[string]string{},
 	}
 }
 
@@ -487,5 +491,163 @@ func TestClientHandlersDeduplicateByPhoneAndCascadeEdits(t *testing.T) {
 	}
 	if got := repo.reservations["AP-2"]; got.Client != "José Pérez" || got.Phone != "50371112222" {
 		t.Fatalf("expected phoneless reservation to upgrade, got %+v", got)
+	}
+}
+
+func (f *fakeStoreRepo) GetOrCreatePublicToken(_ context.Context, _, reservationID, candidateToken string) (string, error) {
+	if _, ok := f.reservations[reservationID]; !ok {
+		return "", ErrReservationNotFound
+	}
+	for token, id := range f.publicLinks {
+		if id == reservationID {
+			return token, nil
+		}
+	}
+	f.publicLinks[candidateToken] = reservationID
+	return candidateToken, nil
+}
+
+func (f *fakeStoreRepo) GetPublicSnapshot(_ context.Context, token string) (PublicSnapshotDTO, error) {
+	resID, ok := f.publicLinks[token]
+	if !ok {
+		return PublicSnapshotDTO{}, ErrPublicLinkNotFound
+	}
+	res, ok := f.reservations[resID]
+	if !ok {
+		return PublicSnapshotDTO{}, ErrPublicLinkNotFound
+	}
+	prod := f.products[res.ProductID]
+	return PublicSnapshotDTO{
+		Store:     f.store.Name,
+		Generated: time.Now().UTC().Format(time.RFC3339),
+		Reservation: PublicReservationDTO{
+			ID:          res.ID,
+			Client:      res.Client,
+			ProductID:   res.ProductID,
+			Total:       res.Total,
+			Payments:    res.Payments,
+			Date:        res.Date,
+			Due:         res.Due,
+			Delivered:   res.Delivered,
+			DeliveredAt: res.DeliveredAt,
+		},
+		Product: PublicProductDTO{
+			ID:       prod.ID,
+			Name:     prod.Name,
+			Category: prod.Category,
+			Price:    prod.Price,
+			Image:    prod.Image,
+			Images:   prod.Images,
+		},
+	}, nil
+}
+
+func TestPublicLinkAndPhotoUpload(t *testing.T) {
+	repo := newFakeStoreRepo()
+	repo.products["p1"] = ProductDTO{
+		ID:       "p1",
+		Name:     "Bolso de cuero",
+		Category: "Accesorios",
+		Price:    80,
+		Image:    "https://example.com/bag.jpg",
+		Stock:    3,
+	}
+	repo.reservations["AP-100"] = ReservationDTO{
+		ID:        "AP-100",
+		Client:    "María López",
+		Phone:     "50370001234",
+		ProductID: "p1",
+		Total:     80,
+		Date:      "2026-12-01",
+		Due:       "2026-12-20",
+		Payments:  []PaymentDTO{{ID: "pay-1", Amount: 30, Date: "2026-12-01"}},
+	}
+
+	uploadDir := t.TempDir()
+	handler := NewHandler(NewService(repo), stubTokenVerifier{userID: "u1"}, nil).
+		WithMediaConfig(uploadDir, "https://api.aparta.app")
+	mux := http.NewServeMux()
+	handler.RegisterRoutes(mux)
+
+	shareReq := httptest.NewRequest(http.MethodPost, "/reservations/AP-100/share", nil)
+	shareReq.Header.Set("Authorization", "Bearer good-token")
+	shareRec := httptest.NewRecorder()
+	mux.ServeHTTP(shareRec, shareReq)
+	if shareRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 share, got %d: %s", shareRec.Code, shareRec.Body.String())
+	}
+	var shareResp struct {
+		Token string `json:"token"`
+		URL   string `json:"url"`
+	}
+	if err := json.Unmarshal(shareRec.Body.Bytes(), &shareResp); err != nil {
+		t.Fatalf("decode share response: %v", err)
+	}
+	if shareResp.Token == "" || !strings.HasPrefix(shareResp.URL, "https://api.aparta.app/public/apartados/") {
+		t.Fatalf("unexpected share response: %+v", shareResp)
+	}
+
+	jsonReq := httptest.NewRequest(http.MethodGet, "/public/apartados/"+shareResp.Token, nil)
+	jsonReq.Header.Set("Accept", "application/json")
+	jsonRec := httptest.NewRecorder()
+	mux.ServeHTTP(jsonRec, jsonReq)
+	if jsonRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 public json, got %d", jsonRec.Code)
+	}
+	if strings.Contains(jsonRec.Body.String(), "50370001234") {
+		t.Fatal("public snapshot must not leak customer phone")
+	}
+
+	htmlReq := httptest.NewRequest(http.MethodGet, "/public/apartados/"+shareResp.Token, nil)
+	htmlRec := httptest.NewRecorder()
+	mux.ServeHTTP(htmlRec, htmlReq)
+	if htmlRec.Code != http.StatusOK || !strings.Contains(htmlRec.Body.String(), "Bolso de cuero") {
+		t.Fatalf("expected 200 html receipt, got %d", htmlRec.Code)
+	}
+
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	part, err := mw.CreateFormFile("file", "photo.jpg")
+	if err != nil {
+		t.Fatalf("create form file: %v", err)
+	}
+	_, _ = part.Write([]byte{0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 'J', 'F', 'I', 'F', 0x00, 0x01})
+	_ = mw.Close()
+
+	upReq := httptest.NewRequest(http.MethodPost, "/uploads/photos", &buf)
+	upReq.Header.Set("Authorization", "Bearer good-token")
+	upReq.Header.Set("Content-Type", mw.FormDataContentType())
+	upRec := httptest.NewRecorder()
+	mux.ServeHTTP(upRec, upReq)
+	if upRec.Code != http.StatusCreated {
+		t.Fatalf("expected 201 upload, got %d: %s", upRec.Code, upRec.Body.String())
+	}
+	var upResp struct {
+		URL string `json:"url"`
+	}
+	if err := json.Unmarshal(upRec.Body.Bytes(), &upResp); err != nil {
+		t.Fatalf("decode upload response: %v", err)
+	}
+	filename := strings.TrimPrefix(upResp.URL, "https://api.aparta.app/uploads/")
+	getReq := httptest.NewRequest(http.MethodGet, "/uploads/"+filename, nil)
+	getRec := httptest.NewRecorder()
+	mux.ServeHTTP(getRec, getReq)
+	if getRec.Code != http.StatusOK {
+		t.Fatalf("expected 200 serve uploaded photo, got %d", getRec.Code)
+	}
+
+	badReq := httptest.NewRequest(http.MethodPost, "/uploads/photos", strings.NewReader("<svg>bad</svg>"))
+	badReq.Header.Set("Authorization", "Bearer good-token")
+	badRec := httptest.NewRecorder()
+	mux.ServeHTTP(badRec, badReq)
+	if badRec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 for non-image upload, got %d", badRec.Code)
+	}
+
+	travReq := httptest.NewRequest(http.MethodGet, "/uploads/..%2Fmain.go", nil)
+	travRec := httptest.NewRecorder()
+	mux.ServeHTTP(travRec, travReq)
+	if travRec.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 for invalid upload filename, got %d", travRec.Code)
 	}
 }

@@ -107,10 +107,12 @@ export function useCreateReservationMutation() {
         reservation,
         previousClients,
       );
-      queryClient.setQueryData<Reservation[]>(
-        reservationsKey,
-        next.reservations,
-      );
+      if (previousReservations !== undefined) {
+        queryClient.setQueryData<Reservation[]>(
+          reservationsKey,
+          next.reservations,
+        );
+      }
       if (previousProducts !== undefined) {
         queryClient.setQueryData<Product[]>(productsKey, next.products);
       }
@@ -186,10 +188,12 @@ export function useCancelReservationMutation() {
         previousReservations,
         reservationId,
       );
-      queryClient.setQueryData<Reservation[]>(
-        reservationsKey,
-        next.reservations,
-      );
+      if (previousReservations !== undefined) {
+        queryClient.setQueryData<Reservation[]>(
+          reservationsKey,
+          next.reservations,
+        );
+      }
       if (previousProducts !== undefined) {
         queryClient.setQueryData<Product[]>(productsKey, next.products);
       }
@@ -250,9 +254,11 @@ export function useRecordPaymentMutation() {
         queryKey: queryKeys.reservations.all(scope),
       });
       const previous = queryClient.getQueryData<Reservation[]>(key);
-      queryClient.setQueryData<Reservation[]>(key, (current) =>
-        applyPaymentRecord(current, reservationId, payment),
-      );
+      if (previous !== undefined) {
+        queryClient.setQueryData<Reservation[]>(key, (current) =>
+          applyPaymentRecord(current, reservationId, payment),
+        );
+      }
       return { previous, key };
     },
     onError: (cause, _variables, context) => {
@@ -296,9 +302,11 @@ export function useMarkDeliveredMutation() {
         queryKey: queryKeys.reservations.all(scope),
       });
       const previous = queryClient.getQueryData<Reservation[]>(key);
-      queryClient.setQueryData<Reservation[]>(key, (current) =>
-        applyMarkDelivered(current, reservationId, date),
-      );
+      if (previous !== undefined) {
+        queryClient.setQueryData<Reservation[]>(key, (current) =>
+          applyMarkDelivered(current, reservationId, date),
+        );
+      }
       return { previous, key };
     },
     onError: (cause, _variables, context) => {

@@ -36,15 +36,17 @@ import {
   EMPTY_RESERVATIONS,
   useReservationsQuery,
 } from "../queries/reservationQueries";
+import { useStoreScope } from "../queries/useStoreScope";
 import { errorFeedback, selectionFeedback } from "../services/feedback";
 import { shareReservationSummary } from "../services/reservationSummary";
+import { apiCreatePublicLink } from "../services/storeApi";
 import { openWhatsAppChat, openWhatsAppReminder } from "../services/whatsapp";
 import { useFixture } from "../state/fixtureMode";
 import { useNotify } from "../state/ToastProvider";
 import { C, TAB_BAR_CLEARANCE } from "../theme";
 import { dateLabel, monthLabel, today } from "../utils/dates";
 import { count, firstName, fitFontSize, initials, money } from "../utils/format";
-import { formatStoredPhone } from "../utils/phone";
+import { formatStoredPhone, sanitizePhoneForLink } from "../utils/phone";
 import { avatarColor } from "./avatarColor";
 
 const openDetail = (id: string) =>
@@ -241,6 +243,7 @@ function ClientProfileContent({
   onRefresh: () => void;
 }) {
   const notify = useNotify();
+  const { isFixture, withFreshToken } = useStoreScope();
   const focus =
     profile.reservations.find((item) => balance(item) > 0 && !item.delivered) ??
     profile.reservations[0];
@@ -268,8 +271,14 @@ function ClientProfileContent({
 
   const call = async () => {
     selectionFeedback();
+    const digits = sanitizePhoneForLink(profile.phone);
+    if (!digits) {
+      errorFeedback();
+      notify("Este número de teléfono no es válido.", "error");
+      return;
+    }
     try {
-      await Linking.openURL(`tel:+${profile.phone}`);
+      await Linking.openURL(`tel:+${digits}`);
     } catch {
       errorFeedback();
       notify("No pudimos iniciar la llamada.", "error");
@@ -283,6 +292,14 @@ function ClientProfileContent({
       focus,
       products.get(focus.productId),
       notify,
+      isFixture
+        ? undefined
+        : async () => {
+            const link = await withFreshToken((token) =>
+              apiCreatePublicLink(token, focus.id),
+            );
+            return link.url;
+          },
     );
   };
 
@@ -332,8 +349,8 @@ function ClientProfileContent({
             onPress={() => void call()}
           />
           <ContactButton
-            icon="link"
-            label="Enlace"
+            icon="share-outline"
+            label="Resumen"
             disabled={!focus}
             onPress={share}
           />

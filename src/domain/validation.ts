@@ -68,6 +68,8 @@ export function validateProduct(input: ProductInput): Result<ValidProduct> {
   const stock = parseStock(input.stock);
   const { rawCount, normalized } = resolveProductImages(input);
   if (!name) return fail("Escribe el nombre del producto.");
+  if (tooShort(name, 2))
+    return fail("El nombre debe tener al menos 2 caracteres.");
   if (tooLong(name, PRODUCT_NAME_MAX))
     return fail(`Usa máximo ${PRODUCT_NAME_MAX} caracteres en el nombre.`);
   if (tooLong(input.category.trim(), CATEGORY_MAX))
@@ -153,6 +155,7 @@ export function validatePayment(
 export type ProductFieldErrors = {
   name?: string;
   price?: string;
+  category?: string;
   stock?: string;
   image?: string;
 };
@@ -253,6 +256,8 @@ export function validateProductFields(input: ProductInput): ProductFieldErrors {
   if (!input.price.trim()) errors.price = "Escribe el precio de venta.";
   else if (!(price > 0)) errors.price = "Escribe un precio mayor a cero.";
   else if (price > PRICE_MAX) errors.price = PRICE_TOO_HIGH;
+  if (tooLong(input.category.trim(), CATEGORY_MAX))
+    errors.category = `Usa máximo ${CATEGORY_MAX} caracteres en la categoría.`;
   const { rawCount, normalized } = resolveProductImages(input);
   if (!(stock >= 1))
     errors.stock = "Escribe una cantidad disponible de al menos 1.";
@@ -321,7 +326,9 @@ export function validateProfile(input: ProfileInput): Result<ProfileInput> {
   const owner = input.owner.trim();
   const name = input.name.trim();
   if (!owner || !name) return fail("Completa ambos nombres.");
-  if (tooLong(owner, PERSON_NAME_MAX) || tooLong(name, STORE_NAME_MAX))
-    return fail(`Usa máximo ${PERSON_NAME_MAX} caracteres en cada nombre.`);
+  if (tooLong(owner, PERSON_NAME_MAX))
+    return fail(`Usa máximo ${PERSON_NAME_MAX} caracteres en tu nombre.`);
+  if (tooLong(name, STORE_NAME_MAX))
+    return fail(`Usa máximo ${STORE_NAME_MAX} caracteres en el nombre del negocio.`);
   return pass({ owner, name });
 }

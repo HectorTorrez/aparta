@@ -148,3 +148,54 @@ export function apiCancelReservation(
     { method: "DELETE" },
   );
 }
+
+export function apiCreatePublicLink(
+  token: string,
+  reservationId: string,
+): Promise<{ token: string; url: string }> {
+  return authedJson<{ token: string; url: string }>(
+    `/reservations/${encodeURIComponent(reservationId)}/share`,
+    token,
+    { method: "POST" },
+  );
+}
+
+export async function apiUploadProductPhoto(
+  token: string,
+  localUri: string,
+): Promise<string> {
+  if (/^https?:\/\//.test(localUri)) return localUri;
+  const form = new FormData();
+  form.append("file", {
+    uri: localUri,
+    name: "photo.jpg",
+    type: "image/jpeg",
+  } as unknown as Blob);
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl()}/uploads/photos`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+  } catch {
+    throw new Error(
+      "No pudimos conectar con el servidor para subir las fotos.",
+    );
+  }
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    const message =
+      typeof payload?.error === "string"
+        ? payload.error
+        : "No pudimos subir la foto del producto.";
+    const err = new Error(message) as Error & { status?: number };
+    err.status = response.status;
+    throw err;
+  }
+  const payload = (await response.json()) as { url?: string };
+  if (!payload.url) {
+    throw new Error("El servidor no devolvió la dirección de la foto.");
+  }
+  return payload.url;
+}

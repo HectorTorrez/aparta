@@ -1,14 +1,26 @@
 export const roundCents = (value: number) =>
   Math.round((value + Number.EPSILON) * 100) / 100;
 
+const THOUSANDS_PATTERN = /^\d{1,3}(,\d{3})+(\.\d*)?$/;
+const COMMA_DECIMAL_PATTERN = /^\d*,\d{1,2}$/;
+
 export function parseAmount(input: string): number {
-  const normalized = input.trim().replace(/\s/g, "").replace(",", ".");
+  const stripped = input.trim().replace(/\s/g, "");
+  let normalized = stripped;
+  if (THOUSANDS_PATTERN.test(stripped)) {
+    normalized = stripped.replace(/,/g, "");
+  } else if (COMMA_DECIMAL_PATTERN.test(stripped)) {
+    normalized = stripped.replace(",", ".");
+  }
   if (!/^\d+(\.\d+)?$|^\.\d+$/.test(normalized)) return Number.NaN;
   return roundCents(Number(normalized));
 }
 
 export function sanitizeDecimalInput(input: string): string {
-  const cleaned = input.replace(/,/g, ".").replace(/[^\d.]/g, "");
+  const raw = input.replace(/[^\d.,]/g, "");
+  const cleaned = THOUSANDS_PATTERN.test(raw)
+    ? raw.replace(/,/g, "")
+    : raw.replace(/,/g, ".");
   const dotIndex = cleaned.indexOf(".");
   if (dotIndex === -1) return cleaned;
   const whole = cleaned.slice(0, dotIndex);

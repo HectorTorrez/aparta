@@ -3,6 +3,8 @@ package store
 import (
 	"context"
 	"errors"
+	"strings"
+	"time"
 
 	"aparta/backend/internal/db"
 	"github.com/jackc/pgx/v5"
@@ -21,6 +23,8 @@ type Repository interface {
 	RecordPayment(ctx context.Context, userID, reservationID string, payment PaymentDTO) (PaymentDTO, error)
 	MarkDelivered(ctx context.Context, userID, reservationID, date string) error
 	CancelReservation(ctx context.Context, userID, reservationID string) error
+	GetOrCreatePublicToken(ctx context.Context, userID, reservationID, candidateToken string) (string, error)
+	GetPublicSnapshot(ctx context.Context, token string) (PublicSnapshotDTO, error)
 }
 
 type PostgresRepository struct {
@@ -563,6 +567,14 @@ func (r *PostgresRepository) CancelReservation(ctx context.Context, userID, rese
 
 	if _, err := tx.Exec(
 		ctx,
+		`DELETE FROM reservation_public_links WHERE user_id = $1 AND reservation_id = $2`,
+		userID, reservationID,
+	); err != nil {
+		return err
+	}
+
+	if _, err := tx.Exec(
+		ctx,
 		`DELETE FROM reservations WHERE user_id = $1 AND id = $2`,
 		userID, reservationID,
 	); err != nil {
@@ -580,4 +592,113 @@ func (r *PostgresRepository) CancelReservation(ctx context.Context, userID, rese
 	}
 
 	return tx.Commit(ctx)
+}
+
+func (r *PostgresRepository) GetOrCreatePublicToken(ctx context.Context, userID, reservationID, candidateToken string) (string, error) {
+	var exists bool
+	if err := r.pool.QueryRow(
+		ctx,
+		`SELECT EXISTS(SELECT 1 FROM reservations WHERE user_id = $1 AND id = $2)`,
+		userID, reservationID,
+	).Scan(&exists); err != nil {
+		return "", err
+	}
+	if !exists {
+		return "", ErrReservationNotFound
+	}
+
+	var token string
+	err := r.pool.QueryRow(
+		ctx,
+		`INSERT INTO reservation_public_links (token, user_id, reservation_id)
+		 VALUES ($1, $2, $3)
+		 ON CONFLICT (user_id, reservation_id) DO UPDATE SET reservation_id = EXCLUDED.reservation_id
+		 RETURNING token`,
+		candidateToken, userID, reservationID,
+	).Scan(&token)
+	if err != nil {
+		return "", err
+	}
+	return token, nil
+}
+
+func (r *PostgresRepository) GetPublicSnapshot(ctx context.Context, token string) (PublicSnapshotDTO, error) {
+	var userID string
+	var storeName string
+	var res PublicReservationDTO
+	res.Payments = []PaymentDTO{}
+
+	err := r.pool.QueryRow(
+		ctx,
+		`SELECT l.user_id, u.store_name, r.id, r.client, r.product_id, r.total::float8, r.date, r.due, r.delivered, r.delivered_at
+		 FROM reservation_public_links l
+		 JOIN users u ON u.id = l.user_id
+		 JOIN reservations r ON r.user_id = l.user_id AND r.id = l.reservation_id
+		 WHERE l.token = $1`,
+		token,
+	).Scan(
+		&userID, &storeName, &res.ID, &res.Client, &res.ProductID,
+		&res.Total, &res.Date, &res.Due, &res.Delivered, &res.DeliveredAt,
+	)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return PublicSnapshotDTO{}, ErrPublicLinkNotFound
+		}
+		return PublicSnapshotDTO{}, err
+	}
+
+	prod := PublicProductDTO{
+		ID:    res.ProductID,
+		Name:  "Producto apartado",
+		Price: res.Total,
+	}
+	var prodImage string
+	var prodImages []string
+	err = r.pool.QueryRow(
+		ctx,
+		`SELECT id, name, category, price::float8, image, images
+		 FROM products WHERE user_id = $1 AND id = $2`,
+		userID, res.ProductID,
+	).Scan(&prod.ID, &prod.Name, &prod.Category, &prod.Price, &prodImage, &prodImages)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return PublicSnapshotDTO{}, err
+	}
+	if strings.HasPrefix(prodImage, "http://") || strings.HasPrefix(prodImage, "https://") {
+		prod.Image = prodImage
+	}
+	for _, uri := range prodImages {
+		if strings.HasPrefix(uri, "http://") || strings.HasPrefix(uri, "https://") {
+			prod.Images = append(prod.Images, uri)
+		}
+	}
+
+	payRows, err := r.pool.Query(
+		ctx,
+		`SELECT id, amount::float8, date
+		 FROM payments WHERE user_id = $1 AND reservation_id = $2
+		 ORDER BY created_at ASC`,
+		userID, res.ID,
+	)
+	if err != nil {
+		return PublicSnapshotDTO{}, err
+	}
+	defer payRows.Close()
+
+	for payRows.Next() {
+		var p PaymentDTO
+		if err := payRows.Scan(&p.ID, &p.Amount, &p.Date); err != nil {
+			return PublicSnapshotDTO{}, err
+		}
+		res.Payments = append(res.Payments, p)
+	}
+	if err := payRows.Err(); err != nil {
+		return PublicSnapshotDTO{}, err
+	}
+
+	return PublicSnapshotDTO{
+		Store:       storeName,
+		Generated:   time.Now().UTC().Format(time.RFC3339),
+		Reservation: res,
+		Product:     prod,
+	}, nil
 }

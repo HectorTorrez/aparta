@@ -162,6 +162,20 @@ export function composeInternationalPhone(
   return `+${cleanDial}${cleanLocal.slice(0, maxLocal)}`;
 }
 
+const ALL_ZEROS = /^0+$/;
+
+export function sanitizePhoneForLink(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (
+    digits.length < PHONE_MIN_DIGITS ||
+    digits.length > PHONE_MAX_DIGITS ||
+    ALL_ZEROS.test(digits)
+  ) {
+    return "";
+  }
+  return digits;
+}
+
 export function storedPhone(
   input: string,
   defaultDialCode = DEFAULT_DIAL_CODE,
@@ -173,7 +187,7 @@ export function storedPhone(
     /\D/g,
     "",
   );
-  if (!rawDigits) return "";
+  if (!rawDigits || ALL_ZEROS.test(rawDigits)) return "";
   if (hasIntlPrefix) return rawDigits.slice(0, PHONE_MAX_DIGITS);
   const cleanDefault = defaultDialCode.replace(/\D/g, "") || DEFAULT_DIAL_CODE;
   if (cleanDefault === DEFAULT_DIAL_CODE && rawDigits.length === 8) {
@@ -196,7 +210,7 @@ export function isValidPhone(
     /\D/g,
     "",
   );
-  if (!rawDigits) return false;
+  if (!rawDigits || ALL_ZEROS.test(rawDigits)) return false;
   if (hasIntlPrefix) {
     if (rawDigits.length < PHONE_MIN_DIGITS || rawDigits.length > PHONE_MAX_DIGITS) {
       return false;

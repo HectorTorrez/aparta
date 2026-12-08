@@ -9,9 +9,11 @@ import (
 )
 
 type Handler struct {
-	service *Service
-	tokens  httpx.TokenVerifier
-	logger  *slog.Logger
+	service       *Service
+	tokens        httpx.TokenVerifier
+	logger        *slog.Logger
+	uploadDir     string
+	publicBaseURL string
 }
 
 func NewHandler(service *Service, tokens httpx.TokenVerifier, logger *slog.Logger) *Handler {
@@ -19,10 +21,17 @@ func NewHandler(service *Service, tokens httpx.TokenVerifier, logger *slog.Logge
 		logger = slog.Default()
 	}
 	return &Handler{
-		service: service,
-		tokens:  tokens,
-		logger:  logger,
+		service:   service,
+		tokens:    tokens,
+		logger:    logger,
+		uploadDir: "./uploads",
 	}
+}
+
+func (h *Handler) WithMediaConfig(uploadDir, publicBaseURL string) *Handler {
+	h.uploadDir = uploadDir
+	h.publicBaseURL = publicBaseURL
+	return h
 }
 
 func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
@@ -40,6 +49,10 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /reservations/{id}/payments", requireAuth(http.HandlerFunc(h.RecordPayment)))
 	mux.Handle("POST /reservations/{id}/deliver", requireAuth(http.HandlerFunc(h.MarkDelivered)))
 	mux.Handle("DELETE /reservations/{id}", requireAuth(http.HandlerFunc(h.CancelReservation)))
+	mux.Handle("POST /reservations/{id}/share", requireAuth(http.HandlerFunc(h.CreatePublicLink)))
+	mux.HandleFunc("GET /public/apartados/{token}", h.GetPublicSnapshot)
+	mux.Handle("POST /uploads/photos", requireAuth(http.HandlerFunc(h.UploadPhoto)))
+	mux.HandleFunc("GET /uploads/{filename}", h.ServeUploadedPhoto)
 }
 
 func (h *Handler) GetStore(w http.ResponseWriter, r *http.Request) {

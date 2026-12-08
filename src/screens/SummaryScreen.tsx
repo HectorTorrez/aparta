@@ -46,6 +46,8 @@ const MISSING_PRODUCT = "Producto no disponible";
 
 const openDetail = (id: string) =>
   router.push({ pathname: "/detail", params: { id } });
+const openPayment = (id: string) =>
+  router.push({ pathname: "/pay", params: { id } });
 const openReservations = () => router.navigate("/apartados");
 const openReady = () =>
   router.navigate({ pathname: "/apartados", params: { filter: "Pagados" } });
@@ -317,7 +319,7 @@ export function SummaryScreen() {
                     image={products.get(item.productId)?.image}
                     actionLabel="Abonar"
                     onOpen={openDetail}
-                    onAction={openDetail}
+                    onAction={openPayment}
                   />
                 </View>
               ))

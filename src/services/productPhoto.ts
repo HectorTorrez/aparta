@@ -75,8 +75,17 @@ export async function pickProductPhoto(source: "camera" | "gallery") {
   return photos[0] ?? null;
 }
 
+const SAFE_PRODUCT_ID = /^[A-Za-z0-9_-]+$/;
+
+function assertSafeProductId(productId: string) {
+  if (!SAFE_PRODUCT_ID.test(productId)) {
+    throw new Error("Identificador de producto inválido.");
+  }
+}
+
 export function persistProductPhoto(uri: string, productId: string) {
   if (Platform.OS === "web" || /^https?:\/\//.test(uri)) return uri;
+  assertSafeProductId(productId);
   const directory = new Directory(Paths.document, "product-photos");
   directory.create({ idempotent: true, intermediates: true });
   const destination = new File(directory, `${productId}.jpg`);
@@ -89,6 +98,7 @@ export function persistProductPhotos(
   productId: string,
 ): string[] {
   if (Platform.OS === "web") return [...uris];
+  assertSafeProductId(productId);
   const directory = new Directory(Paths.document, "product-photos");
   directory.create({ idempotent: true, intermediates: true });
   return uris.map((uri, index) => {
@@ -98,4 +108,14 @@ export function persistProductPhotos(
     new File(uri).copy(destination);
     return destination.uri;
   });
+}
+
+export function clearProductPhotos() {
+  if (Platform.OS === "web") return;
+  try {
+    const directory = new Directory(Paths.document, "product-photos");
+    if (directory.exists) {
+      directory.delete();
+    }
+  } catch {}
 }

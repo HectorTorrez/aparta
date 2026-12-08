@@ -79,9 +79,11 @@ export function useCreateProductMutation() {
         queryKey: queryKeys.products.all(scope),
       });
       const previous = queryClient.getQueryData<Product[]>(key);
-      queryClient.setQueryData<Product[]>(key, (current) =>
-        applyProductCreate(current, product),
-      );
+      if (previous !== undefined) {
+        queryClient.setQueryData<Product[]>(key, (current) =>
+          applyProductCreate(current, product),
+        );
+      }
       return { previous, key };
     },
     onError: (cause, _product, context) => {
@@ -125,9 +127,11 @@ export function useUpdateProductStockMutation() {
         queryKey: queryKeys.products.all(scope),
       });
       const previous = queryClient.getQueryData<Product[]>(key);
-      queryClient.setQueryData<Product[]>(key, (current) =>
-        applyProductStockUpdate(current, productId, stock),
-      );
+      if (previous !== undefined) {
+        queryClient.setQueryData<Product[]>(key, (current) =>
+          applyProductStockUpdate(current, productId, stock),
+        );
+      }
       return { previous, key };
     },
     onError: (cause, _variables, context) => {
@@ -163,9 +167,11 @@ export function useDeleteProductMutation() {
         queryKey: queryKeys.products.all(scope),
       });
       const previous = queryClient.getQueryData<Product[]>(key);
-      queryClient.setQueryData<Product[]>(key, (current) =>
-        applyProductDelete(current, productId),
-      );
+      if (previous !== undefined) {
+        queryClient.setQueryData<Product[]>(key, (current) =>
+          applyProductDelete(current, productId),
+        );
+      }
       return { previous, key };
     },
     onError: (cause, _productId, context) => {

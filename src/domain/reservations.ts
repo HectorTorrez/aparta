@@ -62,7 +62,7 @@ export function matchesFilter(
     case "Todos":
       return true;
     case "En curso":
-      return balance(reservation) > 0;
+      return !reservation.delivered && balance(reservation) > 0;
     case "Pagados":
       return isReadyForDelivery(reservation);
     case "Entregados":

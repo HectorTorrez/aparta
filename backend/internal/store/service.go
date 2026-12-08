@@ -2,6 +2,8 @@ package store
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"math"
 	"strings"
 	"unicode/utf8"
@@ -233,4 +235,25 @@ func validateClientNameAndPhone(name, phone string) error {
 		return &ValidationError{Message: "Escribe un número de WhatsApp válido (incluyendo código de país)."}
 	}
 	return nil
+}
+
+func (s *Service) CreatePublicLink(ctx context.Context, userID, reservationID string) (string, error) {
+	id := strings.TrimSpace(reservationID)
+	if id == "" {
+		return "", &ValidationError{Message: "Falta el identificador del apartado."}
+	}
+	raw := make([]byte, 24)
+	if _, err := rand.Read(raw); err != nil {
+		return "", err
+	}
+	candidate := base64.RawURLEncoding.EncodeToString(raw)
+	return s.repo.GetOrCreatePublicToken(ctx, userID, id, candidate)
+}
+
+func (s *Service) GetPublicSnapshot(ctx context.Context, token string) (PublicSnapshotDTO, error) {
+	trimmed := strings.TrimSpace(token)
+	if trimmed == "" || len(trimmed) > 128 {
+		return PublicSnapshotDTO{}, ErrPublicLinkNotFound
+	}
+	return s.repo.GetPublicSnapshot(ctx, trimmed)
 }
