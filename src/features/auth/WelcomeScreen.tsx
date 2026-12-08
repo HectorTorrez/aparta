@@ -5,8 +5,9 @@ import {
   successFeedback,
 } from "@/services/feedback";
 import { useAuthActions } from "@/state/AuthProvider";
+import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C, WALLET_COLORS } from "@/theme";
+import { WALLET_COLORS, type ThemeColors } from "@/theme";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -27,6 +28,8 @@ const PREVIEW_CARDS = [
 export function WelcomeScreen() {
   const auth = useAuthActions();
   const notify = useNotify();
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const [busy, setBusy] = useState(false);
 
   const handleApple = async () => {
@@ -100,7 +103,7 @@ export function WelcomeScreen() {
           <BiometricQuickAccess
             busy={busy}
             onBusyChange={setBusy}
-            background={C.bg}
+            background={colors.bg}
           />
           <SocialAuthButtons
             busy={busy}
@@ -139,7 +142,8 @@ export function WelcomeScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors, isDark: boolean) =>
+  StyleSheet.create({
   root: { flex: 1, backgroundColor: C.surface, alignItems: "center" },
   flex: { flex: 1, minWidth: 0 },
   container: {
@@ -189,8 +193,9 @@ const s = StyleSheet.create({
     right: 0,
     bottom: 0,
     height: 120,
-    experimental_backgroundImage:
-      "linear-gradient(to bottom, rgba(255,255,255,0), #FFFFFF)",
+    experimental_backgroundImage: isDark
+      ? "linear-gradient(to bottom, rgba(28,28,30,0), #1C1C1E)"
+      : "linear-gradient(to bottom, rgba(255,255,255,0), #FFFFFF)",
   },
   copy: { gap: 8 },
   brand: {
@@ -219,4 +224,4 @@ const s = StyleSheet.create({
   loginLink: { color: C.accent, fontWeight: "600" },
   privacy: { alignItems: "center", paddingVertical: 4 },
   privacyText: { fontSize: 13, color: C.muted },
-});
+  });

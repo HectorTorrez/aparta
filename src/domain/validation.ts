@@ -243,6 +243,18 @@ export function hasFieldErrors(
   return Object.values(errors).some(Boolean);
 }
 
+export function firstFieldError<T extends Record<string, string | undefined>>(
+  errors: T,
+  order?: readonly (keyof T)[],
+): string | undefined {
+  const keys = order ?? (Object.keys(errors) as (keyof T)[]);
+  for (const key of keys) {
+    const message = errors[key];
+    if (message) return message;
+  }
+  return undefined;
+}
+
 export function validateProductFields(input: ProductInput): ProductFieldErrors {
   const errors: ProductFieldErrors = {};
   const name = input.name.trim();

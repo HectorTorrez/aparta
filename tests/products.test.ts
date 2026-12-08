@@ -6,10 +6,12 @@ import {
   countByAvailability,
   filterByAvailability,
   filterProducts,
+  isCategorySelected,
   normalizeProductImages,
   productCategories,
   productImages,
   stockLabel,
+  toggleCategorySelection,
 } from "../src/domain/products.ts";
 import { countReservationsByFilter } from "../src/domain/reservations.ts";
 import { initialStore } from "../src/domain/seed.ts";
@@ -91,4 +93,13 @@ test("productImages deduplica y respeta el máximo de 3 fotos", () => {
   );
   assert.deepEqual(productImages({ image: "only.jpg" }), ["only.jpg"]);
   assert.deepEqual(productImages(undefined), []);
+});
+
+test("toggleCategorySelection activa una categoría y la limpia al volver a tocarla", () => {
+  assert.equal(toggleCategorySelection("", "Otros"), "Otros");
+  assert.equal(toggleCategorySelection("Otros", "Otros"), "");
+  assert.equal(toggleCategorySelection(" otros ", "Otros"), "");
+  assert.equal(toggleCategorySelection("Ropa", "Otros"), "Otros");
+  assert.equal(isCategorySelected(" otros ", "Otros"), true);
+  assert.equal(isCategorySelected("", "Otros"), false);
 });

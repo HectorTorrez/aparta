@@ -3,13 +3,12 @@ import {
   GroupedRow,
   GroupedSection,
 } from "@/components/grouped";
-import { groupedStyles } from "@/components/groupedStyles";
+import { useGroupedStyles } from "@/components/groupedStyles";
 import { DateField } from "@/components/inputs/DateField";
 import { PhoneField } from "@/components/inputs/PhoneField";
 import {
   Btn,
   Chip,
-  FieldError,
   Icon,
   ProductImage,
 } from "@/components/ui";
@@ -25,12 +24,16 @@ import { availableProducts } from "@/domain/products";
 import { createReservation } from "@/domain/store";
 import type { Product } from "@/domain/types";
 import {
-  hasFieldErrors,
+  firstFieldError,
   validateReservation,
   validateReservationFields,
 } from "@/domain/validation";
 import { ProductPicker } from "@/features/products/ProductPicker";
-import { selectionFeedback, successFeedback } from "@/services/feedback";
+import {
+  errorFeedback,
+  selectionFeedback,
+  successFeedback,
+} from "@/services/feedback";
 import { EMPTY_CLIENTS, useClientsQuery } from "@/queries/clientQueries";
 import {
   EMPTY_PRODUCTS,
@@ -42,36 +45,29 @@ import {
   useCreateReservationMutation,
   useReservationsQuery,
 } from "@/queries/reservationQueries";
+import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C } from "@/theme";
+import type { ThemeColors } from "@/theme";
 import { today } from "@/utils/dates";
 import { count, money } from "@/utils/format";
 import { sanitizeDecimalInput } from "@/utils/numbers";
 import { formatStoredPhone, storedPhone } from "@/utils/phone";
 import { router } from "expo-router";
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 const openProductForm = () => router.push("/product");
-
-type TouchedFields = {
-  client?: boolean;
-  phone?: boolean;
-  productId?: boolean;
-  deposit?: boolean;
-  due?: boolean;
-};
-
-type TouchField = (field: keyof TouchedFields) => void;
 
 const stockLabel = (product: Product) =>
   product.stock === 1 ? " · pieza única" : ` · ${count(product.stock)} en stock`;
 
 function NoProductsAvailable({ hasProducts }: { hasProducts: boolean }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.empty}>
       <View style={s.emptyIcon}>
-        <Icon name="bag-handle-outline" size={28} color={C.accent} />
+        <Icon name="bag-handle-outline" size={28} color={colors.accent} />
       </View>
       <Text style={s.emptyTitle}>
         {hasProducts
@@ -94,20 +90,19 @@ function ProductSection({
   available,
   selected,
   productId,
-  error,
   onSelect,
 }: {
   available: Product[];
   selected: Product | undefined;
   productId: string;
-  error?: string;
   onSelect: (id: string) => void;
 }) {
+  const s = useThemedStyles(createStyles);
   const [picking, setPicking] = useState(false);
   const showPicker = picking || !selected;
   return (
     <View style={s.section}>
-      <GroupedSection header="Producto">
+      <GroupedSection header="Producto" required>
         {selected ? (
           <Pressable
             accessibilityRole="button"
@@ -143,7 +138,6 @@ function ProductSection({
               onSelect(id);
               setPicking(false);
             }}
-            error={error}
             onCreateProduct={openProductForm}
           />
         </View>
@@ -159,6 +153,8 @@ function ClientSuggestion({
   match: ClientSummary;
   onPick: (match: ClientSummary) => void;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -166,7 +162,7 @@ function ClientSuggestion({
       onPress={() => onPick(match)}
       style={({ pressed }) => [s.suggestion, pressed && s.pressed]}
     >
-      <Icon name="person-circle-outline" size={20} color={C.accent} />
+      <Icon name="person-circle-outline" size={20} color={colors.accent} />
       <Text style={s.suggestionName} numberOfLines={1}>
         {match.name}
       </Text>
@@ -180,18 +176,17 @@ function ClientSuggestion({
 function ClientSection({
   client,
   phone,
-  error,
   onClientChange,
   onPhoneChange,
-  touch,
 }: {
   client: string;
   phone: string;
-  error?: string;
   onClientChange: (value: string) => void;
   onPhoneChange: (value: string) => void;
-  touch: TouchField;
 }) {
+  const colors = useThemeColors();
+  const groupedStyles = useGroupedStyles();
+  const s = useThemedStyles(createStyles);
   const { data: registeredClients = EMPTY_CLIENTS } = useClientsQuery();
   const { data: reservations = EMPTY_RESERVATIONS } = useReservationsQuery();
   const deferredClient = useDeferredValue(client);
@@ -217,7 +212,6 @@ function ClientSection({
     selectionFeedback();
     onClientChange(match.name);
     if (match.phone) onPhoneChange(`+${match.phone}`);
-    touch("client");
   };
 
   return (
@@ -226,15 +220,14 @@ function ClientSection({
         header="Cliente"
         footer="Elige un cliente guardado o escribe uno nuevo. El teléfono evita duplicados."
       >
-        <GroupedField label="Nombre">
+        <GroupedField label="Nombre" required>
           <TextInput
             accessibilityLabel="Nombre del cliente"
             value={client}
             onChangeText={onClientChange}
-            onBlur={() => touch("client")}
             maxLength={PERSON_NAME_MAX}
             placeholder="María López"
-            placeholderTextColor={C.tertiary}
+            placeholderTextColor={colors.tertiary}
             autoCapitalize="words"
             style={[groupedStyles.input, groupedStyles.inputLeft]}
           />
@@ -246,13 +239,11 @@ function ClientSection({
           variant="row"
           value={phone}
           onChange={onPhoneChange}
-          onBlur={() => touch("phone")}
         />
         {phoneMatch ? (
           <ClientSuggestion match={phoneMatch} onPick={pickSuggestion} />
         ) : null}
       </GroupedSection>
-      <FieldError message={error} />
     </View>
   );
 }
@@ -262,26 +253,20 @@ function PaymentSection({
   amount,
   due,
   dueError,
-  error,
   onAmountChange,
   onDueChange,
-  touch,
 }: {
   product: Product | undefined;
   amount: string;
   due: string;
   dueError?: string;
-  error?: string;
   onAmountChange: (value: string) => void;
   onDueChange: (value: string) => void;
-  touch: TouchField;
 }) {
+  const colors = useThemeColors();
+  const groupedStyles = useGroupedStyles();
+  const s = useThemedStyles(createStyles);
   const plan = product ? planDeposit(product.price, amount) : null;
-
-  const changeAmount = (value: string) => {
-    onAmountChange(value);
-    touch("deposit");
-  };
 
   return (
     <View style={s.section}>
@@ -294,10 +279,9 @@ function PaymentSection({
           <TextInput
             accessibilityLabel="Anticipo de hoy"
             value={amount}
-            onChangeText={(text) => changeAmount(sanitizeDecimalInput(text))}
-            onBlur={() => touch("deposit")}
+            onChangeText={(text) => onAmountChange(sanitizeDecimalInput(text))}
             placeholder="$0"
-            placeholderTextColor={C.tertiary}
+            placeholderTextColor={colors.tertiary}
             keyboardType="decimal-pad"
             style={[groupedStyles.input, s.accentInput]}
           />
@@ -306,10 +290,7 @@ function PaymentSection({
           variant="row"
           label="Entrega"
           value={due}
-          onChange={(value) => {
-            onDueChange(value);
-            touch("due");
-          }}
+          onChange={onDueChange}
           error={dueError}
         />
       </GroupedSection>
@@ -322,13 +303,12 @@ function PaymentSection({
               selected={amount === choice.input}
               onPress={() => {
                 selectionFeedback();
-                changeAmount(choice.input);
+                onAmountChange(choice.input);
               }}
             />
           ))}
         </View>
       ) : null}
-      <FieldError message={error} />
     </View>
   );
 }
@@ -372,7 +352,6 @@ export function NewReservationForm({
   );
   const [amount, setAmount] = useState("");
   const [due, setDue] = useState("");
-  const [touched, setTouched] = useState<TouchedFields>({});
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
@@ -396,22 +375,25 @@ export function NewReservationForm({
     [client, phone, productId, amount, due, productIndex, day],
   );
 
-  const visibleError = (field: keyof TouchedFields) =>
-    submitted || touched[field] ? fieldErrors[field] : undefined;
-
-  const markTouched = useCallback<TouchField>((field) => {
-    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
-  }, []);
-
   const addReservation = () => {
     if (createReservationMutation.isPending) return;
     setSubmitted(true);
     const currentDay = today();
-    if (hasFieldErrors(validateReservationFields(draft, productIndex, currentDay))) {
+    const fieldError = firstFieldError(
+      validateReservationFields(draft, productIndex, currentDay),
+      ["productId", "client", "phone", "deposit", "due"],
+    );
+    if (fieldError) {
+      errorFeedback();
+      notify(fieldError, "error");
       return;
     }
     const result = validateReservation(draft, productIndex, currentDay);
-    if (!result.ok) return;
+    if (!result.ok) {
+      errorFeedback();
+      notify(result.error, "error");
+      return;
+    }
     const existingIds = new Set(existingReservations.map((item) => item.id));
     createReservationMutation.mutate(
       createReservation(result.value, currentDay, Date.now(), existingIds),
@@ -433,29 +415,21 @@ export function NewReservationForm({
         available={available}
         selected={selectedProduct}
         productId={productId}
-        error={visibleError("productId")}
-        onSelect={(id) => {
-          setProductId(id);
-          markTouched("productId");
-        }}
+        onSelect={setProductId}
       />
       <ClientSection
         client={client}
         phone={phone}
-        error={visibleError("client") ?? visibleError("phone")}
         onClientChange={setClient}
         onPhoneChange={setPhone}
-        touch={markTouched}
       />
       <PaymentSection
         product={selectedProduct}
         amount={amount}
         due={due}
-        dueError={visibleError("due")}
-        error={visibleError("deposit") ?? visibleError("due")}
+        dueError={submitted ? fieldErrors.due : undefined}
         onAmountChange={setAmount}
         onDueChange={setDue}
-        touch={markTouched}
       />
       <Btn
         label="Crear apartado"
@@ -466,7 +440,8 @@ export function NewReservationForm({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   stretch: { alignSelf: "stretch" },
   pressed: { opacity: 0.6 },
@@ -532,4 +507,4 @@ const s = StyleSheet.create({
   suggestionPhone: { fontSize: 13, color: C.secondary },
   accentInput: { color: C.accent },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 4 },
-});
+  });

@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { EMPTY_PROFILE, useProfileQuery } from "../../queries/profileQueries";
-import { C } from "../../theme";
+import { useThemedStyles } from "../../state/ThemeProvider";
+import type { ThemeColors } from "../../theme";
 import { initials } from "../../utils/format";
 import { IconButton, type IconName } from "../ui";
 
@@ -19,6 +20,7 @@ export function HeaderActions({
   createIcon?: IconName;
 }) {
   const { data: profile } = useProfileQuery();
+  const s = useThemedStyles(createStyles);
   const { owner, name } = profile ?? EMPTY_PROFILE;
   const letters = initials(owner || name) || "A";
   return (
@@ -42,16 +44,17 @@ export function HeaderActions({
   );
 }
 
-const s = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  circle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatar: { backgroundColor: C.accent },
-  initials: { color: "#fff", fontSize: 14, fontWeight: "600" },
-  pressed: { opacity: 0.6 },
-});
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
+    row: { flexDirection: "row", alignItems: "center", gap: 10 },
+    circle: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    avatar: { backgroundColor: C.accent },
+    initials: { color: "#fff", fontSize: 14, fontWeight: "600" },
+    pressed: { opacity: 0.6 },
+  });

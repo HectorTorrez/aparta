@@ -2,22 +2,22 @@ import {
   GroupedField,
   GroupedSection,
 } from "@/components/grouped";
-import { groupedStyles } from "@/components/groupedStyles";
-import { Btn, FieldError, Icon } from "@/components/ui";
-import { hasAuthErrors, validateLoginFields } from "@/domain/auth";
+import { useGroupedStyles } from "@/components/groupedStyles";
+import { Btn, Icon } from "@/components/ui";
+import { validateLoginFields } from "@/domain/auth";
 import { EMAIL_MAX, PASSWORD_MAX } from "@/domain/limits";
+import { firstFieldError } from "@/domain/validation";
 import {
   errorFeedback,
   selectionFeedback,
   successFeedback,
 } from "@/services/feedback";
 import { useAuthActions } from "@/state/AuthProvider";
+import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C } from "@/theme";
+import type { ThemeColors } from "@/theme";
 import { router, useLocalSearchParams } from "expo-router";
 import {
-  useCallback,
-  useMemo,
   useRef,
   useState,
   type ComponentRef,
@@ -30,39 +30,29 @@ import { SocialAuthButtons } from "./SocialAuthButtons";
 const openRegister = () => router.replace("/(auth)/register");
 const openForgot = () => router.push("/(auth)/forgot-password");
 
-type TouchedFields = { email?: boolean; password?: boolean };
-
 export function LoginScreen() {
   const auth = useAuthActions();
   const notify = useNotify();
+  const colors = useThemeColors();
+  const groupedStyles = useGroupedStyles();
+  const s = useThemedStyles(createStyles);
   const params = useLocalSearchParams<{ email?: string }>();
   const initialEmail = typeof params.email === "string" ? params.email : "";
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
-  const [touched, setTouched] = useState<TouchedFields>({});
-  const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const fieldErrors = useMemo(
-    () => validateLoginFields({ email, password }),
-    [email, password],
-  );
-
-  const visibleError = (field: keyof TouchedFields) =>
-    submitted || touched[field] ? fieldErrors[field] : undefined;
-
-  const markTouched = useCallback((field: keyof TouchedFields) => {
-    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
-  }, []);
-
   const submit = async () => {
     if (busy) return;
-    setSubmitted(true);
-    const errors = validateLoginFields({ email, password });
-    if (hasAuthErrors(errors)) {
+    const fieldError = firstFieldError(validateLoginFields({ email, password }), [
+      "email",
+      "password",
+    ]);
+    if (fieldError) {
       errorFeedback();
+      notify(fieldError, "error");
       return;
     }
     setBusy(true);
@@ -122,15 +112,14 @@ export function LoginScreen() {
 
       <View style={s.section}>
         <GroupedSection header="O con tu correo">
-          <GroupedField label="Correo">
+          <GroupedField label="Correo" required>
             <TextInput
               accessibilityLabel="Correo electrónico"
               value={email}
               onChangeText={setEmail}
-              onBlur={() => markTouched("email")}
               maxLength={EMAIL_MAX}
               placeholder="tu@negocio.com"
-              placeholderTextColor={C.tertiary}
+              placeholderTextColor={colors.tertiary}
               autoCapitalize="none"
               autoComplete="email"
               autoCorrect={false}
@@ -141,16 +130,15 @@ export function LoginScreen() {
               style={[groupedStyles.input, groupedStyles.inputLeft]}
             />
           </GroupedField>
-          <GroupedField label="Contraseña">
+          <GroupedField label="Contraseña" required>
             <TextInput
               ref={passwordRef}
               accessibilityLabel="Contraseña"
               value={password}
               onChangeText={setPassword}
-              onBlur={() => markTouched("password")}
               maxLength={PASSWORD_MAX}
               placeholder="Requerida"
-              placeholderTextColor={C.tertiary}
+              placeholderTextColor={colors.tertiary}
               secureTextEntry={!showPassword}
               autoCapitalize="none"
               autoComplete="current-password"
@@ -170,12 +158,11 @@ export function LoginScreen() {
               <Icon
                 name={showPassword ? "eye-off-outline" : "eye-outline"}
                 size={20}
-                color={C.muted}
+                color={colors.muted}
               />
             </Pressable>
           </GroupedField>
         </GroupedSection>
-        <FieldError message={visibleError("email") ?? visibleError("password")} />
         <Pressable
           accessibilityRole="button"
           onPress={openForgot}
@@ -202,11 +189,12 @@ export function LoginScreen() {
   );
 }
 
-const s = StyleSheet.create({
-  section: { gap: 10 },
-  forgot: { paddingHorizontal: 16, paddingVertical: 4 },
-  link: { fontSize: 15, fontWeight: "500", color: C.accent },
-  pressed: { opacity: 0.55 },
-  footer: { alignItems: "center", paddingVertical: 6 },
-  footerText: { fontSize: 15, color: C.secondary },
-});
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
+    section: { gap: 10 },
+    forgot: { paddingHorizontal: 16, paddingVertical: 4 },
+    link: { fontSize: 15, fontWeight: "500", color: C.accent },
+    pressed: { opacity: 0.55 },
+    footer: { alignItems: "center", paddingVertical: 6 },
+    footerText: { fontSize: 15, color: C.secondary },
+  });

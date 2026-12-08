@@ -32,7 +32,8 @@ import type { Product } from "../../domain/types";
 import { ChipList } from "../../components/ChipList";
 import { selectionFeedback } from "../../services/feedback";
 import { useProductIndex } from "../../queries/productQueries";
-import { C } from "../../theme";
+import { useThemeColors, useThemedStyles } from "../../state/ThemeProvider";
+import type { ThemeColors } from "../../theme";
 import { count, money } from "../../utils/format";
 
 const keyExtractor = (item: Product) => item.id;
@@ -47,6 +48,7 @@ const ProductOptionRow = memo(function ProductOptionRow({
   selected: boolean;
   onSelect: (id: string) => void;
 }) {
+  const s = useThemedStyles(createStyles);
   return (
     <PressableScale
       accessibilityRole="radio"
@@ -92,15 +94,17 @@ function SearchBox({
   clearLabel: string;
   autoFocus?: boolean;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.searchWrap}>
-      <Icon name="search-outline" size={18} color={C.muted} />
+      <Icon name="search-outline" size={18} color={colors.muted} />
       <TextInput
         accessibilityLabel={label}
         value={query}
         onChangeText={onChange}
         placeholder="Buscar producto o categoría…"
-        placeholderTextColor={C.muted}
+        placeholderTextColor={colors.muted}
         style={s.searchInput}
         returnKeyType="search"
         autoFocus={autoFocus}
@@ -112,7 +116,7 @@ function SearchBox({
           hitSlop={10}
           onPress={() => onChange("")}
         >
-          <Icon name="close-circle" size={18} color={C.muted} />
+          <Icon name="close-circle" size={18} color={colors.muted} />
         </Pressable>
       ) : null}
     </View>
@@ -126,6 +130,8 @@ function SelectedBanner({
   product: Product;
   onExpand?: () => void;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.selectedBanner}>
       <ProductImage uri={product.image} style={s.selectedImage} />
@@ -147,7 +153,7 @@ function SelectedBanner({
           onPress={onExpand}
           style={({ pressed }) => [s.expandBtn, pressed && s.pressed]}
         >
-          <Icon name="expand-outline" size={16} color={C.dark} />
+          <Icon name="expand-outline" size={16} color={colors.dark} />
           <Text style={s.expandText}>Ver todo</Text>
         </Pressable>
       ) : null}
@@ -156,9 +162,11 @@ function SelectedBanner({
 }
 
 function NoMatches({ onCreateProduct }: { onCreateProduct?: () => void }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.empty}>
-      <Icon name="search-outline" size={24} color={C.muted} />
+      <Icon name="search-outline" size={24} color={colors.muted} />
       <Text style={s.emptyTitle}>Sin coincidencias</Text>
       <Text style={s.emptySubtitle}>
         Prueba otro nombre o agrega un producto nuevo.
@@ -169,7 +177,7 @@ function NoMatches({ onCreateProduct }: { onCreateProduct?: () => void }) {
           onPress={onCreateProduct}
           style={s.newLink}
         >
-          <Icon name="add-circle-outline" size={16} color={C.accent} />
+          <Icon name="add-circle-outline" size={16} color={colors.accent} />
           <Text style={s.newLinkText}>Agregar producto</Text>
         </Pressable>
       ) : null}
@@ -196,6 +204,8 @@ function InlineProducts({
   onShowAll: () => void;
   onCreateProduct?: () => void;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   return (
     <View style={[s.listContent, tall && s.listMinHeight]}>
       {items.length === 0 ? (
@@ -219,7 +229,7 @@ function InlineProducts({
           <Text style={s.moreBtnText}>
             Ver {count(hiddenCount)} producto{plural(hiddenCount)} más
           </Text>
-          <Icon name="chevron-forward" size={15} color={C.accent} />
+          <Icon name="chevron-forward" size={15} color={colors.accent} />
         </Pressable>
       ) : null}
     </View>
@@ -235,6 +245,8 @@ function PanelFooter({
   total: number;
   onCreateProduct?: () => void;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.panelFooter}>
       <Text style={s.countText}>
@@ -246,7 +258,7 @@ function PanelFooter({
           onPress={onCreateProduct}
           style={s.footerAction}
         >
-          <Icon name="add" size={15} color={C.accent} />
+          <Icon name="add" size={15} color={colors.accent} />
           <Text style={s.footerActionText}>Nuevo</Text>
         </Pressable>
       ) : null}
@@ -277,6 +289,7 @@ function CatalogModal({
   onSelect: (id: string) => void;
   onClose: () => void;
 }) {
+  const s = useThemedStyles(createStyles);
   const renderOption = useCallback(
     ({ item }: { item: Product }) => (
       <ProductOptionRow
@@ -350,6 +363,7 @@ export function ProductPicker({
   error?: string;
   onCreateProduct?: () => void;
 }) {
+  const s = useThemedStyles(createStyles);
   const productIndex = useProductIndex();
   const selected = productIndex.get(value);
   const [query, setQuery] = useState("");
@@ -446,7 +460,8 @@ export function ProductPicker({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   wrapper: { gap: 10 },
   selectedBanner: {
     flexDirection: "row",
@@ -653,4 +668,4 @@ const s = StyleSheet.create({
     gap: 8,
   },
   modalListContent: { padding: 14, gap: 8, paddingBottom: 36 },
-});
+  });

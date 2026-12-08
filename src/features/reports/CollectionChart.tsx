@@ -7,7 +7,8 @@ import {
 import { EASE_OUT_CSS, STATE_DURATION } from "../../components/motion";
 import type { ReportBucket, ReportPeriod } from "../../domain/reports";
 import { selectionFeedback } from "../../services/feedback";
-import { C } from "../../theme";
+import { useThemedStyles } from "../../state/ThemeProvider";
+import type { ThemeColors } from "../../theme";
 import { count, money } from "../../utils/format";
 
 const AnimatedBar = createCSSAnimatedComponent(View);
@@ -28,6 +29,7 @@ export function CollectionChart({
   hasAnyData: boolean;
   onSelectAll: () => void;
 }) {
+  const s = useThemedStyles(createStyles);
   const reduced = useReducedMotion();
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
@@ -142,7 +144,8 @@ export function CollectionChart({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   card: {
     backgroundColor: C.surface,
     borderRadius: 18,
@@ -266,4 +269,4 @@ const s = StyleSheet.create({
     color: C.accent,
   },
   pressed: { opacity: 0.7 },
-});
+  });

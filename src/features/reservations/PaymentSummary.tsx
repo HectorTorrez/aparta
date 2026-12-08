@@ -1,6 +1,7 @@
 import { paymentTimeline, type TimelineEvent } from "@/domain/reservations";
 import type { Reservation } from "@/domain/types";
-import { C } from "@/theme";
+import { useThemedStyles } from "@/state/ThemeProvider";
+import type { ThemeColors } from "@/theme";
 import { dateLabel } from "@/utils/dates";
 import { money } from "@/utils/format";
 import { memo, useMemo } from "react";
@@ -42,6 +43,7 @@ export const PaymentHistory = memo(function PaymentHistory({
 }: {
   item: Reservation;
 }) {
+  const s = useThemedStyles(createStyles);
   const events = useMemo(() => paymentTimeline(item).reverse(), [item]);
   return (
     <View style={s.history}>
@@ -70,7 +72,8 @@ export const PaymentHistory = memo(function PaymentHistory({
   );
 });
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   history: { gap: 2 },
   title: {
     fontSize: 22,
@@ -100,4 +103,4 @@ const s = StyleSheet.create({
     color: C.accent,
     fontVariant: ["tabular-nums"],
   },
-});
+  });

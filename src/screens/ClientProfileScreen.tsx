@@ -42,8 +42,9 @@ import { shareReservationSummary } from "../services/reservationSummary";
 import { apiCreatePublicLink } from "../services/storeApi";
 import { openWhatsAppChat, openWhatsAppReminder } from "../services/whatsapp";
 import { useFixture } from "../state/fixtureMode";
+import { useThemeColors, useThemedStyles } from "../state/ThemeProvider";
 import { useNotify } from "../state/ToastProvider";
-import { C, TAB_BAR_CLEARANCE } from "../theme";
+import { TAB_BAR_CLEARANCE, type ThemeColors } from "../theme";
 import { dateLabel, monthLabel, today } from "../utils/dates";
 import { count, firstName, fitFontSize, initials, money } from "../utils/format";
 import { formatStoredPhone, sanitizePhoneForLink } from "../utils/phone";
@@ -77,6 +78,8 @@ function ContactButton({
   disabled?: boolean;
   onPress: () => void;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -90,7 +93,7 @@ function ContactButton({
         disabled && s.disabled,
       ]}
     >
-      <Icon name={icon} size={22} color={C.accent} />
+      <Icon name={icon} size={22} color={colors.accent} />
       <Text style={s.contactLabel}>{label}</Text>
     </Pressable>
   );
@@ -105,6 +108,7 @@ const MiniCard = memo(function MiniCard({
   product?: Product;
   day: string;
 }) {
+  const s = useThemedStyles(createStyles);
   const remaining = balance(item);
   const overdue = isOverdue(item, day);
   const detail = item.delivered
@@ -143,6 +147,7 @@ const MiniCard = memo(function MiniCard({
 });
 
 function ClientHero({ profile }: { profile: ClientProfile }) {
+  const s = useThemedStyles(createStyles);
   const purchases = profile.reservations.length;
   const sincePart = profile.since ? `Cliente desde ${monthLabel(profile.since)}` : "";
   const purchasesPart =
@@ -168,6 +173,7 @@ function ClientHero({ profile }: { profile: ClientProfile }) {
 }
 
 function ClientBalanceCard({ profile }: { profile: ClientProfile }) {
+  const s = useThemedStyles(createStyles);
   const hasReservations = profile.reservations.length > 0;
   const label =
     profile.owed > 0
@@ -207,6 +213,7 @@ function ClientReservationsSection({
   products: ProductIndex;
   day: string;
 }) {
+  const s = useThemedStyles(createStyles);
   if (reservations.length === 0) return null;
   return (
     <View style={s.section}>
@@ -243,6 +250,8 @@ function ClientProfileContent({
   onRefresh: () => void;
 }) {
   const notify = useNotify();
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const { isFixture, withFreshToken } = useStoreScope();
   const focus =
     profile.reservations.find((item) => balance(item) > 0 && !item.delivered) ??
@@ -328,7 +337,7 @@ function ClientProfileContent({
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={C.accent}
+            tintColor={colors.accent}
           />
         }
       >
@@ -389,6 +398,7 @@ function ClientProfileContent({
 
 export function ClientProfileScreen({ clientKey }: { clientKey: string }) {
   const fixture = useFixture();
+  const s = useThemedStyles(createStyles);
   const clientsQuery = useClientsQuery();
   const reservationsQuery = useReservationsQuery();
   const { data: storeProfile } = useProfileQuery();
@@ -462,7 +472,8 @@ export function ClientProfileScreen({ clientKey }: { clientKey: string }) {
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   screen: { backgroundColor: C.bg },
   content: { padding: 16, gap: 20, paddingBottom: TAB_BAR_CLEARANCE },
   pressed: { opacity: 0.55 },
@@ -565,4 +576,4 @@ const s = StyleSheet.create({
   },
   missingTitle: { fontSize: 22, fontWeight: "700", color: C.dark },
   missingText: { fontSize: 17, color: C.secondary, textAlign: "center" },
-});
+  });

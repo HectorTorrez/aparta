@@ -1,4 +1,5 @@
-import { C, commonStyles } from "@/theme";
+import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
+import { createCommonStyles, type ThemeColors } from "@/theme";
 import { sanitizeDecimalInput } from "@/utils/numbers";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { useState } from "react";
@@ -33,6 +34,8 @@ export function ProductImage({
   style: StyleProp<ImageStyle>;
   iconSize?: number;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const [failedUri, setFailedUri] = useState<string | null>(null);
   if (!uri || failedUri === uri)
     return (
@@ -40,7 +43,7 @@ export function ProductImage({
         style={[style as StyleProp<ViewStyle>, s.imageFallback]}
         accessibilityLabel="Producto sin foto"
       >
-        <Icon name="pricetag-outline" size={iconSize} color={C.muted} />
+        <Icon name="pricetag-outline" size={iconSize} color={colors.muted} />
       </View>
     );
   return (
@@ -59,6 +62,7 @@ export function ProgressFill({
   ratio: number;
   color: string;
 }) {
+  const s = useThemedStyles(createStyles);
   const reduced = useReducedMotion();
   const clamped = Math.min(1, Math.max(0, ratio));
   return (
@@ -138,12 +142,15 @@ export type IconName = React.ComponentProps<typeof Ionicons>["name"];
 export const Icon = ({
   name,
   size = 20,
-  color = C.muted,
+  color,
 }: {
   name: IconName;
   size?: number;
   color?: string;
-}) => <Ionicons name={name} size={size} color={color} />;
+}) => {
+  const colors = useThemeColors();
+  return <Ionicons name={name} size={size} color={color ?? colors.muted} />;
+};
 
 export function IconButton({
   icon,
@@ -164,18 +171,20 @@ export function IconButton({
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const iconColor =
     tone === "accent" || tone === "accentSoft"
-      ? C.accent
+      ? colors.accent
       : tone === "danger"
-        ? C.danger
-        : C.dark;
+        ? colors.danger
+        : colors.dark;
   const backgroundColor =
     tone === "accentSoft"
-      ? C.accentSoft
+      ? colors.accentSoft
       : tone === "danger"
-        ? C.dangerSoft
-        : C.fill;
+        ? colors.dangerSoft
+        : colors.fill;
   return (
     <PressableScale
       accessibilityLabel={label}
@@ -199,11 +208,18 @@ export function IconButton({
   );
 }
 
+export function RequiredMark() {
+  const s = useThemedStyles(createStyles);
+  return <Text style={s.requiredMark}> *</Text>;
+}
+
 export function FieldError({ message }: { message?: string }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   if (!message) return null;
   return (
     <View style={s.errorRow} accessibilityRole="alert">
-      <Icon name="alert-circle" size={15} color={C.danger} />
+      <Icon name="alert-circle" size={15} color={colors.danger} />
       <Text style={s.errorText}>{message}</Text>
     </View>
   );
@@ -216,6 +232,8 @@ export function StatusPill({
   label: string;
   tone?: "neutral" | "accent" | "green";
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   return (
     <View
       style={[
@@ -227,15 +245,15 @@ export function StatusPill({
       <View
         style={[
           s.pillDot,
-          tone === "accent" && { backgroundColor: C.accent },
-          tone === "green" && { backgroundColor: C.green },
+          tone === "accent" && { backgroundColor: colors.accent },
+          tone === "green" && { backgroundColor: colors.green },
         ]}
       />
       <Text
         style={[
           s.pillText,
-          tone === "accent" && { color: C.accent },
-          tone === "green" && { color: C.green },
+          tone === "accent" && { color: colors.accent },
+          tone === "green" && { color: colors.green },
         ]}
       >
         {label}
@@ -255,6 +273,8 @@ export function Chip({
   onPress: () => void;
   icon?: IconName;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   return (
     <PressableScale
       accessibilityRole="button"
@@ -268,7 +288,7 @@ export function Chip({
         <Icon
           name={icon}
           size={14}
-          color={selected ? "#fff" : C.secondary}
+          color={selected ? "#fff" : colors.secondary}
         />
       )}
       <Text style={[s.chipText, selected && s.chipTextSelected]}>{label}</Text>
@@ -293,6 +313,8 @@ export function Btn({
   disabled?: boolean;
   tone?: "dark" | "accent";
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const [pressed, setPressed] = useState(false);
   const reduced = useReducedMotion();
   return (
@@ -325,14 +347,14 @@ export function Btn({
           <Icon
             name={icon}
             size={small ? 16 : 18}
-            color={secondary ? C.accent : "#fff"}
+            color={secondary ? colors.accent : "#fff"}
           />
         )}
         <Text
           style={[
             s.buttonText,
             small && s.smallButtonText,
-            secondary && { color: C.accent },
+            secondary && { color: colors.accent },
           ]}
         >
           {label}
@@ -352,6 +374,7 @@ export function Field({
   error,
   helper,
   optional = false,
+  required = false,
   onBlur,
   autoCapitalize,
   autoComplete,
@@ -372,6 +395,7 @@ export function Field({
   error?: string;
   helper?: string;
   optional?: boolean;
+  required?: boolean;
   onBlur?: () => void;
   autoCapitalize?: "none" | "sentences" | "words" | "characters";
   autoComplete?: TextInputProps["autoComplete"];
@@ -383,6 +407,8 @@ export function Field({
   inputRef?: React.Ref<React.ComponentRef<typeof TextInput>>;
   maxLength?: number;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const [focused, setFocused] = useState(false);
   const handleChange = (text: string) => {
     set(numeric ? sanitizeDecimalInput(text) : text);
@@ -390,7 +416,10 @@ export function Field({
   return (
     <View style={s.fieldGroup}>
       <View style={s.labelRow}>
-        <Text style={s.fieldLabel}>{label}</Text>
+        <Text style={s.fieldLabel}>
+          {label}
+          {required && !optional ? <RequiredMark /> : null}
+        </Text>
         {optional && <Text style={s.optionalTag}>Opcional</Text>}
       </View>
       <View
@@ -413,7 +442,7 @@ export function Field({
             onBlur?.();
           }}
           placeholder={placeholder}
-          placeholderTextColor={C.muted}
+          placeholderTextColor={colors.muted}
           keyboardType={keyboardType ?? (numeric ? "decimal-pad" : "default")}
           autoCapitalize={autoCapitalize ?? (numeric ? "none" : "sentences")}
           autoComplete={autoComplete}
@@ -432,7 +461,7 @@ export function Field({
               onPress={() => set("")}
               style={s.clearButton}
             >
-              <Icon name="close-circle" size={18} color={C.muted} />
+              <Icon name="close-circle" size={18} color={colors.muted} />
             </Pressable>
           )}
         </View>
@@ -446,138 +475,140 @@ export function Field({
   );
 }
 
-const s = StyleSheet.create({
-  ...commonStyles,
-  fieldGroup: { gap: 7 },
-  labelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  optionalTag: { fontSize: 12, color: C.muted, fontWeight: "500" },
-  smallButton: {
-    minHeight: 42,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 21,
-  },
-  smallButtonText: { fontSize: 14 },
-  button: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: C.accent,
-    minHeight: 52,
-    borderRadius: 26,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-  },
-  accentButton: { backgroundColor: C.accent },
-  secondary: { backgroundColor: C.fill },
-  buttonText: {
-    color: "#fff",
-    fontSize: 17,
-    fontWeight: "600",
-    letterSpacing: -0.4,
-  },
-  fieldControl: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    borderWidth: 1.5,
-    borderColor: C.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    minHeight: 52,
-    backgroundColor: C.surface,
-  },
-  fieldFocused: { borderColor: C.accent, backgroundColor: C.surface },
-  fieldError: { borderColor: C.danger, backgroundColor: C.dangerSoft },
-  prefix: {
-    fontSize: 17,
-    fontWeight: "600",
-    color: C.secondary,
-  },
-  fieldInput: {
-    flex: 1,
-    fontSize: 16,
-    color: C.dark,
-    paddingVertical: 13,
-    minWidth: 0,
-    outlineWidth: 0,
-  },
-  clearSlot: {
-    width: 26,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  clearButton: { padding: 4 },
-  errorRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  errorText: {
-    flex: 1,
-    color: C.danger,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "500",
-  },
-  chip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 12,
-    minHeight: 36,
-    borderRadius: 999,
-    backgroundColor: C.fill,
-    justifyContent: "center",
-  },
-  chipSelected: { backgroundColor: C.accent },
-  chipPressed: { opacity: 0.72 },
-  chipText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: C.dark,
-    fontVariant: ["tabular-nums"],
-  },
-  chipTextSelected: { color: "#fff" },
-  pill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: C.wash,
-    alignSelf: "flex-start",
-  },
-  pillAccent: { backgroundColor: C.accentSoft },
-  pillGreen: { backgroundColor: C.greenSoft },
-  pillDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: C.secondary,
-  },
-  pillText: { fontSize: 11, fontWeight: "600", color: C.secondary },
-  iconBtn: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  imageFallback: {
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: C.wash,
-  },
-  progressFill: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    left: 0,
-    borderRadius: 999,
-  },
-});
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
+    ...createCommonStyles(C),
+    fieldGroup: { gap: 7 },
+    labelRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    optionalTag: { fontSize: 12, color: C.muted, fontWeight: "500" },
+    requiredMark: { color: C.danger, fontWeight: "700" },
+    smallButton: {
+      minHeight: 42,
+      paddingVertical: 10,
+      paddingHorizontal: 14,
+      borderRadius: 21,
+    },
+    smallButtonText: { fontSize: 14 },
+    button: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      backgroundColor: C.accent,
+      minHeight: 52,
+      borderRadius: 26,
+      paddingVertical: 14,
+      paddingHorizontal: 18,
+    },
+    accentButton: { backgroundColor: C.accent },
+    secondary: { backgroundColor: C.fill },
+    buttonText: {
+      color: "#fff",
+      fontSize: 17,
+      fontWeight: "600",
+      letterSpacing: -0.4,
+    },
+    fieldControl: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      borderWidth: 1.5,
+      borderColor: C.border,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      minHeight: 52,
+      backgroundColor: C.surface,
+    },
+    fieldFocused: { borderColor: C.accent, backgroundColor: C.surface },
+    fieldError: { borderColor: C.danger, backgroundColor: C.dangerSoft },
+    prefix: {
+      fontSize: 17,
+      fontWeight: "600",
+      color: C.secondary,
+    },
+    fieldInput: {
+      flex: 1,
+      fontSize: 16,
+      color: C.dark,
+      paddingVertical: 13,
+      minWidth: 0,
+      outlineWidth: 0,
+    },
+    clearSlot: {
+      width: 26,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    clearButton: { padding: 4 },
+    errorRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+    },
+    errorText: {
+      flex: 1,
+      color: C.danger,
+      fontSize: 13,
+      lineHeight: 18,
+      fontWeight: "500",
+    },
+    chip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      paddingHorizontal: 12,
+      minHeight: 36,
+      borderRadius: 999,
+      backgroundColor: C.fill,
+      justifyContent: "center",
+    },
+    chipSelected: { backgroundColor: C.accent },
+    chipPressed: { opacity: 0.72 },
+    chipText: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: C.dark,
+      fontVariant: ["tabular-nums"],
+    },
+    chipTextSelected: { color: "#fff" },
+    pill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 5,
+      paddingHorizontal: 9,
+      paddingVertical: 4,
+      borderRadius: 999,
+      backgroundColor: C.wash,
+      alignSelf: "flex-start",
+    },
+    pillAccent: { backgroundColor: C.accentSoft },
+    pillGreen: { backgroundColor: C.greenSoft },
+    pillDot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: C.secondary,
+    },
+    pillText: { fontSize: 11, fontWeight: "600", color: C.secondary },
+    iconBtn: {
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    imageFallback: {
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: C.wash,
+    },
+    progressFill: {
+      position: "absolute",
+      top: 0,
+      bottom: 0,
+      left: 0,
+      borderRadius: 999,
+    },
+  });

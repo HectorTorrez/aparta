@@ -1,8 +1,8 @@
 import { GroupedField, GroupedSection } from "@/components/grouped";
-import { groupedStyles } from "@/components/groupedStyles";
+import { useGroupedStyles } from "@/components/groupedStyles";
 import { PhoneField } from "@/components/inputs/PhoneField";
 import { QueryErrorState, QueryLoadingState } from "@/components/QueryState";
-import { Btn, FieldError } from "@/components/ui";
+import { Btn } from "@/components/ui";
 import {
   collectClientPhones,
   findClientProfile,
@@ -12,7 +12,7 @@ import {
 import { PERSON_NAME_MAX } from "@/domain/limits";
 import { createClient } from "@/domain/store";
 import {
-  hasFieldErrors,
+  firstFieldError,
   validateClient,
   validateClientFields,
 } from "@/domain/validation";
@@ -30,18 +30,14 @@ import {
 import { avatarColor } from "@/screens/avatarColor";
 import { errorFeedback, successFeedback } from "@/services/feedback";
 import { useFixture } from "@/state/fixtureMode";
+import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C } from "@/theme";
+import type { ThemeColors } from "@/theme";
 import { today } from "@/utils/dates";
 import { cleanName, count, initials } from "@/utils/format";
 import { storedPhone } from "@/utils/phone";
 import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
-
-type TouchedFields = {
-  name?: boolean;
-  phone?: boolean;
-};
 
 function clientFormFooter(profile: ClientProfile | undefined): string {
   if (!profile) {
@@ -85,6 +81,7 @@ function ClientFormHero({
   name: string;
   colorKey: string;
 }) {
+  const s = useThemedStyles(createStyles);
   const cleaned = cleanName(name);
   const label = cleaned || "Nuevo cliente";
   return (
@@ -111,45 +108,34 @@ function ClientFormFields({
   const createClientMutation = useCreateClientMutation();
   const updateClientMutation = useUpdateClientMutation();
   const notify = useNotify();
+  const colors = useThemeColors();
+  const groupedStyles = useGroupedStyles();
+  const s = useThemedStyles(createStyles);
 
   const [name, setName] = useState(profile?.name ?? "");
   const [phone, setPhone] = useState(() =>
     profile?.phone ? `+${profile.phone}` : "",
   );
-  const [touched, setTouched] = useState<TouchedFields>({});
-  const [submitted, setSubmitted] = useState(false);
 
   const isEditing = profile !== undefined;
   const currentPhone = profile?.phone ?? "";
 
-  const fieldErrors = useMemo(
-    () => validateClientFields({ name, phone }, existingPhones, currentPhone),
-    [name, phone, existingPhones, currentPhone],
-  );
-
-  const visibleError = (field: keyof TouchedFields) =>
-    submitted || touched[field] ? fieldErrors[field] : undefined;
-
-  const markTouched = useCallback((field: keyof TouchedFields) => {
-    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
-  }, []);
-
   const dirty = isFormDirty(name, phone, profile);
 
   const handleSubmit = () => {
-    setSubmitted(true);
-    const errors = validateClientFields(
-      { name, phone },
-      existingPhones,
-      currentPhone,
+    const fieldError = firstFieldError(
+      validateClientFields({ name, phone }, existingPhones, currentPhone),
+      ["name", "phone"],
     );
-    if (hasFieldErrors(errors)) {
+    if (fieldError) {
       errorFeedback();
+      notify(fieldError, "error");
       return;
     }
     const result = validateClient({ name, phone }, existingPhones, currentPhone);
     if (!result.ok) {
       errorFeedback();
+      notify(result.error, "error");
       return;
     }
 
@@ -185,27 +171,25 @@ function ClientFormFields({
 
       <View style={s.section}>
         <GroupedSection header="Datos del cliente" footer={footerText}>
-          <GroupedField label="Nombre">
+          <GroupedField label="Nombre" required>
             <TextInput
               accessibilityLabel="Nombre del cliente"
               value={name}
               onChangeText={setName}
-              onBlur={() => markTouched("name")}
               maxLength={PERSON_NAME_MAX}
               placeholder="María López"
-              placeholderTextColor={C.tertiary}
+              placeholderTextColor={colors.tertiary}
               autoCapitalize="words"
               style={[groupedStyles.input, groupedStyles.inputLeft]}
             />
           </GroupedField>
           <PhoneField
             variant="row"
+            required
             value={phone}
             onChange={setPhone}
-            onBlur={() => markTouched("phone")}
           />
         </GroupedSection>
-        <FieldError message={visibleError("name") ?? visibleError("phone")} />
       </View>
 
       <Btn
@@ -225,6 +209,7 @@ export function ClientForm({
   onComplete: (nextKey: string) => void;
 }) {
   const fixture = useFixture();
+  const s = useThemedStyles(createStyles);
   const clientsQuery = useClientsQuery();
   const reservationsQuery = useReservationsQuery();
   const clients = clientsQuery.data ?? EMPTY_CLIENTS;
@@ -294,7 +279,8 @@ export function ClientForm({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   section: { gap: 8 },
   hero: { alignItems: "center", gap: 8, paddingTop: 4 },
   avatar: {
@@ -320,4 +306,4 @@ const s = StyleSheet.create({
   },
   missingTitle: { fontSize: 20, fontWeight: "700", color: C.dark },
   missingText: { fontSize: 16, color: C.secondary, textAlign: "center" },
-});
+  });

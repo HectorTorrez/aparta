@@ -31,7 +31,8 @@ import {
   useReservationsQuery,
 } from "../../queries/reservationQueries";
 import { useFixture } from "../../state/fixtureMode";
-import { C, TAB_BAR_CLEARANCE } from "../../theme";
+import { useThemeColors, useThemedStyles } from "../../state/ThemeProvider";
+import { TAB_BAR_CLEARANCE, type ThemeColors } from "../../theme";
 import { today } from "../../utils/dates";
 import { count, money } from "../../utils/format";
 import { WalletCard } from "./WalletCard";
@@ -48,6 +49,8 @@ export function ReservationList({
   requestedFilter?: string;
 }) {
   const fixture = useFixture();
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const reservationsQuery = useReservationsQuery();
   const reservations = reservationsQuery.data ?? EMPTY_RESERVATIONS;
   const products = useProductIndex();
@@ -138,7 +141,7 @@ export function ReservationList({
         <RefreshControl
           refreshing={refreshing}
           onRefresh={() => void handleRefresh()}
-          tintColor={C.accent}
+          tintColor={colors.accent}
         />
       }
       ListHeaderComponent={
@@ -152,13 +155,13 @@ export function ReservationList({
             {counts["En curso"] !== 1 ? "s" : ""} · te deben {money(owed)}
           </Text>
           <View style={s.search}>
-            <Icon name="search" size={17} color={C.muted} />
+            <Icon name="search" size={17} color={colors.muted} />
             <TextInput
               accessibilityLabel="Buscar apartados"
               value={query}
               onChangeText={setQuery}
               placeholder="Buscar cliente, producto o folio"
-              placeholderTextColor={C.muted}
+              placeholderTextColor={colors.muted}
               style={s.input}
               returnKeyType="search"
             />
@@ -169,7 +172,7 @@ export function ReservationList({
                 hitSlop={12}
                 onPress={() => setQuery("")}
               >
-                <Icon name="close-circle" size={17} color={C.muted} />
+                <Icon name="close-circle" size={17} color={colors.muted} />
               </Pressable>
             )}
           </View>
@@ -190,7 +193,7 @@ export function ReservationList({
             <View style={[s.ghost, s.ghostMiddle]} />
             <View style={[s.ghost, s.ghostFront]}>
               <View style={s.ghostPlus}>
-                <Icon name="add" size={24} color={C.accent} />
+                <Icon name="add" size={24} color={colors.accent} />
               </View>
             </View>
           </View>
@@ -213,7 +216,8 @@ export function ReservationList({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   screen: { backgroundColor: C.surface },
   content: {
     paddingHorizontal: 16,
@@ -287,4 +291,4 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
   },
   emptyButton: { alignSelf: "stretch", paddingTop: 16 },
-});
+  });

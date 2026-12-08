@@ -3,6 +3,7 @@ import test from "node:test";
 import { indexProducts } from "../src/domain/products.ts";
 import { initialStore } from "../src/domain/seed.ts";
 import {
+  firstFieldError,
   hasFieldErrors,
   validateClient,
   validateClientFields,
@@ -272,4 +273,24 @@ test("validar un cliente exige nombre, teléfono válido y rechaza teléfonos du
   if (!conflictEdit.ok) {
     assert.match(conflictEdit.error, /Ya existe otro cliente/);
   }
+});
+
+test("firstFieldError devuelve el primer mensaje respetando el orden indicado", () => {
+  const errors = {
+    name: "Falta el nombre.",
+    price: "Falta el precio.",
+    image: "Falta la foto.",
+  };
+  assert.equal(
+    firstFieldError(errors, ["image", "name", "price"]),
+    "Falta la foto.",
+  );
+  assert.equal(
+    firstFieldError({ name: undefined, price: "Falta el precio." }, [
+      "name",
+      "price",
+    ]),
+    "Falta el precio.",
+  );
+  assert.equal(firstFieldError({ name: undefined, price: undefined }), undefined);
 });

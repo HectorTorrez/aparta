@@ -2,7 +2,8 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import { useEffect, useState } from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
 import { Icon, PressableScale } from "../../components/ui";
-import { C } from "../../theme";
+import { useThemeColors, useThemedStyles } from "../../state/ThemeProvider";
+import type { ThemeColors } from "../../theme";
 
 export function SocialAuthButtons({
   busy,
@@ -15,6 +16,8 @@ export function SocialAuthButtons({
   showDivider?: boolean;
   label?: string;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const [appleAvailable, setAppleAvailable] = useState(false);
 
   useEffect(() => {
@@ -48,36 +51,37 @@ export function SocialAuthButtons({
         scale={0.98}
         style={s.appleBtn}
       >
-        <Icon name="logo-apple" size={19} color="#fff" />
+        <Icon name="logo-apple" size={19} color={colors.appleText} />
         <Text style={s.appleText}>{label}</Text>
       </PressableScale>
     </View>
   );
 }
 
-const s = StyleSheet.create({
-  group: { gap: 14 },
-  dividerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  line: { flex: 1, height: 1, backgroundColor: C.border },
-  dividerText: { fontSize: 12, fontWeight: "600", color: C.muted },
-  appleBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    minHeight: 54,
-    borderRadius: 27,
-    paddingHorizontal: 18,
-    backgroundColor: C.dark,
-  },
-  appleText: {
-    color: "#fff",
-    fontSize: 17,
-    fontWeight: "600",
-    letterSpacing: -0.4,
-  },
-});
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
+    group: { gap: 14 },
+    dividerRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    line: { flex: 1, height: 1, backgroundColor: C.border },
+    dividerText: { fontSize: 12, fontWeight: "600", color: C.muted },
+    appleBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      minHeight: 54,
+      borderRadius: 27,
+      paddingHorizontal: 18,
+      backgroundColor: C.appleBg,
+    },
+    appleText: {
+      color: C.appleText,
+      fontSize: 17,
+      fontWeight: "600",
+      letterSpacing: -0.4,
+    },
+  });

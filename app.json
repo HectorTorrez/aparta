@@ -6,7 +6,7 @@
     "version": "1.0.0",
     "icon": "./assets/icon.png",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "web": {
       "bundler": "metro",
       "name": "Aparta · Tu negocio, en orden",

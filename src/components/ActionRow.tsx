@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { C } from "../theme";
+import { useThemedStyles } from "../state/ThemeProvider";
+import type { ThemeColors } from "../theme";
 import { PressableScale, ProductImage } from "./ui";
 
 export const ActionRow = memo(function ActionRow({
@@ -22,6 +23,7 @@ export const ActionRow = memo(function ActionRow({
   onOpen: (id: string) => void;
   onAction: (id: string) => void;
 }) {
+  const s = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -52,38 +54,45 @@ export const ActionRow = memo(function ActionRow({
 });
 
 export function RowSeparator() {
+  const s = useThemedStyles(createStyles);
   return <View style={s.separator} />;
 }
 
-const s = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 10,
-  },
-  pressed: { opacity: 0.6 },
-  photo: { width: 48, height: 48, borderRadius: 12, backgroundColor: C.wash },
-  text: { flex: 1, minWidth: 0, gap: 1 },
-  title: { fontSize: 17, fontWeight: "500", letterSpacing: -0.4, color: C.dark },
-  detail: { fontSize: 13, color: C.secondary },
-  danger: { color: C.danger },
-  action: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 999,
-    backgroundColor: C.accentSoft,
-  },
-  actionDanger: { backgroundColor: C.dangerSoft },
-  actionText: {
-    fontSize: 15,
-    fontWeight: "600",
-    letterSpacing: -0.2,
-    color: C.accent,
-  },
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: C.border,
-    marginLeft: 60,
-  },
-});
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      paddingVertical: 10,
+    },
+    pressed: { opacity: 0.6 },
+    photo: { width: 48, height: 48, borderRadius: 12, backgroundColor: C.wash },
+    text: { flex: 1, minWidth: 0, gap: 1 },
+    title: {
+      fontSize: 17,
+      fontWeight: "500",
+      letterSpacing: -0.4,
+      color: C.dark,
+    },
+    detail: { fontSize: 13, color: C.secondary },
+    danger: { color: C.danger },
+    action: {
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: 999,
+      backgroundColor: C.accentSoft,
+    },
+    actionDanger: { backgroundColor: C.dangerSoft },
+    actionText: {
+      fontSize: 15,
+      fontWeight: "600",
+      letterSpacing: -0.2,
+      color: C.accent,
+    },
+    separator: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: C.border,
+      marginLeft: 60,
+    },
+  });

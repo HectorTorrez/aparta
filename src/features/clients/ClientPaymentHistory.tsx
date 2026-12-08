@@ -3,7 +3,8 @@ import { memo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Icon } from "../../components/ui";
 import type { ClientPaymentEntry } from "../../domain/clientStats";
-import { C } from "../../theme";
+import { useThemeColors, useThemedStyles } from "../../state/ThemeProvider";
+import type { ThemeColors } from "../../theme";
 import { dateLabel, isIsoDate } from "../../utils/dates";
 import { count, money } from "../../utils/format";
 
@@ -19,6 +20,8 @@ const PaymentRow = memo(function PaymentRow({
   entry: ClientPaymentEntry;
   currentYear: number;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const formattedDate = isIsoDate(entry.date)
     ? dateLabel(entry.date, currentYear)
     : "Sin fecha";
@@ -40,7 +43,7 @@ const PaymentRow = memo(function PaymentRow({
         </Text>
       </View>
       <Text style={s.amount}>{amountLabel}</Text>
-      <Icon name="chevron-forward" size={16} color={C.tertiary} />
+      <Icon name="chevron-forward" size={16} color={colors.tertiary} />
     </Pressable>
   );
 });
@@ -54,6 +57,7 @@ export function ClientPaymentHistory({
   hasReservations: boolean;
   currentYear: number;
 }) {
+  const s = useThemedStyles(createStyles);
   const [expanded, setExpanded] = useState(false);
 
   if (!hasReservations) return null;
@@ -116,7 +120,8 @@ export function ClientPaymentHistory({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   section: { gap: 10 },
   sectionHead: {
     flexDirection: "row",
@@ -197,4 +202,4 @@ const s = StyleSheet.create({
     color: C.accent,
   },
   pressed: { backgroundColor: C.wash },
-});
+  });

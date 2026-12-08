@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-na
 import { Icon, ProgressFill } from "../../components/ui";
 import type { PortfolioHealth } from "../../domain/reports";
 import type { ReservationFilter } from "../../domain/reservations";
-import { C } from "../../theme";
+import { useThemeColors, useThemedStyles } from "../../state/ThemeProvider";
+import type { ThemeColors } from "../../theme";
 import { count, fitFontSize, money } from "../../utils/format";
 
 const openFilteredReservations = (filter: ReservationFilter) =>
@@ -12,13 +13,6 @@ const openFilteredReservations = (filter: ReservationFilter) =>
 const openActive = () => openFilteredReservations("En curso");
 const openPaid = () => openFilteredReservations("Pagados");
 const openDelivered = () => openFilteredReservations("Entregados");
-
-const STATUS_COLORS = {
-  onTrack: C.accent,
-  overdue: C.danger,
-  ready: "#D97706",
-  delivered: "#3A3A3C",
-} as const;
 
 function MetricTile({
   label,
@@ -33,6 +27,8 @@ function MetricTile({
   danger?: boolean;
   onPress: () => void;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -51,7 +47,7 @@ function MetricTile({
         <Icon
           name="chevron-forward"
           size={13}
-          color={danger ? C.danger : C.tertiary}
+          color={danger ? colors.danger : colors.tertiary}
         />
       </View>
       <Text
@@ -73,6 +69,8 @@ export function PortfolioSection({
 }: {
   portfolio: PortfolioHealth;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
   const stacked = width < 360;
   const ratePercent = Math.round(portfolio.collectionRate * 100);
@@ -81,25 +79,25 @@ export function PortfolioSection({
       key: "onTrack",
       label: "Al día",
       count: portfolio.onTrackCount,
-      color: STATUS_COLORS.onTrack,
+      color: colors.accent,
     },
     {
       key: "overdue",
       label: "Vencidos",
       count: portfolio.overdueCount,
-      color: STATUS_COLORS.overdue,
+      color: colors.danger,
     },
     {
       key: "ready",
       label: "Por entregar",
       count: portfolio.readyCount,
-      color: STATUS_COLORS.ready,
+      color: colors.warning,
     },
     {
       key: "delivered",
       label: "Entregados",
       count: portfolio.deliveredCount,
-      color: STATUS_COLORS.delivered,
+      color: colors.delivered,
     },
   ];
   const visibleSegments = segments.filter((segment) => segment.count > 0);
@@ -122,7 +120,7 @@ export function PortfolioSection({
           <Text style={s.rateValue}>{ratePercent}%</Text>
         </View>
         <View style={s.track}>
-          <ProgressFill ratio={portfolio.collectionRate} color={C.accent} />
+          <ProgressFill ratio={portfolio.collectionRate} color={colors.accent} />
         </View>
         <Text style={s.rateDetail}>
           {money(portfolio.totalCollected)} cobrado de{" "}
@@ -200,7 +198,8 @@ export function PortfolioSection({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   section: { gap: 12 },
   sectionHead: {
     flexDirection: "row",
@@ -339,4 +338,4 @@ const s = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   pressed: { opacity: 0.72 },
-});
+  });

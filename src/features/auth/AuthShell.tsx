@@ -11,7 +11,12 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { C, commonStyles } from "../../theme";
+import {
+  useCommonStyles,
+  useThemeColors,
+  useThemedStyles,
+} from "../../state/ThemeProvider";
+import type { ThemeColors } from "../../theme";
 
 const goBack = () => router.back();
 
@@ -32,6 +37,9 @@ export function AuthShell({
   footer?: ReactNode;
   children: ReactNode;
 }) {
+  const colors = useThemeColors();
+  const commonStyles = useCommonStyles();
+  const s = useThemedStyles(createStyles);
   return (
     <SafeAreaView edges={["top", "bottom"]} style={s.root}>
       {!showBrand && router.canGoBack() && (
@@ -43,7 +51,7 @@ export function AuthShell({
             onPress={goBack}
             style={({ pressed }) => [s.back, pressed && s.pressed]}
           >
-            <Icon name="chevron-back" size={24} color={C.accent} />
+            <Icon name="chevron-back" size={24} color={colors.accent} />
           </Pressable>
         </View>
       )}
@@ -64,7 +72,7 @@ export function AuthShell({
           <View style={s.container}>
             {typeof stepProgress === "number" && (
               <View style={s.progressTrack}>
-                <ProgressFill ratio={stepProgress} color={C.accent} />
+                <ProgressFill ratio={stepProgress} color={colors.accent} />
               </View>
             )}
             <View style={s.header}>
@@ -86,7 +94,8 @@ export function AuthShell({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
   topBar: {
     height: 36,
@@ -153,4 +162,4 @@ const s = StyleSheet.create({
     alignItems: "center",
   },
   footerInner: { width: "100%", maxWidth: 440 },
-});
+  });

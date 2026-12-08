@@ -1,10 +1,16 @@
 import { Platform, StyleSheet, Text, View } from "react-native";
 import { Icon, type IconName } from "../components/ui";
-import { C, commonStyles } from "../theme";
+import {
+  useCommonStyles,
+  useThemeColors,
+  useThemedStyles,
+} from "../state/ThemeProvider";
+import type { ThemeColors } from "../theme";
 
 const BIOMETRIC_ACCOUNT_HINT = Platform.select({
   ios: "Puedes activar Face ID o Touch ID en Mi negocio para entrar más rápido.",
-  android: "Puedes activar tu huella digital o desbloqueo facial en Mi negocio para entrar más rápido.",
+  android:
+    "Puedes activar tu huella digital o desbloqueo facial en Mi negocio para entrar más rápido.",
   default: "",
 });
 
@@ -32,12 +38,15 @@ const steps: Array<{ icon: IconName; title: string; body: string }> = [
 ];
 
 export function HelpContent() {
+  const colors = useThemeColors();
+  const commonStyles = useCommonStyles();
+  const s = useThemedStyles(createStyles);
   return (
     <>
       {steps.map((step) => (
         <View key={step.title} style={s.card}>
           <View style={s.iconWrap}>
-            <Icon name={step.icon} size={20} color={C.accent} />
+            <Icon name={step.icon} size={20} color={colors.accent} />
           </View>
           <View style={s.flex}>
             <Text style={commonStyles.sectionHeading}>{step.title}</Text>
@@ -49,22 +58,23 @@ export function HelpContent() {
   );
 }
 
-const s = StyleSheet.create({
-  card: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 14,
-    backgroundColor: C.surface,
-    borderRadius: 14,
-    padding: 16,
-  },
-  iconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: C.accentSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  flex: { flex: 1, gap: 4, minWidth: 0 },
-});
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
+    card: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 14,
+      backgroundColor: C.surface,
+      borderRadius: 14,
+      padding: 16,
+    },
+    iconWrap: {
+      width: 40,
+      height: 40,
+      borderRadius: 12,
+      backgroundColor: C.accentSoft,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    flex: { flex: 1, gap: 4, minWidth: 0 },
+  });

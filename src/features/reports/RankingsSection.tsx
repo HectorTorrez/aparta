@@ -9,7 +9,8 @@ import type {
   ProductStat,
 } from "../../domain/reports";
 import { avatarColor } from "../../screens/avatarColor";
-import { C } from "../../theme";
+import { useThemeColors, useThemedStyles } from "../../state/ThemeProvider";
+import type { ThemeColors } from "../../theme";
 import { count, initials, money } from "../../utils/format";
 
 const CLIENT_TABS = ["top", "debtors"] as const;
@@ -28,6 +29,8 @@ export function TopProductsSection({
 }: {
   products: readonly ProductStat[];
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.section}>
       <Text style={s.sectionTitle} accessibilityRole="header">
@@ -68,7 +71,7 @@ export function TopProductsSection({
                     )}
                   </View>
                   <View style={s.barTrack}>
-                    <ProgressFill ratio={item.barRatio} color={C.accent} />
+                    <ProgressFill ratio={item.barRatio} color={colors.accent} />
                   </View>
                 </View>
               </View>
@@ -85,6 +88,8 @@ export function CategoriesSection({
 }: {
   categories: readonly CategoryStat[];
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   if (categories.length === 0) return null;
   return (
     <View style={s.section}>
@@ -112,7 +117,7 @@ export function CategoriesSection({
                   <Text style={s.percent}>{percent}%</Text>
                 </View>
                 <View style={s.barTrack}>
-                  <ProgressFill ratio={item.share} color={C.accent} />
+                  <ProgressFill ratio={item.share} color={colors.accent} />
                 </View>
               </View>
             </View>
@@ -130,6 +135,8 @@ export function ClientsRankingSection({
   topClients: readonly ClientStat[];
   topDebtors: readonly ClientStat[];
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const [tab, setTab] = useState<ClientTab>("top");
   const rows = tab === "top" ? topClients : topDebtors;
 
@@ -211,7 +218,11 @@ export function ClientsRankingSection({
                       {tab === "top" ? "abonado" : "por cobrar"}
                     </Text>
                   </View>
-                  <Icon name="chevron-forward" size={16} color={C.tertiary} />
+                  <Icon
+                    name="chevron-forward"
+                    size={16}
+                    color={colors.tertiary}
+                  />
                 </Pressable>
               </View>
             );
@@ -222,7 +233,8 @@ export function ClientsRankingSection({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   section: { gap: 10 },
   sectionHead: {
     flexDirection: "row",
@@ -360,4 +372,4 @@ const s = StyleSheet.create({
   },
   danger: { color: C.danger },
   pressed: { backgroundColor: C.wash },
-});
+  });

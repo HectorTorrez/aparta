@@ -1,8 +1,9 @@
 import { Stack } from "expo-router";
 import { TabStack } from "../../../src/components/native/TabStack";
-import { C } from "../../../src/theme";
+import { useThemeColors } from "../../../src/state/ThemeProvider";
 
 export default function Layout() {
+  const colors = useThemeColors();
   return (
     <TabStack
       title="Clientes"
@@ -16,8 +17,8 @@ export default function Layout() {
           title: "",
           headerBackButtonDisplayMode: "minimal",
           headerRight: undefined,
-          headerStyle: { backgroundColor: C.bg },
-          contentStyle: { backgroundColor: C.bg },
+          headerStyle: { backgroundColor: colors.bg },
+          contentStyle: { backgroundColor: colors.bg },
         }}
       />
     </TabStack>

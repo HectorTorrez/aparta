@@ -1,5 +1,11 @@
 import { GroupedRow, GroupedSection } from "@/components/grouped";
-import { Btn, Chip, FieldError, ProductImage } from "@/components/ui";
+import {
+  Btn,
+  Chip,
+  FieldError,
+  ProductImage,
+  RequiredMark,
+} from "@/components/ui";
 import { balance, createPayment } from "@/domain/reservations";
 import { validatePayment, validatePaymentField } from "@/domain/validation";
 import {
@@ -16,8 +22,9 @@ import {
   useRecordPaymentMutation,
   useReservationQuery,
 } from "@/queries/reservationQueries";
+import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C } from "@/theme";
+import type { ThemeColors } from "@/theme";
 import { dateLabel, today } from "@/utils/dates";
 import { fitFontSize, money } from "@/utils/format";
 import {
@@ -49,6 +56,8 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
   const products = useProductIndex();
   const recordPaymentMutation = useRecordPaymentMutation();
   const notify = useNotify();
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [amount, setAmount] = useState("");
   const [touched, setTouched] = useState(false);
@@ -159,6 +168,10 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
         </View>
 
         <View style={s.amountBlock}>
+          <Text style={s.amountLabel}>
+            Monto del abono
+            <RequiredMark />
+          </Text>
           <View style={s.amountRow}>
             <Text
               style={[
@@ -175,7 +188,7 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
               onChangeText={(text) => setAmount(sanitizeDecimalInput(text))}
               onBlur={() => amount.trim() && setTouched(true)}
               placeholder="0"
-              placeholderTextColor={C.tertiary}
+              placeholderTextColor={colors.tertiary}
               keyboardType="decimal-pad"
               autoFocus
               style={[
@@ -224,7 +237,7 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
                   accessibilityLabel="Enviar recibo por WhatsApp"
                   value={sendReceipt}
                   onValueChange={setSendReceipt}
-                  trackColor={{ true: "#34C759", false: C.border }}
+                  trackColor={{ true: "#34C759", false: colors.border }}
                 />
               }
             />
@@ -248,7 +261,8 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
   settledBox: {
     flex: 1,
@@ -272,6 +286,7 @@ const s = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   amountBlock: { alignItems: "center", gap: 6, paddingVertical: 12 },
+  amountLabel: { fontSize: 13, fontWeight: "600", color: C.secondary },
   amountRow: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
   amountText: {
     fontSize: 64,
@@ -291,4 +306,4 @@ const s = StyleSheet.create({
   result: { fontSize: 15, fontWeight: "500", color: C.secondary },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" },
   footer: { paddingHorizontal: 16, paddingTop: 8, backgroundColor: C.bg },
-});
+  });

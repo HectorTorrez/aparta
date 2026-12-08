@@ -3,7 +3,6 @@ import { ImageBackground, StyleSheet, Text, View } from "react-native";
 import { PressableScale, ProgressFill } from "../../components/ui";
 import { describeWalletCard } from "../../domain/walletCard";
 import type { Product, Reservation } from "../../domain/types";
-import { C } from "../../theme";
 import { fitFontSize } from "../../utils/format";
 import {
   WALLET_CARD_HEIGHT,

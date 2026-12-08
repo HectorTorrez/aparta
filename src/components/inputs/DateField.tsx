@@ -10,7 +10,12 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { selectionFeedback } from "../../services/feedback";
-import { C, commonStyles } from "../../theme";
+import {
+  useCommonStyles,
+  useThemeColors,
+  useThemedStyles,
+} from "../../state/ThemeProvider";
+import type { ThemeColors } from "../../theme";
 import {
   addDays,
   atLocalNoon,
@@ -21,7 +26,15 @@ import {
   today,
 } from "../../utils/dates";
 import { BottomSheet } from "../BottomSheet";
-import { Btn, Chip, FieldError, Icon, IconButton, PressableScale } from "../ui";
+import {
+  Btn,
+  Chip,
+  FieldError,
+  Icon,
+  IconButton,
+  PressableScale,
+  RequiredMark,
+} from "../ui";
 import type { DateFieldProps } from "./DateField.types";
 
 const WEEKDAYS = ["L", "M", "X", "J", "V", "S", "D"];
@@ -58,6 +71,7 @@ function CalendarDay({
   value: string;
   onPick: (iso: string) => void;
 }) {
+  const s = useThemedStyles(createStyles);
   const isPast = cell.iso < currentDay;
   const isToday = cell.iso === currentDay;
   const isSelected = cell.iso === value;
@@ -104,6 +118,7 @@ function CalendarGrid({
   value: string;
   onPick: (iso: string) => void;
 }) {
+  const s = useThemedStyles(createStyles);
   const cells = useMemo(
     () => buildMonthGrid(cursor.year, cursor.month),
     [cursor.year, cursor.month],
@@ -136,6 +151,8 @@ function MonthBar({
   currentDay: string;
   onShift: (delta: number) => void;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const min = cursorFor(currentDay);
   const canGoPrev =
     cursor.year > min.year ||
@@ -153,7 +170,7 @@ function MonthBar({
         <Icon
           name="chevron-back"
           size={18}
-          color={canGoPrev ? C.dark : C.border}
+          color={canGoPrev ? colors.dark : colors.border}
         />
       </PressableScale>
       <Text style={s.monthLabel}>
@@ -166,7 +183,7 @@ function MonthBar({
         hitSlop={8}
         style={s.navBtn}
       >
-        <Icon name="chevron-forward" size={18} color={C.dark} />
+        <Icon name="chevron-forward" size={18} color={colors.dark} />
       </PressableScale>
     </View>
   );
@@ -189,6 +206,7 @@ function CalendarSheet({
   onClear: () => void;
   onClose: () => void;
 }) {
+  const s = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const isCompact = width < 560;
@@ -283,6 +301,7 @@ function DatePresets({
   currentDay: string;
   onChange: (value: string) => void;
 }) {
+  const s = useThemedStyles(createStyles);
   return (
     <ScrollView
       horizontal
@@ -311,9 +330,13 @@ export function DateField({
   value,
   onChange,
   error,
+  required = false,
   variant = "field",
   label: rowLabel = "Entrega",
 }: DateFieldProps) {
+  const colors = useThemeColors();
+  const commonStyles = useCommonStyles();
+  const s = useThemedStyles(createStyles);
   const currentDay = today();
   const [open, setOpen] = useState(false);
   const [initialCursor, setInitialCursor] = useState(() =>
@@ -366,11 +389,14 @@ export function DateField({
           onPress={openCalendar}
           style={({ pressed }) => [s.row, pressed && s.rowPressed]}
         >
-          <Text style={s.rowLabel}>{rowLabel}</Text>
+          <Text style={s.rowLabel}>
+            {rowLabel}
+            {required ? <RequiredMark /> : null}
+          </Text>
           <Text style={[s.rowValue, hasError && s.rowError]} numberOfLines={1}>
             {value ? longDateLabel(value) : "Por coordinar"}
           </Text>
-          <Icon name="chevron-expand" size={14} color={C.tertiary} />
+          <Icon name="chevron-expand" size={14} color={colors.tertiary} />
         </Pressable>
         {sheet}
       </>
@@ -379,8 +405,11 @@ export function DateField({
   return (
     <View style={s.group}>
       <View style={s.labelRow}>
-        <Text style={commonStyles.fieldLabel}>Fecha de entrega</Text>
-        <Text style={s.optionalTag}>Opcional</Text>
+        <Text style={commonStyles.fieldLabel}>
+          Fecha de entrega
+          {required ? <RequiredMark /> : null}
+        </Text>
+        {!required && <Text style={s.optionalTag}>Opcional</Text>}
       </View>
 
       <View style={[s.control, hasError && s.controlError]}>
@@ -397,13 +426,15 @@ export function DateField({
             <Icon
               name="calendar-outline"
               size={18}
-              color={hasError ? C.danger : C.accent}
+              color={hasError ? colors.danger : colors.accent}
             />
           </View>
           <Text style={[s.value, !value && s.placeholder]} numberOfLines={1}>
             {label || "Elegir fecha en el calendario"}
           </Text>
-          {!value && <Icon name="chevron-forward" size={16} color={C.muted} />}
+          {!value && (
+            <Icon name="chevron-forward" size={16} color={colors.muted} />
+          )}
         </Pressable>
         {!!value && (
           <Pressable
@@ -413,7 +444,7 @@ export function DateField({
             onPress={clearDate}
             style={s.clearIcon}
           >
-            <Icon name="close-circle" size={18} color={C.muted} />
+            <Icon name="close-circle" size={18} color={colors.muted} />
           </Pressable>
         )}
       </View>
@@ -427,7 +458,8 @@ export function DateField({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   group: { gap: 8 },
   row: {
     minHeight: 48,
@@ -600,4 +632,4 @@ const s = StyleSheet.create({
     gap: 10,
     paddingTop: 4,
   },
-});
+  });

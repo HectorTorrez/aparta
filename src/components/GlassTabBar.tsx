@@ -9,7 +9,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { selectionFeedback } from "../services/feedback";
-import { C } from "../theme";
+import { useThemeColors, useThemedStyles } from "../state/ThemeProvider";
+import type { ThemeColors } from "../theme";
 import { TAB_ITEMS } from "./tabItems";
 import { Icon } from "./ui";
 
@@ -19,6 +20,8 @@ type TabBarProps = Parameters<
 
 export function GlassTabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   return (
     <View
       pointerEvents="box-none"
@@ -29,7 +32,7 @@ export function GlassTabBar({ state, emitter, navigateToTab }: TabBarProps) {
           const item = TAB_ITEMS[route.name];
           if (!item) return null;
           const focused = state.index === index;
-          const color = focused ? C.accent : "#3C3C43";
+          const color = focused ? colors.accent : colors.tabInactive;
           return (
             <Pressable
               key={route.key}
@@ -74,37 +77,38 @@ const glassBlur = {
   backdropFilter: "blur(24px) saturate(180%)",
 } as unknown as ViewStyle;
 
-const s = StyleSheet.create({
-  wrap: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: "center",
-    paddingHorizontal: 16,
-  },
-  bar: {
-    flexDirection: "row",
-    width: "100%",
-    maxWidth: 420,
-    minHeight: 62,
-    padding: 4,
-    borderRadius: 31,
-    backgroundColor: C.glass,
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.9)",
-    boxShadow: "0 8px 24px rgba(0, 0, 0, 0.12)",
-  },
-  item: {
-    flex: 1,
-    minWidth: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-    paddingVertical: 6,
-    borderRadius: 27,
-  },
-  itemActive: { backgroundColor: "rgba(0, 0, 0, 0.05)" },
-  label: { fontSize: 10, fontWeight: "600", letterSpacing: 0.1 },
-  pressed: { opacity: 0.7, transform: [{ scale: 0.97 }] },
-});
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
+    wrap: {
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      alignItems: "center",
+      paddingHorizontal: 16,
+    },
+    bar: {
+      flexDirection: "row",
+      width: "100%",
+      maxWidth: 420,
+      minHeight: 62,
+      padding: 4,
+      borderRadius: 31,
+      backgroundColor: C.glass,
+      borderWidth: 1,
+      borderColor: C.glassBorder,
+      boxShadow: "0 8px 24px rgba(0, 0, 0, 0.16)",
+    },
+    item: {
+      flex: 1,
+      minWidth: 0,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 2,
+      paddingVertical: 6,
+      borderRadius: 27,
+    },
+    itemActive: { backgroundColor: C.glassActive },
+    label: { fontSize: 10, fontWeight: "600", letterSpacing: 0.1 },
+    pressed: { opacity: 0.7, transform: [{ scale: 0.97 }] },
+  });

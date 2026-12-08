@@ -59,8 +59,9 @@ import {
 } from "../../queries/reservationQueries";
 import { destructiveFeedback, selectionFeedback } from "../../services/feedback";
 import { useFixture } from "../../state/fixtureMode";
+import { useThemeColors, useThemedStyles } from "../../state/ThemeProvider";
 import { useNotify } from "../../state/ToastProvider";
-import { C, TAB_BAR_CLEARANCE } from "../../theme";
+import { TAB_BAR_CLEARANCE, type ThemeColors } from "../../theme";
 import { count, money } from "../../utils/format";
 
 const keyExtractor = (item: Product) => item.id;
@@ -74,6 +75,7 @@ const ProductTile = memo(function ProductTile({
   single: boolean;
   onPress: (product: Product) => void;
 }) {
+  const s = useThemedStyles(createStyles);
   const soldOut = product.stock <= 0;
   return (
     <View style={single ? s.full : s.half}>
@@ -125,6 +127,8 @@ export function ProductCatalog({
   const reservations = reservationsQuery.data ?? EMPTY_RESERVATIONS;
   const productIndex = useProductIndex();
   const notify = useNotify();
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const single = width < 340;
@@ -259,7 +263,7 @@ export function ProductCatalog({
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => void handleRefresh()}
-            tintColor={C.accent}
+            tintColor={colors.accent}
           />
         }
         ListHeaderComponent={
@@ -287,13 +291,13 @@ export function ProductCatalog({
                   }}
                 />
                 <View style={s.search}>
-                  <Icon name="search" size={17} color={C.muted} />
+                  <Icon name="search" size={17} color={colors.muted} />
                   <TextInput
                     accessibilityLabel="Buscar productos"
                     value={query}
                     onChangeText={setQuery}
                     placeholder="Buscar producto o categoría"
-                    placeholderTextColor={C.muted}
+                    placeholderTextColor={colors.muted}
                     style={s.input}
                     returnKeyType="search"
                   />
@@ -304,7 +308,11 @@ export function ProductCatalog({
                       hitSlop={12}
                       onPress={() => setQuery("")}
                     >
-                      <Icon name="close-circle" size={17} color={C.muted} />
+                      <Icon
+                        name="close-circle"
+                        size={17}
+                        color={colors.muted}
+                      />
                     </Pressable>
                   )}
                 </View>
@@ -315,7 +323,11 @@ export function ProductCatalog({
         ListEmptyComponent={
           <View style={s.empty}>
             <View style={s.emptyIcon}>
-              <Icon name="bag-handle-outline" size={28} color={C.accent} />
+              <Icon
+                name="bag-handle-outline"
+                size={28}
+                color={colors.accent}
+              />
             </View>
             <Text style={s.emptyTitle}>
               {products.length === 0
@@ -405,7 +417,7 @@ export function ProductCatalog({
                           managing.stock <= 0 && s.disabled,
                         ]}
                       >
-                        <Icon name="remove" size={18} color={C.dark} />
+                        <Icon name="remove" size={18} color={colors.dark} />
                       </Pressable>
                       <View style={s.stepDivider} />
                       <Pressable
@@ -422,7 +434,7 @@ export function ProductCatalog({
                           managing.stock >= STOCK_MAX && s.disabled,
                         ]}
                       >
-                        <Icon name="add" size={18} color={C.dark} />
+                        <Icon name="add" size={18} color={colors.dark} />
                       </Pressable>
                     </View>
                   </View>
@@ -443,7 +455,7 @@ export function ProductCatalog({
             <GroupedSection>
               <GroupedRow
                 icon="trash-outline"
-                iconColor={C.danger}
+                iconColor={colors.danger}
                 label="Eliminar producto"
                 danger
                 onPress={confirmDelete}
@@ -459,7 +471,8 @@ export function ProductCatalog({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   screen: { backgroundColor: C.surface },
   content: {
     paddingHorizontal: 20,
@@ -567,7 +580,7 @@ const s = StyleSheet.create({
     width: 36,
     height: 5,
     borderRadius: 3,
-    backgroundColor: "#C7C7CC",
+    backgroundColor: C.handle,
   },
   sheetHead: { alignItems: "center", gap: 4 },
   sheetPhotos: {
@@ -620,4 +633,4 @@ const s = StyleSheet.create({
   stepDivider: { width: 1, height: 18, backgroundColor: C.tertiary },
   pressed: { opacity: 0.5 },
   disabled: { opacity: 0.35 },
-});
+  });

@@ -46,18 +46,21 @@ import {
 import { selectionFeedback } from "../services/feedback";
 import { shareReportSummary } from "../services/reportSummary";
 import { useFixture } from "../state/fixtureMode";
+import { useThemeColors, useThemedStyles } from "../state/ThemeProvider";
 import { useNotify } from "../state/ToastProvider";
-import { C, TAB_BAR_CLEARANCE } from "../theme";
+import { TAB_BAR_CLEARANCE, type ThemeColors } from "../theme";
 import { today } from "../utils/dates";
 
 const openNewReservation = () => router.push("/new");
 const openProductForm = () => router.push("/product");
 
 function ReportsEmptyState({ hasProducts }: { hasProducts: boolean }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.empty}>
       <View style={s.emptyIcon}>
-        <Icon name="bar-chart-outline" size={30} color={C.accent} />
+        <Icon name="bar-chart-outline" size={30} color={colors.accent} />
       </View>
       <Text style={s.emptyTitle}>Tus estadísticas aparecerán aquí</Text>
       <Text style={s.emptyText}>
@@ -78,6 +81,8 @@ function ReportsEmptyState({ hasProducts }: { hasProducts: boolean }) {
 
 export function ReportsScreen() {
   const fixture = useFixture();
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const profileQuery = useProfileQuery();
   const productsQuery = useProductsQuery();
   const reservationsQuery = useReservationsQuery();
@@ -176,7 +181,7 @@ export function ReportsScreen() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={() => void handleRefresh()}
-          tintColor={C.accent}
+          tintColor={colors.accent}
         />
       }
     >
@@ -223,7 +228,8 @@ export function ReportsScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   screen: { backgroundColor: C.bg },
   content: {
     paddingHorizontal: 16,
@@ -262,4 +268,4 @@ const s = StyleSheet.create({
     textAlign: "center",
   },
   emptyAction: { width: "100%", paddingTop: 8 },
-});
+  });

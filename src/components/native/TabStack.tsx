@@ -1,6 +1,6 @@
 import { Stack } from "expo-router";
 import type { ReactNode } from "react";
-import { C } from "../../theme";
+import { useThemeColors } from "../../state/ThemeProvider";
 import type { IconName } from "../ui";
 import { HeaderActions, type HeaderCreateRoute } from "./HeaderActions";
 
@@ -9,7 +9,7 @@ export function TabStack({
   createRoute,
   createLabel,
   createIcon,
-  background = C.surface,
+  background,
   children,
 }: {
   title: string;
@@ -19,6 +19,8 @@ export function TabStack({
   background?: string;
   children?: ReactNode;
 }) {
+  const colors = useThemeColors();
+  const bg = background ?? colors.surface;
   return (
     <Stack
       screenOptions={{
@@ -26,10 +28,14 @@ export function TabStack({
         headerShown: true,
         headerLargeTitle: false,
         headerShadowVisible: false,
-        headerTitleStyle: { color: C.dark, fontSize: 17, fontWeight: "600" },
-        headerStyle: { backgroundColor: background },
-        headerTintColor: C.accent,
-        contentStyle: { backgroundColor: background },
+        headerTitleStyle: {
+          color: colors.dark,
+          fontSize: 17,
+          fontWeight: "600",
+        },
+        headerStyle: { backgroundColor: bg },
+        headerTintColor: colors.accent,
+        contentStyle: { backgroundColor: bg },
         headerRight: () => (
           <HeaderActions
             createRoute={createRoute}

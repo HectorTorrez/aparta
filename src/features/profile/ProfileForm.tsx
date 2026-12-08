@@ -4,11 +4,13 @@ import {
   GroupedRow,
   GroupedSection,
 } from "@/components/grouped";
-import { groupedStyles } from "@/components/groupedStyles";
+import { useGroupedStyles } from "@/components/groupedStyles";
 import { QueryLoadingState } from "@/components/QueryState";
-import { Btn, FieldError } from "@/components/ui";
+import { Segmented } from "@/components/Segmented";
+import { Btn } from "@/components/ui";
+import { THEME_LABELS, THEME_PREFERENCES } from "@/domain/theme";
 import {
-  hasFieldErrors,
+  firstFieldError,
   validateProfile,
   validateProfileFields,
 } from "@/domain/validation";
@@ -27,10 +29,16 @@ import {
   useProfileQuery,
   useUpdateProfileMutation,
 } from "@/queries/profileQueries";
+import {
+  useSetThemePreference,
+  useThemeColors,
+  useThemedStyles,
+  useThemePreference,
+} from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C } from "@/theme";
+import type { ThemeColors } from "@/theme";
 import { initials } from "@/utils/format";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   Platform,
@@ -40,8 +48,6 @@ import {
   TextInput,
   View,
 } from "react-native";
-
-type TouchedFields = { owner?: boolean; name?: boolean };
 
 const PROVIDER_LABELS = { google: "Google", apple: "Apple" } as const;
 
@@ -68,10 +74,13 @@ export function ProfileForm({
   const biometrics = useAuthBiometrics();
   const auth = useAuthActions();
   const notify = useNotify();
+  const colors = useThemeColors();
+  const groupedStyles = useGroupedStyles();
+  const s = useThemedStyles(createStyles);
+  const themePreference = useThemePreference();
+  const setThemePreference = useSetThemePreference();
   const [owner, setOwner] = useState(store.owner);
   const [storeName, setStoreName] = useState(store.name);
-  const [touched, setTouched] = useState<TouchedFields>({});
-  const [submitted, setSubmitted] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [togglingBio, setTogglingBio] = useState(false);
@@ -84,28 +93,26 @@ export function ProfileForm({
     setHydrated(true);
   }, [hydrated, profileQuery.data]);
 
-  const fieldErrors = useMemo(
-    () => validateProfileFields({ owner, name: storeName }),
-    [owner, storeName],
-  );
-
-  const visibleError = (field: keyof TouchedFields) =>
-    submitted || touched[field] ? fieldErrors[field] : undefined;
-
-  const markTouched = useCallback((field: keyof TouchedFields) => {
-    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
-  }, []);
-
   if (profileQuery.isPending && !profileQuery.data) {
     return <QueryLoadingState label="Cargando perfil..." />;
   }
 
   const saveProfile = () => {
-    setSubmitted(true);
-    const errors = validateProfileFields({ owner, name: storeName });
-    if (hasFieldErrors(errors)) return;
+    const fieldError = firstFieldError(
+      validateProfileFields({ owner, name: storeName }),
+      ["name", "owner"],
+    );
+    if (fieldError) {
+      errorFeedback();
+      notify(fieldError, "error");
+      return;
+    }
     const result = validateProfile({ owner, name: storeName });
-    if (!result.ok) return;
+    if (!result.ok) {
+      errorFeedback();
+      notify(result.error, "error");
+      return;
+    }
     updateProfileMutation.mutate(result.value);
     successFeedback();
     onComplete();
@@ -212,35 +219,46 @@ export function ProfileForm({
 
       <View style={s.section}>
         <GroupedSection header="Negocio">
-          <GroupedField label="Negocio">
+          <GroupedField label="Negocio" required>
             <TextInput
               accessibilityLabel="Nombre de tu negocio"
               value={storeName}
               onChangeText={setStoreName}
-              onBlur={() => markTouched("name")}
               maxLength={STORE_NAME_MAX}
               placeholder="Tienda Aurora"
-              placeholderTextColor={C.tertiary}
+              placeholderTextColor={colors.tertiary}
               style={groupedStyles.input}
             />
           </GroupedField>
-          <GroupedField label="Tu nombre">
+          <GroupedField label="Tu nombre" required>
             <TextInput
               accessibilityLabel="Tu nombre"
               value={owner}
               onChangeText={setOwner}
-              onBlur={() => markTouched("owner")}
               maxLength={PERSON_NAME_MAX}
               placeholder="Ana López"
-              placeholderTextColor={C.tertiary}
+              placeholderTextColor={colors.tertiary}
               autoCapitalize="words"
               style={groupedStyles.input}
             />
           </GroupedField>
         </GroupedSection>
-        <FieldError message={visibleError("name") ?? visibleError("owner")} />
         {dirty && <Btn label="Guardar cambios" onPress={saveProfile} />}
       </View>
+
+      <GroupedSection
+        header="Apariencia"
+        footer="Elige tema claro, oscuro o sigue la configuración del sistema."
+      >
+        <View style={s.themeRow}>
+          <Segmented
+            options={THEME_PREFERENCES}
+            value={themePreference}
+            onChange={setThemePreference}
+            labels={THEME_LABELS}
+          />
+        </View>
+      </GroupedSection>
 
       {session && (
         <GroupedSection
@@ -257,8 +275,8 @@ export function ProfileForm({
                   value={biometrics.enabled}
                   disabled={togglingBio}
                   onValueChange={(val) => void handleToggleBiometrics(val)}
-                  trackColor={{ false: C.fill, true: C.accent }}
-                  thumbColor={C.surface}
+                  trackColor={{ false: colors.fill, true: colors.accent }}
+                  thumbColor="#fff"
                 />
               }
             />
@@ -270,13 +288,13 @@ export function ProfileForm({
       <GroupedSection header="Soporte">
         <GroupedRow
           icon="help-buoy"
-          iconColor={C.secondary}
+          iconColor={colors.secondary}
           label="Ayuda"
           onPress={onHelp}
         />
         <GroupedRow
           icon="shield-checkmark-outline"
-          iconColor={C.secondary}
+          iconColor={colors.secondary}
           label="Política de privacidad"
           onPress={onPrivacyPolicy}
         />
@@ -286,7 +304,7 @@ export function ProfileForm({
         <GroupedSection>
           <GroupedRow
             icon="log-out-outline"
-            iconColor={C.danger}
+            iconColor={colors.danger}
             label={signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
             danger
             chevron={false}
@@ -298,7 +316,7 @@ export function ProfileForm({
           />
           <GroupedRow
             icon="trash-outline"
-            iconColor={C.danger}
+            iconColor={colors.danger}
             label={deletingAccount ? "Eliminando cuenta…" : "Eliminar cuenta"}
             danger
             chevron={false}
@@ -312,30 +330,32 @@ export function ProfileForm({
   );
 }
 
-const s = StyleSheet.create({
-  section: { gap: 10 },
-  hero: { alignItems: "center", gap: 2, paddingVertical: 8 },
-  avatar: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: C.accent,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 10,
-  },
-  initials: { fontSize: 30, fontWeight: "600", color: "#fff" },
-  name: {
-    fontSize: 22,
-    fontWeight: "700",
-    letterSpacing: -0.6,
-    color: C.dark,
-    textAlign: "center",
-  },
-  email: {
-    fontSize: 15,
-    color: C.secondary,
-    textAlign: "center",
-  },
-  provider: { fontSize: 13, color: C.muted, paddingTop: 2 },
-});
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
+    section: { gap: 10 },
+    themeRow: { paddingHorizontal: 14, paddingVertical: 12 },
+    hero: { alignItems: "center", gap: 2, paddingVertical: 8 },
+    avatar: {
+      width: 84,
+      height: 84,
+      borderRadius: 42,
+      backgroundColor: C.accent,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 10,
+    },
+    initials: { fontSize: 30, fontWeight: "600", color: "#fff" },
+    name: {
+      fontSize: 22,
+      fontWeight: "700",
+      letterSpacing: -0.6,
+      color: C.dark,
+      textAlign: "center",
+    },
+    email: {
+      fontSize: 15,
+      color: C.secondary,
+      textAlign: "center",
+    },
+    provider: { fontSize: 13, color: C.muted, paddingTop: 2 },
+  });

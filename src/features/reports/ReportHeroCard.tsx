@@ -9,7 +9,8 @@ import type {
   PeriodSummary,
   ReportPeriod,
 } from "../../domain/reports";
-import { C } from "../../theme";
+import { useThemeColors, useThemedStyles } from "../../state/ThemeProvider";
+import type { ThemeColors } from "../../theme";
 import { count, fitFontSize, money } from "../../utils/format";
 
 const openCatalog = () => router.navigate("/productos");
@@ -40,6 +41,8 @@ export function ReportHeroCard({
   summary: PeriodSummary;
   onShare: () => void;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const collectedLabel = money(summary.collected);
   const delta = summary.collectedDeltaPercent;
   const periodCaption =
@@ -56,10 +59,10 @@ export function ReportHeroCard({
       {
         label: "Ticket prom.",
         value: money(summary.averageTicket),
-        color: C.accent,
+        color: colors.accent,
       },
     ],
-    [summary.soldTotal, summary.paymentCount, summary.averageTicket],
+    [summary.soldTotal, summary.paymentCount, summary.averageTicket, colors.accent],
   );
 
   return (
@@ -125,6 +128,7 @@ export function InventorySection({
 }: {
   inventory: InventorySummary;
 }) {
+  const colors = useThemeColors();
   const stockAlerts = inventory.outOfStockCount + inventory.lowStockCount;
   const stockLabel =
     stockAlerts > 0
@@ -132,7 +136,7 @@ export function InventorySection({
       : "Todo surtido";
 
   return (
-    <GroupedSection header="Catálogo y clientes" background={C.surface}>
+    <GroupedSection header="Catálogo y clientes" background={colors.surface}>
       <GroupedRow
         icon="bag-outline"
         label="Productos en catálogo"
@@ -141,14 +145,14 @@ export function InventorySection({
       />
       <GroupedRow
         icon="pricetag-outline"
-        iconColor={C.secondary}
+        iconColor={colors.secondary}
         label="Valor del inventario"
         value={money(inventory.estimatedValue)}
         onPress={openCatalog}
       />
       <GroupedRow
         icon="alert-circle-outline"
-        iconColor={stockAlerts > 0 ? C.danger : C.accent}
+        iconColor={stockAlerts > 0 ? colors.danger : colors.accent}
         label="Stock bajo o agotado"
         value={stockLabel}
         danger={inventory.outOfStockCount > 0}
@@ -164,7 +168,8 @@ export function InventorySection({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   heroGroup: { gap: 10 },
   heroCard: {
     minHeight: 186,
@@ -252,4 +257,4 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.borderSubtle,
   },
-});
+  });

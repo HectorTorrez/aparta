@@ -6,7 +6,8 @@ import {
   View,
 } from "react-native";
 import type { SyncBannerState } from "../queries/queryState";
-import { C } from "../theme";
+import { useThemeColors, useThemedStyles } from "../state/ThemeProvider";
+import type { ThemeColors } from "../theme";
 import { Btn, Icon } from "./ui";
 
 export function QueryLoadingState({
@@ -14,9 +15,11 @@ export function QueryLoadingState({
 }: {
   label?: string;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.center} accessibilityRole="progressbar">
-      <ActivityIndicator color={C.accent} size="small" />
+      <ActivityIndicator color={colors.accent} size="small" />
       <Text style={s.loadingText}>{label}</Text>
     </View>
   );
@@ -31,10 +34,12 @@ export function QueryErrorState({
   message: string;
   onRetry: () => void;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.center}>
       <View style={s.errorIcon}>
-        <Icon name="cloud-offline-outline" size={28} color={C.danger} />
+        <Icon name="cloud-offline-outline" size={28} color={colors.danger} />
       </View>
       <Text style={s.errorTitle}>{title}</Text>
       <Text style={s.errorText}>{message}</Text>
@@ -52,6 +57,8 @@ export function QuerySyncBanner({
   banner: SyncBannerState;
   onRefresh: () => void;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   if (banner.kind === "none") return null;
 
   if (banner.kind === "background-refetch") {
@@ -60,7 +67,7 @@ export function QuerySyncBanner({
         style={[s.banner, s.bannerInfo]}
         accessibilityLiveRegion="polite"
       >
-        <ActivityIndicator color={C.accent} size="small" />
+        <ActivityIndicator color={colors.accent} size="small" />
         <Text style={[s.bannerText, s.bannerInfoText]}>
           Actualizando en segundo plano…
         </Text>
@@ -80,11 +87,11 @@ export function QuerySyncBanner({
           pressed && s.pressed,
         ]}
       >
-        <Icon name="alert-circle-outline" size={16} color={C.danger} />
+        <Icon name="alert-circle-outline" size={16} color={colors.danger} />
         <Text style={[s.bannerText, s.bannerErrorText]} numberOfLines={2}>
           {banner.message}
         </Text>
-        <Icon name="refresh" size={16} color={C.danger} />
+        <Icon name="refresh" size={16} color={colors.danger} />
       </Pressable>
     );
   }
@@ -100,87 +107,88 @@ export function QuerySyncBanner({
         pressed && s.pressed,
       ]}
     >
-      <Icon name="time-outline" size={15} color={C.secondary} />
+      <Icon name="time-outline" size={15} color={colors.secondary} />
       <Text style={[s.bannerText, s.bannerStaleText]}>
         Datos sin actualizar
       </Text>
-      <Icon name="refresh" size={16} color={C.accent} />
+      <Icon name="refresh" size={16} color={colors.accent} />
     </Pressable>
   );
 }
 
-const s = StyleSheet.create({
-  center: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 28,
-    paddingVertical: 64,
-    gap: 10,
-    backgroundColor: C.surface,
-  },
-  loadingText: {
-    fontSize: 15,
-    fontWeight: "500",
-    color: C.secondary,
-  },
-  errorIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: C.dangerSoft,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 4,
-  },
-  errorTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    letterSpacing: -0.5,
-    color: C.dark,
-    textAlign: "center",
-  },
-  errorText: {
-    fontSize: 15,
-    lineHeight: 21,
-    color: C.secondary,
-    textAlign: "center",
-  },
-  retryWrap: {
-    alignSelf: "stretch",
-    paddingTop: 10,
-  },
-  banner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-  },
-  bannerInfo: {
-    backgroundColor: C.accentSoft,
-  },
-  bannerError: {
-    backgroundColor: C.dangerSoft,
-  },
-  bannerStale: {
-    backgroundColor: C.fill,
-  },
-  bannerText: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: "500",
-    lineHeight: 18,
-  },
-  bannerInfoText: {
-    color: C.accent,
-  },
-  bannerErrorText: {
-    color: C.danger,
-  },
-  bannerStaleText: {
-    color: C.secondary,
-  },
-  pressed: { opacity: 0.7 },
-});
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
+    center: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 28,
+      paddingVertical: 64,
+      gap: 10,
+      backgroundColor: C.surface,
+    },
+    loadingText: {
+      fontSize: 15,
+      fontWeight: "500",
+      color: C.secondary,
+    },
+    errorIcon: {
+      width: 56,
+      height: 56,
+      borderRadius: 16,
+      backgroundColor: C.dangerSoft,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: 4,
+    },
+    errorTitle: {
+      fontSize: 20,
+      fontWeight: "700",
+      letterSpacing: -0.5,
+      color: C.dark,
+      textAlign: "center",
+    },
+    errorText: {
+      fontSize: 15,
+      lineHeight: 21,
+      color: C.secondary,
+      textAlign: "center",
+    },
+    retryWrap: {
+      alignSelf: "stretch",
+      paddingTop: 10,
+    },
+    banner: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 12,
+    },
+    bannerInfo: {
+      backgroundColor: C.accentSoft,
+    },
+    bannerError: {
+      backgroundColor: C.dangerSoft,
+    },
+    bannerStale: {
+      backgroundColor: C.fill,
+    },
+    bannerText: {
+      flex: 1,
+      fontSize: 13,
+      fontWeight: "500",
+      lineHeight: 18,
+    },
+    bannerInfoText: {
+      color: C.accent,
+    },
+    bannerErrorText: {
+      color: C.danger,
+    },
+    bannerStaleText: {
+      color: C.secondary,
+    },
+    pressed: { opacity: 0.7 },
+  });

@@ -38,6 +38,20 @@ export const ALL_CATEGORIES = "Todas";
 export const categoryOf = (product: Pick<Product, "category">) =>
   product.category.trim() || DEFAULT_CATEGORY;
 
+export function isCategorySelected(
+  current: string,
+  candidate: string,
+): boolean {
+  return current.trim().toLowerCase() === candidate.trim().toLowerCase();
+}
+
+export function toggleCategorySelection(
+  current: string,
+  candidate: string,
+): string {
+  return isCategorySelected(current, candidate) ? "" : candidate;
+}
+
 const productSearchKeys = new WeakMap<Product, string>();
 
 function productSearchKey(product: Product) {

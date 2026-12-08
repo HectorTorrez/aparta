@@ -37,8 +37,9 @@ import {
 import { successFeedback } from "../services/feedback";
 import { openWhatsAppReminder } from "../services/whatsapp";
 import { useFixture } from "../state/fixtureMode";
+import { useThemeColors, useThemedStyles } from "../state/ThemeProvider";
 import { useNotify } from "../state/ToastProvider";
-import { C, TAB_BAR_CLEARANCE } from "../theme";
+import { TAB_BAR_CLEARANCE, type ThemeColors } from "../theme";
 import { dateLabel, today, weekdayLabel } from "../utils/dates";
 import { count, fitFontSize, money } from "../utils/format";
 
@@ -59,6 +60,8 @@ const productName = (products: ProductIndex, item: Reservation) =>
 
 export function SummaryScreen() {
   const fixture = useFixture();
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const profileQuery = useProfileQuery();
   const productsQuery = useProductsQuery();
   const reservationsQuery = useReservationsQuery();
@@ -187,7 +190,7 @@ export function SummaryScreen() {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={() => void handleRefresh()}
-          tintColor={C.accent}
+          tintColor={colors.accent}
         />
       }
     >
@@ -342,6 +345,8 @@ function Section({
   onNote?: () => void;
   children: React.ReactNode;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.section}>
       <View style={s.sectionHead}>
@@ -357,7 +362,7 @@ function Section({
               style={({ pressed }) => [s.noteRow, pressed && s.cardPressed]}
             >
               <Text style={[s.note, s.noteLink]}>{note}</Text>
-              <Icon name="chevron-forward" size={14} color={C.accent} />
+              <Icon name="chevron-forward" size={14} color={colors.accent} />
             </Pressable>
           ) : (
             <Text style={s.note}>{note}</Text>
@@ -368,7 +373,8 @@ function Section({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   screen: { backgroundColor: C.surface },
   content: {
     paddingHorizontal: 20,
@@ -467,4 +473,4 @@ const s = StyleSheet.create({
   empty: { gap: 10 },
   emptyText: { fontSize: 15, lineHeight: 21, color: C.secondary },
   emptyButtons: { paddingTop: 6 },
-});
+  });

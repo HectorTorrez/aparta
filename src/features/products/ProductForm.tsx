@@ -9,13 +9,18 @@ import {
   GroupedRow,
   GroupedSection,
 } from "@/components/grouped";
-import { groupedStyles } from "@/components/groupedStyles";
+import { useGroupedStyles } from "@/components/groupedStyles";
 import { Segmented } from "@/components/Segmented";
-import { Btn, Chip, FieldError, Icon } from "@/components/ui";
-import { normalizeProductImages, productCategories } from "@/domain/products";
+import { Btn, Chip, Icon, RequiredMark } from "@/components/ui";
+import {
+  isCategorySelected,
+  normalizeProductImages,
+  productCategories,
+  toggleCategorySelection,
+} from "@/domain/products";
 import { createProduct } from "@/domain/store";
 import {
-  hasFieldErrors,
+  firstFieldError,
   validateProduct,
   validateProductFields,
 } from "@/domain/validation";
@@ -35,20 +40,13 @@ import {
   useProductsQuery,
 } from "@/queries/productQueries";
 import { useStoreScope } from "@/queries/useStoreScope";
+import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C } from "@/theme";
+import type { ThemeColors } from "@/theme";
 import { count } from "@/utils/format";
 import { sanitizeDecimalInput, sanitizeIntegerInput } from "@/utils/numbers";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-
-type TouchedFields = {
-  name?: boolean;
-  price?: boolean;
-  category?: boolean;
-  stock?: boolean;
-  image?: boolean;
-};
 
 const STOCK_MODES = ["single", "multi"] as const;
 const STOCK_LABELS = { single: "Pieza única", multi: "Con stock" };
@@ -58,6 +56,9 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
   const createProductMutation = useCreateProductMutation();
   const { isFixture, withFreshToken } = useStoreScope();
   const notify = useNotify();
+  const colors = useThemeColors();
+  const groupedStyles = useGroupedStyles();
+  const s = useThemedStyles(createStyles);
   const [productName, setProductName] = useState("");
   const [price, setPrice] = useState("");
   const [category, setCategory] = useState("");
@@ -66,7 +67,6 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
   const [images, setImages] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [touched, setTouched] = useState<TouchedFields>({});
   const [submitted, setSubmitted] = useState(false);
   const busy = useRef(false);
 
@@ -77,26 +77,6 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
     () => productCategories(products).slice(0, 6),
     [products],
   );
-
-  const fieldErrors = useMemo(
-    () =>
-      validateProductFields({
-        name: productName,
-        price,
-        category,
-        image: images[0] ?? "",
-        images,
-        stock: effectiveStock,
-      }),
-    [productName, price, category, images, effectiveStock],
-  );
-
-  const visibleError = (field: keyof TouchedFields) =>
-    submitted || touched[field] ? fieldErrors[field] : undefined;
-
-  const markTouched = useCallback((field: keyof TouchedFields) => {
-    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
-  }, []);
 
   const choosePhoto = async (source: "gallery" | "camera") => {
     if (busy.current || remainingSlots <= 0) return;
@@ -109,7 +89,6 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
       );
       if (picked.length > 0) {
         setImages((prev) => normalizeProductImages([...prev, ...picked]));
-        markTouched("image");
       }
     } catch (cause) {
       errorFeedback();
@@ -128,7 +107,6 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
   const removePhoto = (index: number) => {
     selectionFeedback();
     setImages((prev) => prev.filter((_, idx) => idx !== index));
-    markTouched("image");
   };
 
   const saveProduct = async () => {
@@ -142,8 +120,18 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
       images,
       stock: effectiveStock,
     };
-    const errors = validateProductFields(input);
-    if (hasFieldErrors(errors)) return;
+    const fieldError = firstFieldError(validateProductFields(input), [
+      "image",
+      "name",
+      "price",
+      "category",
+      "stock",
+    ]);
+    if (fieldError) {
+      errorFeedback();
+      notify(fieldError, "error");
+      return;
+    }
     const result = validateProduct(input);
     if (!result.ok) {
       errorFeedback();
@@ -181,10 +169,7 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
     notify("Producto agregado al catálogo.");
   };
 
-  const imageError = visibleError("image");
-  const detailError =
-    visibleError("name") ?? visibleError("price") ?? visibleError("category");
-  const stockError = visibleError("stock");
+  const imageMissing = submitted && images.length === 0;
   const stockCount = Number(stock) || 0;
 
   return (
@@ -198,14 +183,14 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
             onPress={() => void choosePhoto("gallery")}
             style={({ pressed }) => [
               s.photo,
-              !!imageError && s.photoError,
+              imageMissing && s.photoError,
               pressed && s.pressed,
             ]}
           >
             <Icon
               name="camera-outline"
               size={34}
-              color={imageError ? C.danger : C.accent}
+              color={imageMissing ? colors.danger : colors.accent}
             />
           </Pressable>
         ) : (
@@ -248,7 +233,7 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
                   pressed && s.pressed,
                 ]}
               >
-                <Icon name="add" size={26} color={C.accent} />
+                <Icon name="add" size={26} color={colors.accent} />
               </Pressable>
             ) : null}
           </View>
@@ -281,33 +266,32 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
           </Pressable>
         </View>
         <Text style={s.photoHint}>
-          {images.length}/{PRODUCT_IMAGES_MAX} fotos · se optimizan automáticamente
+          Fotos
+          <RequiredMark /> · {images.length}/{PRODUCT_IMAGES_MAX} · se optimizan
+          automáticamente
         </Text>
-        <FieldError message={imageError} />
       </View>
 
       <View style={s.section}>
         <GroupedSection>
-          <GroupedField label="Nombre">
+          <GroupedField label="Nombre" required>
             <TextInput
               accessibilityLabel="Nombre del producto"
               value={productName}
               onChangeText={setProductName}
-              onBlur={() => markTouched("name")}
               maxLength={PRODUCT_NAME_MAX}
               placeholder="Sombrero de palma"
-              placeholderTextColor={C.tertiary}
+              placeholderTextColor={colors.tertiary}
               style={groupedStyles.input}
             />
           </GroupedField>
-          <GroupedField label="Precio">
+          <GroupedField label="Precio" required>
             <TextInput
               accessibilityLabel="Precio de venta"
               value={price}
               onChangeText={(text) => setPrice(sanitizeDecimalInput(text))}
-              onBlur={() => markTouched("price")}
               placeholder="$0.00"
-              placeholderTextColor={C.tertiary}
+              placeholderTextColor={colors.tertiary}
               keyboardType="decimal-pad"
               style={groupedStyles.input}
             />
@@ -319,7 +303,7 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
               onChangeText={setCategory}
               maxLength={CATEGORY_MAX}
               placeholder="Otros"
-              placeholderTextColor={C.tertiary}
+              placeholderTextColor={colors.tertiary}
               style={groupedStyles.input}
             />
           </GroupedField>
@@ -330,16 +314,15 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
               <Chip
                 key={cat}
                 label={cat}
-                selected={category.trim().toLowerCase() === cat.toLowerCase()}
+                selected={isCategorySelected(category, cat)}
                 onPress={() => {
                   selectionFeedback();
-                  setCategory(cat);
+                  setCategory((current) => toggleCategorySelection(current, cat));
                 }}
               />
             ))}
           </View>
         )}
-        <FieldError message={detailError} />
       </View>
 
       <View style={s.section}>
@@ -377,7 +360,6 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
                       onPress={() => {
                         selectionFeedback();
                         setStock(sanitizeIntegerInput(String(Math.max(1, stockCount - 1))));
-                        markTouched("stock");
                       }}
                       style={({ pressed }) => [
                         s.stepBtn,
@@ -385,7 +367,7 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
                         stockCount <= 1 && s.disabled,
                       ]}
                     >
-                      <Icon name="remove" size={18} color={C.dark} />
+                      <Icon name="remove" size={18} color={colors.dark} />
                     </Pressable>
                     <View style={s.stepDivider} />
                     <Pressable
@@ -395,7 +377,6 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
                       onPress={() => {
                         selectionFeedback();
                         setStock(String(Math.min(STOCK_MAX, stockCount + 1)));
-                        markTouched("stock");
                       }}
                       style={({ pressed }) => [
                         s.stepBtn,
@@ -403,7 +384,7 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
                         stockCount >= STOCK_MAX && s.disabled,
                       ]}
                     >
-                      <Icon name="add" size={18} color={C.dark} />
+                      <Icon name="add" size={18} color={colors.dark} />
                     </Pressable>
                   </View>
                 </View>
@@ -411,7 +392,6 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
             />
           )}
         </GroupedSection>
-        <FieldError message={stockError} />
       </View>
 
       <Btn
@@ -423,7 +403,8 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   section: { gap: 8 },
   photoBlock: { alignItems: "center", gap: 10 },
   photo: {
@@ -510,4 +491,4 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   stepDivider: { width: 1, height: 18, backgroundColor: C.tertiary },
-});
+  });

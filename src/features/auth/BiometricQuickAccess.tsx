@@ -7,8 +7,9 @@ import {
   successFeedback,
 } from "@/services/feedback";
 import { useAuthActions, useAuthBiometrics } from "@/state/AuthProvider";
+import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C } from "@/theme";
+import type { ThemeColors } from "@/theme";
 import { initials } from "@/utils/format";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -17,12 +18,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 export function BiometricQuickAccess({
   busy,
   onBusyChange,
-  background = C.surface,
+  background,
 }: {
   busy: boolean;
   onBusyChange: (busy: boolean) => void;
   background?: string;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const auth = useAuthActions();
   const biometrics = useAuthBiometrics();
   const notify = useNotify();
@@ -90,13 +93,13 @@ export function BiometricQuickAccess({
         disabled={busy}
         onPress={() => void handleBiometrics()}
         scale={0.98}
-        style={[s.bioCard, { backgroundColor: background }]}
+        style={[s.bioCard, { backgroundColor: background ?? colors.surface }]}
       >
         <View style={s.bioIcon}>
           <Icon
             name={biometrics.capability.icon}
             size={22}
-            color={C.accent}
+            color={colors.accent}
           />
         </View>
         <View style={s.flex}>
@@ -109,7 +112,7 @@ export function BiometricQuickAccess({
               : "Acceso rápido a tu cuenta guardada"}
           </Text>
         </View>
-        <Icon name="chevron-forward" size={18} color={C.muted} />
+        <Icon name="chevron-forward" size={18} color={colors.muted} />
       </PressableScale>
 
       <BottomSheet
@@ -155,7 +158,7 @@ export function BiometricQuickAccess({
                   {account.owner}
                 </Text>
               </View>
-              <Icon name="chevron-forward" size={16} color={C.muted} />
+              <Icon name="chevron-forward" size={16} color={colors.muted} />
             </PressableScale>
           ))}
         </View>
@@ -164,7 +167,8 @@ export function BiometricQuickAccess({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   bioCard: {
     flexDirection: "row",
@@ -230,4 +234,4 @@ const s = StyleSheet.create({
   avatarText: { fontSize: 13, fontWeight: "700", color: C.accent },
   accountStore: { fontSize: 15, fontWeight: "700", color: C.dark },
   accountOwner: { fontSize: 13, color: C.secondary },
-});
+  });

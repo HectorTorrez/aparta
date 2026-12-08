@@ -7,7 +7,8 @@ import { Btn, ProgressFill } from "../components/ui";
 import type { Snapshot } from "../domain/clientSnapshot";
 import { balance, isOverdue, paid, progress } from "../domain/reservations";
 import { PaymentHistory } from "../features/reservations/PaymentSummary";
-import { C, WALLET_COLORS } from "../theme";
+import { useIsDark, useThemedStyles } from "../state/ThemeProvider";
+import { WALLET_COLORS, type ThemeColors } from "../theme";
 import { dateLabel, dateTimeLabel, longDateLabel, today } from "../utils/dates";
 import { fitFontSize, initials, money } from "../utils/format";
 import { stableIndex } from "../utils/hash";
@@ -19,6 +20,8 @@ export function ClientView({
   publicView: Snapshot;
   onBack?: () => void;
 }) {
+  const isDark = useIsDark();
+  const s = useThemedStyles(createStyles);
   const { reservation, product, store, generated } = publicView;
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const showPhoto = Boolean(product.image) && failedImage !== product.image;
@@ -65,7 +68,7 @@ export function ClientView({
   );
   return (
     <SafeAreaView style={s.root}>
-      <StatusBar style="dark" />
+      <StatusBar style={isDark ? "light" : "dark"} />
       <ScrollView contentContainerStyle={s.content}>
         <View style={s.page}>
           <View style={s.storeRow}>
@@ -136,7 +139,8 @@ export function ClientView({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   root: { flex: 1, backgroundColor: C.bg },
   content: { padding: 16, paddingBottom: 40, alignItems: "center" },
   page: { width: "100%", maxWidth: 480, gap: 18 },
@@ -236,4 +240,4 @@ const s = StyleSheet.create({
     color: C.secondary,
     paddingHorizontal: 16,
   },
-});
+  });

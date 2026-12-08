@@ -1,0 +1,155 @@
+{
+  "version": "2.8",
+  "children": [
+    {
+      "id": "aparta-icon-light",
+      "type": "frame",
+      "name": "App Icon — Light (1024x1024)",
+      "x": 0,
+      "y": 0,
+      "width": 1024,
+      "height": 1024,
+      "clip": true,
+      "fill": "#1C1B1A",
+      "children": [
+        {
+          "id": "light-tag-body",
+          "type": "path",
+          "name": "Tag Silhouette",
+          "x": 314,
+          "y": 226,
+          "width": 396,
+          "height": 572,
+          "geometry": "M152 0 L244 0 C264 0 283 9 296 24 L380 122 C390 134 396 150 396 166 L396 508 C396 543 367 572 332 572 L64 572 C29 572 0 543 0 508 L0 166 C0 150 6 134 16 122 L100 24 C113 9 132 0 152 0 Z",
+          "fill": "#F4EFE6"
+        },
+        {
+          "id": "light-tag-eyelet",
+          "type": "ellipse",
+          "name": "Tag Eyelet",
+          "x": 464,
+          "y": 316,
+          "width": 96,
+          "height": 96,
+          "fill": "#1C1B1A"
+        }
+      ]
+    },
+    {
+      "id": "aparta-icon-dark",
+      "type": "frame",
+      "name": "App Icon — Dark (1024x1024)",
+      "x": 1124,
+      "y": 0,
+      "width": 1024,
+      "height": 1024,
+      "clip": true,
+      "fill": "#111112",
+      "children": [
+        {
+          "id": "dark-tag-body",
+          "type": "path",
+          "name": "Tag Silhouette",
+          "x": 314,
+          "y": 226,
+          "width": 396,
+          "height": 572,
+          "geometry": "M152 0 L244 0 C264 0 283 9 296 24 L380 122 C390 134 396 150 396 166 L396 508 C396 543 367 572 332 572 L64 572 C29 572 0 543 0 508 L0 166 C0 150 6 134 16 122 L100 24 C113 9 132 0 152 0 Z",
+          "fill": "#F4EFE6"
+        },
+        {
+          "id": "dark-tag-eyelet",
+          "type": "ellipse",
+          "name": "Tag Eyelet",
+          "x": 464,
+          "y": 316,
+          "width": 96,
+          "height": 96,
+          "fill": "#111112"
+        }
+      ]
+    },
+    {
+      "id": "aparta-icon-tinted",
+      "type": "frame",
+      "name": "App Icon — Tinted (1024x1024)",
+      "x": 2248,
+      "y": 0,
+      "width": 1024,
+      "height": 1024,
+      "clip": true,
+      "fill": "#000000",
+      "children": [
+        {
+          "id": "tinted-tag-body",
+          "type": "path",
+          "name": "Tag Silhouette",
+          "x": 314,
+          "y": 226,
+          "width": 396,
+          "height": 572,
+          "geometry": "M152 0 L244 0 C264 0 283 9 296 24 L380 122 C390 134 396 150 396 166 L396 508 C396 543 367 572 332 572 L64 572 C29 572 0 543 0 508 L0 166 C0 150 6 134 16 122 L100 24 C113 9 132 0 152 0 Z",
+          "fill": "#FFFFFF"
+        },
+        {
+          "id": "tinted-tag-eyelet",
+          "type": "ellipse",
+          "name": "Tag Eyelet",
+          "x": 464,
+          "y": 316,
+          "width": 96,
+          "height": 96,
+          "fill": "#000000"
+        }
+      ]
+    },
+    {
+      "id": "aparta-icon-android-safe",
+      "type": "frame",
+      "name": "Android Adaptive Safe Zone (1024x1024)",
+      "x": 3372,
+      "y": 0,
+      "width": 1024,
+      "height": 1024,
+      "clip": true,
+      "fill": "#1C1B1A",
+      "children": [
+        {
+          "id": "safe-zone-guide",
+          "type": "ellipse",
+          "name": "66% Safe Zone Guide",
+          "x": 174,
+          "y": 174,
+          "width": 676,
+          "height": 676,
+          "stroke": {
+            "align": "inside",
+            "thickness": 4,
+            "fill": "#F4EFE633"
+          }
+        },
+        {
+          "id": "android-tag-body",
+          "type": "path",
+          "name": "Tag Silhouette",
+          "x": 314,
+          "y": 226,
+          "width": 396,
+          "height": 572,
+          "geometry": "M152 0 L244 0 C264 0 283 9 296 24 L380 122 C390 134 396 150 396 166 L396 508 C396 543 367 572 332 572 L64 572 C29 572 0 543 0 508 L0 166 C0 150 6 134 16 122 L100 24 C113 9 132 0 152 0 Z",
+          "fill": "#F4EFE6"
+        },
+        {
+          "id": "android-tag-eyelet",
+          "type": "ellipse",
+          "name": "Tag Eyelet",
+          "x": 464,
+          "y": 316,
+          "width": 96,
+          "height": 96,
+          "fill": "#1C1B1A"
+        }
+      ]
+    }
+  ]
+}

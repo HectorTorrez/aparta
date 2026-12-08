@@ -29,7 +29,8 @@ import {
   useReservationsQuery,
 } from "../queries/reservationQueries";
 import { useFixture } from "../state/fixtureMode";
-import { C, TAB_BAR_CLEARANCE } from "../theme";
+import { useThemeColors, useThemedStyles } from "../state/ThemeProvider";
+import { TAB_BAR_CLEARANCE, type ThemeColors } from "../theme";
 import { today } from "../utils/dates";
 import { count, initials, money } from "../utils/format";
 import { avatarColor } from "./avatarColor";
@@ -44,6 +45,8 @@ const ClientRow = memo(function ClientRow({
   profile: ClientProfile;
   onSelect: (key: string) => void;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const line = clientStatusLine(profile);
   const settled = profile.owed === 0;
   const hasReservations = profile.reservations.length > 0;
@@ -81,12 +84,15 @@ const ClientRow = memo(function ClientRow({
       >
         {amountLabel}
       </Text>
-      <Icon name="chevron-forward" size={16} color={C.tertiary} />
+      <Icon name="chevron-forward" size={16} color={colors.tertiary} />
     </Pressable>
   );
 });
 
-const Separator = () => <View style={s.separator} />;
+function Separator() {
+  const s = useThemedStyles(createStyles);
+  return <View style={s.separator} />;
+}
 
 export function ClientsScreen({
   onSelect,
@@ -94,6 +100,8 @@ export function ClientsScreen({
   onSelect: (key: string) => void;
 }) {
   const fixture = useFixture();
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const clientsQuery = useClientsQuery();
   const reservationsQuery = useReservationsQuery();
   const clients = clientsQuery.data ?? EMPTY_CLIENTS;
@@ -182,7 +190,7 @@ export function ClientsScreen({
         <RefreshControl
           refreshing={refreshing}
           onRefresh={() => void handleRefresh()}
-          tintColor={C.accent}
+          tintColor={colors.accent}
         />
       }
       renderSectionHeader={({ section }) => (
@@ -199,12 +207,12 @@ export function ClientsScreen({
             · {count(groups.withBalance.length)} con saldo pendiente
           </Text>
           <View style={s.search}>
-            <Icon name="search" size={17} color={C.muted} />
+            <Icon name="search" size={17} color={colors.muted} />
             <TextInput
               accessibilityLabel="Buscar clientes"
               style={s.input}
               placeholder="Buscar por nombre o teléfono"
-              placeholderTextColor={C.muted}
+              placeholderTextColor={colors.muted}
               value={query}
               onChangeText={setQuery}
               returnKeyType="search"
@@ -216,7 +224,7 @@ export function ClientsScreen({
                 hitSlop={12}
                 onPress={() => setQuery("")}
               >
-                <Icon name="close-circle" size={17} color={C.muted} />
+                <Icon name="close-circle" size={17} color={colors.muted} />
               </Pressable>
             )}
           </View>
@@ -224,7 +232,7 @@ export function ClientsScreen({
       }
       ListEmptyComponent={
         <View style={s.empty}>
-          <Icon name="people-outline" size={40} color={C.tertiary} />
+          <Icon name="people-outline" size={40} color={colors.tertiary} />
           <Text style={s.emptyTitle}>
             {profiles.length === 0 ? "Aún no tienes clientes" : "Sin resultados"}
           </Text>
@@ -244,7 +252,8 @@ export function ClientsScreen({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   screen: { backgroundColor: C.surface },
   content: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: TAB_BAR_CLEARANCE },
   header: { gap: 12, paddingBottom: 4 },
@@ -335,4 +344,4 @@ const s = StyleSheet.create({
     alignSelf: "stretch",
     paddingTop: 12,
   },
-});
+  });

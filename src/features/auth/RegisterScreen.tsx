@@ -19,8 +19,9 @@ import {
   successFeedback,
 } from "@/services/feedback";
 import { useAuthActions } from "@/state/AuthProvider";
+import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C } from "@/theme";
+import type { ThemeColors } from "@/theme";
 import { initials } from "@/utils/format";
 import { router } from "expo-router";
 import {
@@ -49,6 +50,8 @@ type TouchedFields = {
 export function RegisterScreen() {
   const auth = useAuthActions();
   const notify = useNotify();
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const storeNameRef = useRef<ComponentRef<typeof TextInput>>(null);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
   const confirmRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -195,6 +198,7 @@ export function RegisterScreen() {
         <View style={s.card}>
           <Field
             label="Tu nombre"
+            required
             maxLength={PERSON_NAME_MAX}
             value={owner}
             set={setOwner}
@@ -210,6 +214,7 @@ export function RegisterScreen() {
           <Field
             inputRef={storeNameRef}
             label="Nombre de tu negocio"
+            required
             maxLength={STORE_NAME_MAX}
             value={storeName}
             set={setStoreName}
@@ -273,13 +278,14 @@ export function RegisterScreen() {
           </Text>
         </View>
         <View style={s.editBadge}>
-          <Icon name="create-outline" size={18} color={C.secondary} />
+          <Icon name="create-outline" size={18} color={colors.secondary} />
         </View>
       </Pressable>
 
       <View style={s.card}>
         <Field
           label="Correo electrónico"
+          required
           maxLength={EMAIL_MAX}
           value={email}
           set={setEmail}
@@ -297,6 +303,7 @@ export function RegisterScreen() {
         <PasswordField
           inputRef={passwordRef}
           label="Contraseña"
+          required
           maxLength={PASSWORD_MAX}
           value={password}
           onChange={setPassword}
@@ -311,6 +318,7 @@ export function RegisterScreen() {
         <PasswordField
           inputRef={confirmRef}
           label="Confirmar contraseña"
+          required
           maxLength={PASSWORD_MAX}
           value={confirmPassword}
           onChange={setConfirmPassword}
@@ -339,7 +347,8 @@ export function RegisterScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   previewBanner: {
     flexDirection: "row",
@@ -433,4 +442,4 @@ const s = StyleSheet.create({
   },
   footerText: { fontSize: 14, color: C.secondary },
   footerLink: { fontSize: 14, fontWeight: "700", color: C.dark },
-});
+  });

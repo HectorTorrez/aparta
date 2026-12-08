@@ -4,12 +4,17 @@ import type { PropsWithChildren } from "react";
 const mobileNativeCss = `
 html, body, #root {
   height: 100%;
-  background-color: #F6F5F0;
+  background-color: #F2F2F7;
   overscroll-behavior-y: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
+}
+@media (prefers-color-scheme: dark) {
+  html, body, #root {
+    background-color: #000000;
+  }
 }
 a, button, input, select, textarea, [role="button"], [role="tab"], [role="radio"] {
   touch-action: manipulation;

@@ -1,8 +1,10 @@
 import { NativeTabs } from "expo-router/native-tabs";
-import { C } from "../../src/theme";
+import { useThemeColors } from "../../src/state/ThemeProvider";
+
 export default function TabLayout() {
+  const colors = useThemeColors();
   return (
-    <NativeTabs tintColor={C.accent}>
+    <NativeTabs tintColor={colors.accent}>
       <NativeTabs.Trigger name="(home)">
         <NativeTabs.Trigger.Label>Hoy</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon

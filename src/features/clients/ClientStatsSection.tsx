@@ -3,16 +3,10 @@ import { StyleSheet, Text, View } from "react-native";
 import { AmountColumns, type AmountItem } from "../../components/AmountColumns";
 import { ProgressFill } from "../../components/ui";
 import type { ClientStats } from "../../domain/clientStats";
-import { C } from "../../theme";
+import { useThemeColors, useThemedStyles } from "../../state/ThemeProvider";
+import type { ThemeColors } from "../../theme";
 import { dateLabel } from "../../utils/dates";
 import { count, money } from "../../utils/format";
-
-const STATUS_COLORS = {
-  onTrack: C.accent,
-  overdue: C.danger,
-  ready: "#D97706",
-  delivered: "#3A3A3C",
-} as const;
 
 type StatusPill = {
   key: string;
@@ -25,13 +19,16 @@ function plural(value: number, singular: string, many: string) {
   return `${count(value)} ${value === 1 ? singular : many}`;
 }
 
-function buildStatusPills(stats: ClientStats): StatusPill[] {
+function buildStatusPills(
+  stats: ClientStats,
+  colors: ThemeColors,
+): StatusPill[] {
   const pills: StatusPill[] = [];
   if (stats.overdueCount > 0) {
     pills.push({
       key: "overdue",
       label: plural(stats.overdueCount, "vencido", "vencidos"),
-      color: STATUS_COLORS.overdue,
+      color: colors.danger,
       danger: true,
     });
   }
@@ -39,27 +36,28 @@ function buildStatusPills(stats: ClientStats): StatusPill[] {
     pills.push({
       key: "onTrack",
       label: `${count(stats.onTrackCount)} al día`,
-      color: STATUS_COLORS.onTrack,
+      color: colors.accent,
     });
   }
   if (stats.readyCount > 0) {
     pills.push({
       key: "ready",
       label: `${count(stats.readyCount)} por entregar`,
-      color: STATUS_COLORS.ready,
+      color: colors.warning,
     });
   }
   if (stats.deliveredCount > 0) {
     pills.push({
       key: "delivered",
       label: plural(stats.deliveredCount, "entregado", "entregados"),
-      color: STATUS_COLORS.delivered,
+      color: colors.delivered,
     });
   }
   return pills;
 }
 
 function DetailLine({ label, value }: { label: string; value: string }) {
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.detailRow}>
       <Text style={s.detailLabel}>{label}</Text>
@@ -75,6 +73,8 @@ export function ClientStatsSection({
   stats: ClientStats;
   currentYear: number;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const columns = useMemo<AmountItem[]>(
     () => [
       { label: "Total", value: money(stats.totalReserved) },
@@ -82,16 +82,16 @@ export function ClientStatsSection({
       {
         label: "Abonos",
         value: count(stats.paymentCount),
-        color: stats.paymentCount > 0 ? C.accent : undefined,
+        color: stats.paymentCount > 0 ? colors.accent : undefined,
       },
     ],
-    [stats.totalReserved, stats.averageTicket, stats.paymentCount],
+    [stats.totalReserved, stats.averageTicket, stats.paymentCount, colors.accent],
   );
 
   if (!stats.hasReservations) return null;
 
   const ratePercent = Math.round(stats.paymentRate * 100);
-  const pills = buildStatusPills(stats);
+  const pills = buildStatusPills(stats, colors);
   const details: { key: string; label: string; value: string }[] = [];
 
   if (stats.lastPayment) {
@@ -134,7 +134,7 @@ export function ClientStatsSection({
             <Text style={s.progressValue}>{ratePercent}%</Text>
           </View>
           <View style={s.track}>
-            <ProgressFill ratio={stats.paymentRate} color={C.accent} />
+            <ProgressFill ratio={stats.paymentRate} color={colors.accent} />
           </View>
           <Text style={s.progressCaption}>
             {money(stats.totalPaid)} de {money(stats.totalReserved)}
@@ -183,7 +183,8 @@ export function ClientStatsSection({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   section: { gap: 10 },
   sectionHead: {
     flexDirection: "row",
@@ -297,4 +298,4 @@ const s = StyleSheet.create({
     textAlign: "right",
     fontVariant: ["tabular-nums"],
   },
-});
+  });

@@ -19,8 +19,12 @@ import {
   useAuthSession,
 } from "../src/state/AuthProvider";
 import { useFixture } from "../src/state/fixtureMode";
+import {
+  ThemeProvider,
+  useIsDark,
+  useThemeColors,
+} from "../src/state/ThemeProvider";
 import { ToastProvider } from "../src/state/ToastProvider";
-import { C } from "../src/theme";
 
 const closeSheet = () =>
   router.canGoBack() ? router.back() : router.replace("/");
@@ -34,22 +38,28 @@ function RootNavigation() {
   const session = useAuthSession();
   const reduced = useReducedMotion();
   const fixture = useFixture();
+  const colors = useThemeColors();
+  const isDark = useIsDark();
   const ready = authReady;
   const signedIn = session !== null || fixture !== "real";
   const appAllowed = !ready || signedIn;
   const authAllowed = !ready || !signedIn;
 
   return (
-    <View style={s.root}>
-      <StatusBar style="dark" />
+    <View style={[s.root, { backgroundColor: colors.bg }]}>
+      <StatusBar style={isDark ? "light" : "dark"} />
       <Stack
         screenOptions={{
-          headerTintColor: C.accent,
+          headerTintColor: colors.accent,
           headerBackButtonDisplayMode: "minimal",
           headerShadowVisible: false,
-          headerStyle: { backgroundColor: C.bg },
-          headerTitleStyle: { color: C.dark, fontSize: 17, fontWeight: "600" },
-          contentStyle: { backgroundColor: C.bg },
+          headerStyle: { backgroundColor: colors.bg },
+          headerTitleStyle: {
+            color: colors.dark,
+            fontSize: 17,
+            fontWeight: "600",
+          },
+          contentStyle: { backgroundColor: colors.bg },
           animation: reduced ? "fade" : "default",
         }}
       >
@@ -132,13 +142,23 @@ function RootNavigation() {
         </Stack.Protected>
       </Stack>
       {!authReady && (
-        <View style={s.loadingOverlay}>
-          <ActivityIndicator color={C.accent} />
+        <View style={[s.loadingOverlay, { backgroundColor: colors.bg }]}>
+          <ActivityIndicator color={colors.accent} />
         </View>
       )}
       <Toast />
       <FixtureToggle />
     </View>
+  );
+}
+
+function PublicSlot() {
+  const isDark = useIsDark();
+  return (
+    <>
+      <StatusBar style={isDark ? "light" : "dark"} />
+      <Slot />
+    </>
   );
 }
 
@@ -148,21 +168,24 @@ export default function RootLayout() {
     return (
       <GestureHandlerRootView style={s.root}>
         <SafeAreaProvider>
-          <StatusBar style="dark" />
-          <Slot />
+          <ThemeProvider>
+            <PublicSlot />
+          </ThemeProvider>
         </SafeAreaProvider>
       </GestureHandlerRootView>
     );
   return (
     <GestureHandlerRootView style={s.root}>
       <SafeAreaProvider>
-        <ToastProvider>
-          <AuthProvider>
-            <QueryProvider>
-              <RootNavigation />
-            </QueryProvider>
-          </AuthProvider>
-        </ToastProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <QueryProvider>
+                <RootNavigation />
+              </QueryProvider>
+            </AuthProvider>
+          </ToastProvider>
+        </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
@@ -179,6 +202,5 @@ const s = StyleSheet.create({
     zIndex: 50,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: C.bg,
   },
 });

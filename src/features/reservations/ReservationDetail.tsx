@@ -38,8 +38,9 @@ import {
 } from "@/queries/reservationQueries";
 import { useStoreScope } from "@/queries/useStoreScope";
 import { useFixture } from "@/state/fixtureMode";
+import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C } from "@/theme";
+import type { ThemeColors } from "@/theme";
 import { today } from "@/utils/dates";
 import { fitFontSize } from "@/utils/format";
 import { router } from "expo-router";
@@ -80,6 +81,7 @@ function confirmDestructive(title: string, message: string, onConfirm: () => voi
 
 function MissingReservation() {
   const insets = useSafeAreaInsets();
+  const s = useThemedStyles(createStyles);
   return (
     <View style={[s.missing, { paddingTop: insets.top + 60 }]}>
       <Text style={s.missingText}>No encontramos este apartado.</Text>
@@ -99,6 +101,7 @@ function DetailHero({
   images: string[];
   onSelectImage: (uri: string) => void;
 }) {
+  const s = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -166,6 +169,7 @@ function DetailTitle({
   client: string;
   view: ReservationDetailView;
 }) {
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.titleBlock}>
       <View style={s.titleRow}>
@@ -182,6 +186,8 @@ function DetailTitle({
 }
 
 function BalanceSummary({ view }: { view: ReservationDetailView }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.balance}>
       <View style={s.balanceRow}>
@@ -199,7 +205,7 @@ function BalanceSummary({ view }: { view: ReservationDetailView }) {
         {view.paidLine ? <Text style={s.balanceOf}>{view.paidLine}</Text> : null}
       </View>
       <View style={s.track}>
-        <ProgressFill ratio={view.progress} color={C.accent} />
+        <ProgressFill ratio={view.progress} color={colors.accent} />
       </View>
     </View>
   );
@@ -216,6 +222,7 @@ function DetailActions({
   onDeliver: () => void;
   onMessage: () => void;
 }) {
+  const s = useThemedStyles(createStyles);
   if (view.primaryAction === "none") return null;
   const primaryLabel =
     view.primaryAction === "pay" ? "Registrar abono" : "Marcar como entregado";
@@ -325,6 +332,8 @@ function ReservationDetailContent({
   onRefresh: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const [viewerUri, setViewerUri] = useState<string | null>(null);
   const view = describeReservationDetail(item, product, today());
   const handlers = useReservationHandlers(item, product);
@@ -354,7 +363,7 @@ function ReservationDetailContent({
             onMessage={handlers.sendWhatsApp}
           />
 
-          <GroupedSection background={C.bg}>
+          <GroupedSection background={colors.wash}>
             <GroupedRow label="Entrega" value={view.deliveryLabel} />
             <GroupedRow label="WhatsApp" value={view.phoneLabel} />
             <GroupedRow label="Folio" value={item.id} />
@@ -363,7 +372,7 @@ function ReservationDetailContent({
 
           <PaymentHistory item={item} />
 
-          <GroupedSection background={C.bg}>
+          <GroupedSection background={colors.wash}>
             <GroupedRow
               label="Compartir resumen"
               icon="share-outline"
@@ -373,7 +382,7 @@ function ReservationDetailContent({
             <GroupedRow
               label="Cancelar apartado"
               icon="trash-outline"
-              iconColor={C.danger}
+              iconColor={colors.danger}
               danger
               onPress={handlers.confirmCancel}
               chevron={false}
@@ -443,6 +452,7 @@ function GlassButton({
   label: string;
   onPress: () => void;
 }) {
+  const s = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -456,7 +466,8 @@ function GlassButton({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   root: { flex: 1, backgroundColor: C.surface },
   scrollContent: { flexGrow: 1 },
   missing: { flex: 1, alignItems: "center", gap: 12, backgroundColor: C.surface },
@@ -594,4 +605,4 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   glassPressed: { opacity: 0.7, transform: [{ scale: 0.95 }] },
-});
+  });

@@ -3,8 +3,9 @@ import { validateForgotPasswordEmail } from "@/domain/auth";
 import { EMAIL_MAX } from "@/domain/limits";
 import { errorFeedback, successFeedback } from "@/services/feedback";
 import { useAuthActions } from "@/state/AuthProvider";
+import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { C } from "@/theme";
+import type { ThemeColors } from "@/theme";
 import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -15,6 +16,8 @@ const backToLogin = () => router.back();
 export function ForgotPasswordScreen() {
   const auth = useAuthActions();
   const notify = useNotify();
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const [email, setEmail] = useState("");
   const [touched, setTouched] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -57,7 +60,7 @@ export function ForgotPasswordScreen() {
       >
         <View style={s.successCard}>
           <View style={s.successIcon}>
-            <Icon name="mail-open-outline" size={28} color={C.green} />
+            <Icon name="mail-open-outline" size={28} color={colors.green} />
           </View>
           <Text style={s.sentEmail}>{email.trim().toLowerCase()}</Text>
           <Btn
@@ -85,6 +88,7 @@ export function ForgotPasswordScreen() {
       <View style={s.card}>
         <Field
           label="Correo electrónico"
+          required
           maxLength={EMAIL_MAX}
           value={email}
           set={setEmail}
@@ -110,7 +114,8 @@ export function ForgotPasswordScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   card: {
     backgroundColor: C.surface,
     borderRadius: 14,
@@ -138,4 +143,4 @@ const s = StyleSheet.create({
     color: C.dark,
     textAlign: "center",
   },
-});
+  });

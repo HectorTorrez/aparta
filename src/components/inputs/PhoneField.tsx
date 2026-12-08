@@ -8,7 +8,12 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { C, commonStyles } from "../../theme";
+import {
+  useCommonStyles,
+  useThemeColors,
+  useThemedStyles,
+} from "../../state/ThemeProvider";
+import type { ThemeColors } from "../../theme";
 import {
   COUNTRY_CODES,
   DEFAULT_DIAL_CODE,
@@ -22,8 +27,8 @@ import {
 import { containsSearch, normalizeSearch } from "../../utils/search";
 import { BottomSheet } from "../BottomSheet";
 import { GroupedField } from "../grouped";
-import { groupedStyles } from "../groupedStyles";
-import { FieldError, Icon, IconButton } from "../ui";
+import { useGroupedStyles } from "../groupedStyles";
+import { FieldError, Icon, IconButton, RequiredMark } from "../ui";
 
 const countryKey = (item: CountryCode) => `${item.code}-${item.dialCode}`;
 const SELECTED_STATE = { selected: true } as const;
@@ -38,6 +43,7 @@ const CountryRow = memo(function CountryRow({
   active: boolean;
   onSelect: (dialCode: string) => void;
 }) {
+  const s = useThemedStyles(createStyles);
   const handlePress = useCallback(() => {
     onSelect(item.dialCode);
   }, [onSelect, item.dialCode]);
@@ -76,6 +82,8 @@ function CountryCodeModal({
   onSelect: (dialCode: string) => void;
   onClose: () => void;
 }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState("");
 
@@ -141,13 +149,13 @@ function CountryCodeModal({
         />
       </View>
       <View style={s.searchBox}>
-        <Icon name="search" size={16} color={C.muted} />
+        <Icon name="search" size={16} color={colors.muted} />
         <TextInput
           accessibilityLabel="Buscar país o código"
           value={query}
           onChangeText={setQuery}
           placeholder="Buscar país o código (ej. México, +1)"
-          placeholderTextColor={C.muted}
+          placeholderTextColor={colors.muted}
           autoCorrect={false}
           style={s.searchInput}
         />
@@ -158,7 +166,7 @@ function CountryCodeModal({
             hitSlop={8}
             onPress={() => setQuery("")}
           >
-            <Icon name="close-circle" size={18} color={C.muted} />
+            <Icon name="close-circle" size={18} color={colors.muted} />
           </Pressable>
         ) : null}
       </View>
@@ -170,7 +178,7 @@ function CountryCodeModal({
           onPress={() => handleChoose(numericQuery)}
           style={({ pressed }) => [s.customRow, pressed && s.pressed]}
         >
-          <Icon name="globe-outline" size={20} color={C.accent} />
+          <Icon name="globe-outline" size={20} color={colors.accent} />
           <Text style={s.customText}>Usar código +{numericQuery}</Text>
         </Pressable>
       ) : null}
@@ -197,15 +205,21 @@ export function PhoneField({
   value,
   onChange,
   error,
+  required = false,
   onBlur,
   variant = "standalone",
 }: {
   value: string;
   onChange: (value: string) => void;
   error?: string;
+  required?: boolean;
   onBlur?: () => void;
   variant?: "standalone" | "row";
 }) {
+  const colors = useThemeColors();
+  const commonStyles = useCommonStyles();
+  const groupedStyles = useGroupedStyles();
+  const s = useThemedStyles(createStyles);
   const [focused, setFocused] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [dialCode, setDialCode] = useState(
@@ -260,14 +274,14 @@ export function PhoneField({
       <Text style={variant === "row" ? s.rowPrefix : s.prefix}>
         +{activeDialCode}
       </Text>
-      <Icon name="chevron-down" size={14} color={C.secondary} />
+      <Icon name="chevron-down" size={14} color={colors.secondary} />
     </Pressable>
   );
 
   if (variant === "row") {
     return (
       <>
-        <GroupedField label="WhatsApp">
+        <GroupedField label="WhatsApp" required={required}>
           {dialButton}
           <TextInput
             accessibilityLabel={`Número de WhatsApp, código +${activeDialCode}`}
@@ -275,7 +289,7 @@ export function PhoneField({
             onChangeText={handleTextChange}
             onBlur={onBlur}
             placeholder={placeholder}
-            placeholderTextColor={C.tertiary}
+            placeholderTextColor={colors.tertiary}
             keyboardType="phone-pad"
             textContentType="telephoneNumber"
             autoComplete="tel"
@@ -296,8 +310,11 @@ export function PhoneField({
   return (
     <View style={s.group}>
       <View style={s.labelRow}>
-        <Text style={commonStyles.fieldLabel}>WhatsApp</Text>
-        <Text style={s.optionalTag}>Opcional</Text>
+        <Text style={commonStyles.fieldLabel}>
+          WhatsApp
+          {required ? <RequiredMark /> : null}
+        </Text>
+        {!required && <Text style={s.optionalTag}>Opcional</Text>}
       </View>
       <View
         style={[
@@ -318,7 +335,7 @@ export function PhoneField({
             onBlur?.();
           }}
           placeholder={placeholder}
-          placeholderTextColor={C.muted}
+          placeholderTextColor={colors.muted}
           keyboardType="phone-pad"
           textContentType="telephoneNumber"
           autoComplete="tel"
@@ -334,7 +351,7 @@ export function PhoneField({
               onPress={() => onChange("")}
               style={s.clearButton}
             >
-              <Icon name="close-circle" size={18} color={C.muted} />
+              <Icon name="close-circle" size={18} color={colors.muted} />
             </Pressable>
           )}
         </View>
@@ -356,7 +373,8 @@ export function PhoneField({
   );
 }
 
-const s = StyleSheet.create({
+const createStyles = (C: ThemeColors) =>
+  StyleSheet.create({
   group: { gap: 7 },
   labelRow: {
     flexDirection: "row",
@@ -434,7 +452,7 @@ const s = StyleSheet.create({
     width: 36,
     height: 5,
     borderRadius: 3,
-    backgroundColor: "#C7C7CC",
+    backgroundColor: C.handle,
   },
   sheetHeader: {
     flexDirection: "row",
@@ -503,4 +521,4 @@ const s = StyleSheet.create({
     textAlign: "center",
     paddingVertical: 20,
   },
-});
+  });
