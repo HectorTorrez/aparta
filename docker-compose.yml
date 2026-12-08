@@ -30,9 +30,13 @@ services:
       DATABASE_URL: postgres://aparta:aparta_dev_password@postgres:5432/aparta?sslmode=disable
       JWT_SECRET: aparta-dev-jwt-secret-change-in-production
       APPLE_CLIENT_IDS: com.aparta.app,host.exp.Exponent
+      UPLOAD_DIR: /data/uploads
       SEED_DEMO: "true"
     ports:
       - "8080:8080"
+    volumes:
+      - aparta_uploads:/data/uploads
 
 volumes:
   aparta_pgdata:
+  aparta_uploads:

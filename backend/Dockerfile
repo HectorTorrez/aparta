@@ -6,7 +6,10 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /aparta-api ./cmd/api
 
 FROM alpine:3.21
-RUN apk add --no-cache ca-certificates && adduser -D -H -u 10001 aparta
+RUN apk add --no-cache ca-certificates \
+  && adduser -D -H -u 10001 aparta \
+  && mkdir -p /data/uploads \
+  && chown -R aparta:aparta /data
 COPY --from=builder /aparta-api /aparta-api
 USER aparta
 EXPOSE 8080
