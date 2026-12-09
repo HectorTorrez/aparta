@@ -13,6 +13,7 @@ import (
 	"aparta/backend/internal/config"
 	"aparta/backend/internal/db"
 	"aparta/backend/internal/httpx"
+	"aparta/backend/internal/mail"
 	"aparta/backend/internal/seed"
 	"aparta/backend/internal/store"
 )
@@ -58,6 +59,8 @@ func main() {
 
 	authRepo := auth.NewPostgresRepository(pool)
 	authService := auth.NewService(authRepo, tokens, appleVerifier, logger, !cfg.IsProduction())
+	configureAppleTokens(authService, cfg, logger)
+	configurePasswordResetMail(authService, cfg, logger)
 	authRateLimiter := httpx.NewRateLimiter(30, 15)
 	authHandler := auth.NewHandler(authService, tokens, authRateLimiter, logger)
 
@@ -106,4 +109,35 @@ func main() {
 	if err := server.Shutdown(shutdownCtx); err != nil {
 		logger.Error("graceful shutdown error", "error", err)
 	}
+}
+
+func configureAppleTokens(service *auth.Service, cfg config.Config, logger *slog.Logger) {
+	if !cfg.AppleTokensConfigured() {
+		logger.Warn("apple token revocation disabled: set APPLE_TEAM_ID, APPLE_KEY_ID and APPLE_PRIVATE_KEY")
+		return
+	}
+	client, err := auth.NewAppleRESTClient(auth.AppleCredentials{
+		TeamID:        cfg.AppleTeamID,
+		KeyID:         cfg.AppleKeyID,
+		ClientID:      cfg.AppleTokenClientID,
+		PrivateKeyPEM: cfg.ApplePrivateKey,
+	})
+	if err != nil {
+		logger.Error("apple token client setup failed", "error", err)
+		return
+	}
+	service.WithAppleTokens(client)
+}
+
+func configurePasswordResetMail(service *auth.Service, cfg config.Config, logger *slog.Logger) {
+	if !cfg.MailConfigured() {
+		logger.Warn("password reset email disabled: set RESEND_API_KEY and MAIL_FROM")
+		return
+	}
+	mailer, err := mail.NewResendMailer(cfg.ResendAPIKey, cfg.MailFrom)
+	if err != nil {
+		logger.Error("resend mailer setup failed", "error", err)
+		return
+	}
+	service.WithPasswordResetMailer(mailer, cfg.PasswordResetURL)
 }

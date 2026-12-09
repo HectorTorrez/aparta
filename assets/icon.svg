@@ -2,18 +2,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
     <radialGradient id="bg" cx="25%" cy="15%" r="95%" fx="25%" fy="15%">
-      <stop offset="0%" stop-color="#E5503A"/>
-      <stop offset="100%" stop-color="#A9220F"/>
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="48%" stop-color="#0369A1"/>
+      <stop offset="100%" stop-color="#074B73"/>
     </radialGradient>
     <filter id="objShadow" x="-30%" y="-30%" width="160%" height="180%">
-      <feDropShadow dx="0" dy="36" stdDeviation="24" flood-color="#5A0E04" flood-opacity="0.40"/>
+      <feDropShadow dx="0" dy="36" stdDeviation="24" flood-color="#02243A" flood-opacity="0.42"/>
     </filter>
   </defs>
   <clipPath id="clip"><rect width="1024" height="1024" rx="230" ry="230"/></clipPath><g clip-path="url(#clip)">
     <rect width="1024" height="1024" fill="url(#bg)"/>
-    <rect x="350" y="570" width="324" height="324" rx="76" ry="76" fill="none" stroke="#FFF4E8" stroke-opacity="0.65" stroke-width="16" stroke-dasharray="44 32"/>
+    <rect x="350" y="570" width="324" height="324" rx="76" ry="76" fill="none" stroke="#F8FAFC" stroke-opacity="0.72" stroke-width="16" stroke-dasharray="44 32"/>
     <g filter="url(#objShadow)">
-      <rect x="364" y="144" width="340" height="340" rx="84" ry="84" fill="#FFF4E8" transform="rotate(-7 534 314)"/>
+      <rect x="364" y="144" width="340" height="340" rx="84" ry="84" fill="#F8FAFC" transform="rotate(-7 534 314)"/>
     </g>
   </g>
 </svg>

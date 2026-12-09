@@ -138,6 +138,16 @@ export async function requestPasswordReset(email: string): Promise<void> {
   });
 }
 
+export async function resetPassword(
+  token: string,
+  newPassword: string,
+): Promise<void> {
+  await requestJson<{ ok: boolean }>("/auth/reset-password", {
+    method: "POST",
+    body: { token: token.trim(), newPassword },
+  });
+}
+
 async function generateAppleNonce(): Promise<{ raw: string; hashed: string }> {
   const bytes = await Crypto.getRandomBytesAsync(32);
   const raw = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -183,6 +193,7 @@ export async function loginWithSocial(
       method: "POST",
       body: {
         identityToken: credential.identityToken,
+        authorizationCode: credential.authorizationCode ?? "",
         nonce: nonce.raw,
         email: credential.email || "",
         fullName,

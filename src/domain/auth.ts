@@ -160,6 +160,34 @@ export function validateForgotPasswordEmail(email: string): string | undefined {
   return undefined;
 }
 
+export type ResetPasswordInput = {
+  token: string;
+  password: string;
+  confirmPassword: string;
+};
+
+export type ResetPasswordFieldErrors = Partial<
+  Record<keyof ResetPasswordInput, string>
+>;
+
+export function validateResetPasswordFields(
+  input: ResetPasswordInput,
+): ResetPasswordFieldErrors {
+  const errors: ResetPasswordFieldErrors = {};
+  if (!input.token.trim())
+    errors.token = "El enlace de recuperación no es válido. Solicita uno nuevo.";
+  if (!input.password) errors.password = "Crea una nueva contraseña.";
+  else if (input.password.length < 8)
+    errors.password = "Usa al menos 8 caracteres.";
+  else if (input.password.length > PASSWORD_MAX)
+    errors.password = `Usa máximo ${PASSWORD_MAX} caracteres en tu contraseña.`;
+  if (!input.confirmPassword)
+    errors.confirmPassword = "Confirma tu contraseña.";
+  else if (input.confirmPassword !== input.password)
+    errors.confirmPassword = "Las contraseñas no coinciden.";
+  return errors;
+}
+
 export function hasAuthErrors(
   errors: Record<string, string | undefined>,
 ): boolean {

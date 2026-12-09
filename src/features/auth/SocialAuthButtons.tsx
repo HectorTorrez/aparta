@@ -1,22 +1,23 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import { useEffect, useState } from "react";
 import { Platform, StyleSheet, Text, View } from "react-native";
-import { Icon, PressableScale } from "../../components/ui";
-import { useThemeColors, useThemedStyles } from "../../state/ThemeProvider";
+import { useIsDark, useThemedStyles } from "../../state/ThemeProvider";
 import type { ThemeColors } from "../../theme";
+
+const APPLE_BUTTON_HEIGHT = 54;
 
 export function SocialAuthButtons({
   busy,
   onApple,
   showDivider = true,
-  label = "Continuar con Apple",
+  buttonType = AppleAuthentication.AppleAuthenticationButtonType.CONTINUE,
 }: {
   busy: boolean;
   onApple: () => void;
   showDivider?: boolean;
-  label?: string;
+  buttonType?: AppleAuthentication.AppleAuthenticationButtonType;
 }) {
-  const colors = useThemeColors();
+  const isDark = useIsDark();
   const s = useThemedStyles(createStyles);
   const [appleAvailable, setAppleAvailable] = useState(false);
 
@@ -44,16 +45,22 @@ export function SocialAuthButtons({
           <View style={s.line} />
         </View>
       )}
-      <PressableScale
-        accessibilityLabel={label}
-        disabled={busy}
-        onPress={onApple}
-        scale={0.98}
-        style={s.appleBtn}
+      <View
+        pointerEvents={busy ? "none" : "auto"}
+        style={busy ? s.busy : undefined}
       >
-        <Icon name="logo-apple" size={19} color={colors.appleText} />
-        <Text style={s.appleText}>{label}</Text>
-      </PressableScale>
+        <AppleAuthentication.AppleAuthenticationButton
+          buttonType={buttonType}
+          buttonStyle={
+            isDark
+              ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
+              : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+          }
+          cornerRadius={APPLE_BUTTON_HEIGHT / 2}
+          style={s.appleBtn}
+          onPress={onApple}
+        />
+      </View>
     </View>
   );
 }
@@ -68,20 +75,6 @@ const createStyles = (C: ThemeColors) =>
     },
     line: { flex: 1, height: 1, backgroundColor: C.border },
     dividerText: { fontSize: 12, fontWeight: "600", color: C.muted },
-    appleBtn: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 8,
-      minHeight: 54,
-      borderRadius: 27,
-      paddingHorizontal: 18,
-      backgroundColor: C.appleBg,
-    },
-    appleText: {
-      color: C.appleText,
-      fontSize: 17,
-      fontWeight: "600",
-      letterSpacing: -0.4,
-    },
+    appleBtn: { width: "100%", height: APPLE_BUTTON_HEIGHT },
+    busy: { opacity: 0.5 },
   });

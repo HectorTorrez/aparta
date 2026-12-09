@@ -1,3 +1,4 @@
+import * as AppleAuthentication from "expo-apple-authentication";
 import { PasswordField } from "@/components/inputs/PasswordField";
 import { Btn, Field, Icon } from "@/components/ui";
 import {
@@ -234,7 +235,11 @@ export function RegisterScreen() {
           />
         </View>
 
-        <SocialAuthButtons busy={busy} onApple={() => void handleApple()} />
+        <SocialAuthButtons
+          busy={busy}
+          buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP}
+          onApple={() => void handleApple()}
+        />
 
         <View style={s.footer}>
           <Text style={s.footerText}>¿Ya tienes cuenta?</Text>

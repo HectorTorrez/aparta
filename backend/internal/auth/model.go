@@ -10,12 +10,12 @@ const (
 )
 
 var (
-	ErrEmailTaken        = errors.New("email already registered")
+	ErrEmailTaken         = errors.New("email already registered")
 	ErrInvalidCredentials = errors.New("invalid credentials")
-	ErrUnauthorized      = errors.New("unauthorized")
-	ErrNotFound          = errors.New("not found")
-	ErrInvalidResetToken = errors.New("invalid or expired reset token")
-	ErrAppleVerification = errors.New("apple verification failed")
+	ErrUnauthorized       = errors.New("unauthorized")
+	ErrNotFound           = errors.New("not found")
+	ErrInvalidResetToken  = errors.New("invalid or expired reset token")
+	ErrAppleVerification  = errors.New("apple verification failed")
 )
 
 type ValidationError struct {
@@ -54,10 +54,11 @@ type LoginInput struct {
 }
 
 type AppleLoginInput struct {
-	IdentityToken string `json:"identityToken"`
-	Nonce         string `json:"nonce,omitempty"`
-	Email         string `json:"email"`
-	FullName      string `json:"fullName"`
+	IdentityToken     string `json:"identityToken"`
+	AuthorizationCode string `json:"authorizationCode,omitempty"`
+	Nonce             string `json:"nonce,omitempty"`
+	Email             string `json:"email"`
+	FullName          string `json:"fullName"`
 }
 
 type ResetPasswordInput struct {

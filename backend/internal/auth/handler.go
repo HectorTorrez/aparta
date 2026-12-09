@@ -225,6 +225,10 @@ func (h *Handler) ForgotPassword(w http.ResponseWriter, r *http.Request) {
 			httpx.WriteError(w, http.StatusBadRequest, valErr.Message)
 			return
 		}
+		if errors.Is(err, ErrPasswordResetUnavailable) {
+			httpx.WriteError(w, http.StatusServiceUnavailable, "La recuperación por correo no está disponible en este momento. Escríbenos a soporte.")
+			return
+		}
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }

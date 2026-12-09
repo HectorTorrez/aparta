@@ -22,7 +22,7 @@ const PHOTOS = [
   photo("photo-1578985545062-69928b1d9587"),
 ];
 
-const BROKEN_PHOTO = "https://example.com/productos/refri-bespoke.jpg";
+const BROKEN_PHOTO = "https://imagen-no-disponible.invalid/refri-bespoke.jpg";
 
 const payments = (
   prefix: string,

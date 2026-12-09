@@ -12,6 +12,7 @@ import {
   validateRegisterBusinessStep,
   validateRegisterCredentialsStep,
   validateRegisterFields,
+  validateResetPasswordFields,
 } from "../src/domain/auth.ts";
 
 test("normaliza y valida correos electrónicos", () => {
@@ -124,4 +125,40 @@ test("parseStoredSession valida y detecta expiración de sesión", () => {
   assert.equal(isSessionExpired(session, 2000), true);
   assert.equal(parseStoredSession("{roto"), null);
   assert.equal(parseStoredSession(JSON.stringify({ accessToken: "" })), null);
+});
+
+test("validateResetPasswordFields exige token, longitud y confirmación", () => {
+  const missing = validateResetPasswordFields({
+    token: "",
+    password: "",
+    confirmPassword: "",
+  });
+  assert.ok(missing.token);
+  assert.ok(missing.password);
+  assert.ok(missing.confirmPassword);
+
+  assert.ok(
+    validateResetPasswordFields({
+      token: "t",
+      password: "corta",
+      confirmPassword: "corta",
+    }).password,
+  );
+  assert.ok(
+    validateResetPasswordFields({
+      token: "t",
+      password: "NuevaClave2026",
+      confirmPassword: "OtraClave2026",
+    }).confirmPassword,
+  );
+  assert.equal(
+    hasAuthErrors(
+      validateResetPasswordFields({
+        token: "t",
+        password: "NuevaClave2026",
+        confirmPassword: "NuevaClave2026",
+      }),
+    ),
+    false,
+  );
 });

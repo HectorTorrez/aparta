@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"log/slog"
+	"net/url"
 	"regexp"
 	"strings"
 	"time"
@@ -21,7 +22,16 @@ type Service struct {
 	apple          AppleTokenVerifier
 	logger         *slog.Logger
 	logResetTokens bool
+	appleTokens    AppleTokenClient
+	mailer         PasswordResetMailer
+	resetURLBase   string
 }
+
+type PasswordResetMailer interface {
+	SendPasswordReset(ctx context.Context, to, link string) error
+}
+
+var ErrPasswordResetUnavailable = errors.New("password reset email is not configured")
 
 func NewService(repo Repository, tokens *TokenManager, apple AppleTokenVerifier, logger *slog.Logger, logResetTokens bool) *Service {
 	if logger == nil {
@@ -34,6 +44,17 @@ func NewService(repo Repository, tokens *TokenManager, apple AppleTokenVerifier,
 		logger:         logger,
 		logResetTokens: logResetTokens,
 	}
+}
+
+func (s *Service) WithAppleTokens(client AppleTokenClient) *Service {
+	s.appleTokens = client
+	return s
+}
+
+func (s *Service) WithPasswordResetMailer(mailer PasswordResetMailer, resetURLBase string) *Service {
+	s.mailer = mailer
+	s.resetURLBase = strings.TrimSpace(resetURLBase)
+	return s
 }
 
 func (s *Service) Health(ctx context.Context) error {
@@ -131,6 +152,7 @@ func (s *Service) AppleLogin(ctx context.Context, input AppleLoginInput) (Sessio
 	if err != nil {
 		return SessionDTO{}, err
 	}
+	s.storeAppleRefreshToken(ctx, user.ID, input.AuthorizationCode)
 	return s.issueSession(ctx, user)
 }
 
@@ -178,14 +200,47 @@ func (s *Service) Me(ctx context.Context, userID string) (UserDTO, error) {
 	return s.repo.FindUserByID(ctx, userID)
 }
 
+func (s *Service) storeAppleRefreshToken(ctx context.Context, userID, authorizationCode string) {
+	code := strings.TrimSpace(authorizationCode)
+	if code == "" || s.appleTokens == nil {
+		return
+	}
+	refreshToken, err := s.appleTokens.ExchangeCode(ctx, code)
+	if err != nil {
+		s.logger.Warn("apple authorization code exchange failed", "error", err)
+		return
+	}
+	if err := s.repo.SetAppleRefreshToken(ctx, userID, refreshToken); err != nil {
+		s.logger.Warn("store apple refresh token failed", "error", err)
+	}
+}
+
 func (s *Service) DeleteAccount(ctx context.Context, userID string) error {
+	s.revokeAppleAuthorization(ctx, userID)
 	return s.repo.DeleteUser(ctx, userID)
+}
+
+func (s *Service) revokeAppleAuthorization(ctx context.Context, userID string) {
+	refreshToken, err := s.repo.FindAppleRefreshToken(ctx, userID)
+	if err != nil || refreshToken == "" {
+		return
+	}
+	if s.appleTokens == nil {
+		s.logger.Warn("apple token revocation skipped: apple credentials not configured", "user_id", userID)
+		return
+	}
+	if err := s.appleTokens.RevokeRefreshToken(ctx, refreshToken); err != nil {
+		s.logger.Error("apple token revocation failed", "user_id", userID, "error", err)
+	}
 }
 
 func (s *Service) ForgotPassword(ctx context.Context, rawEmail string) error {
 	email := strings.ToLower(strings.TrimSpace(rawEmail))
 	if !emailPattern.MatchString(email) {
 		return &ValidationError{Message: "Escribe un correo electrónico válido."}
+	}
+	if !s.PasswordResetAvailable() {
+		return ErrPasswordResetUnavailable
 	}
 
 	user, _, err := s.repo.FindUserByEmail(ctx, email)
@@ -206,10 +261,32 @@ func (s *Service) ForgotPassword(ctx context.Context, rawEmail string) error {
 		s.logger.Error("forgot password insert failed", "error", err)
 		return nil
 	}
-	if s.logResetTokens {
-		s.logger.Info("dev password reset token issued", "email", email, "token", rawToken)
+	if s.mailer == nil {
+		if s.logResetTokens {
+			s.logger.Info("dev password reset token issued", "email", email, "token", rawToken, "link", s.resetLink(rawToken))
+		}
+		return nil
+	}
+	if err := s.mailer.SendPasswordReset(ctx, email, s.resetLink(rawToken)); err != nil {
+		s.logger.Error("password reset email failed", "error", err)
 	}
 	return nil
+}
+
+func (s *Service) PasswordResetAvailable() bool {
+	return s.mailer != nil || s.logResetTokens
+}
+
+func (s *Service) resetLink(rawToken string) string {
+	base := s.resetURLBase
+	if base == "" {
+		base = "aparta://reset-password"
+	}
+	separator := "?"
+	if strings.Contains(base, "?") {
+		separator = "&"
+	}
+	return base + separator + "token=" + url.QueryEscape(rawToken)
 }
 
 func (s *Service) ResetPassword(ctx context.Context, input ResetPasswordInput) error {

@@ -29,6 +29,7 @@ type memoryRepo struct {
 		expiresAt time.Time
 		used      bool
 	}
+	appleTokens map[string]string
 }
 
 func newMemoryRepo() *memoryRepo {
@@ -48,7 +49,20 @@ func newMemoryRepo() *memoryRepo {
 			expiresAt time.Time
 			used      bool
 		}{},
+		appleTokens: map[string]string{},
 	}
+}
+
+func (m *memoryRepo) SetAppleRefreshToken(_ context.Context, userID, refreshToken string) error {
+	m.appleTokens[userID] = refreshToken
+	return nil
+}
+
+func (m *memoryRepo) FindAppleRefreshToken(_ context.Context, userID string) (string, error) {
+	if _, ok := m.usersByID[userID]; !ok {
+		return "", ErrNotFound
+	}
+	return m.appleTokens[userID], nil
 }
 
 func (m *memoryRepo) Ping(context.Context) error { return nil }

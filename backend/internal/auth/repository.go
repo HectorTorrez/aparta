@@ -23,6 +23,8 @@ type Repository interface {
 	InsertPasswordReset(ctx context.Context, userID, tokenHash string, expiresAt time.Time) error
 	ConsumePasswordReset(ctx context.Context, tokenHash, newPasswordHash string) error
 	DeleteUser(ctx context.Context, userID string) error
+	SetAppleRefreshToken(ctx context.Context, userID, refreshToken string) error
+	FindAppleRefreshToken(ctx context.Context, userID string) (string, error)
 }
 
 type PostgresRepository struct {
@@ -242,4 +244,32 @@ func (r *PostgresRepository) DeleteUser(ctx context.Context, userID string) erro
 		return ErrNotFound
 	}
 	return nil
+}
+
+func (r *PostgresRepository) SetAppleRefreshToken(ctx context.Context, userID, refreshToken string) error {
+	_, err := r.pool.Exec(
+		ctx,
+		`UPDATE users SET apple_refresh_token = $2, updated_at = NOW() WHERE id = $1`,
+		userID, refreshToken,
+	)
+	return err
+}
+
+func (r *PostgresRepository) FindAppleRefreshToken(ctx context.Context, userID string) (string, error) {
+	var token *string
+	err := r.pool.QueryRow(
+		ctx,
+		`SELECT apple_refresh_token FROM users WHERE id = $1`,
+		userID,
+	).Scan(&token)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return "", ErrNotFound
+		}
+		return "", err
+	}
+	if token == nil {
+		return "", nil
+	}
+	return *token, nil
 }

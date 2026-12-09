@@ -23,6 +23,7 @@ import {
   refreshAuthSession,
   registerWithEmail,
   requestPasswordReset,
+  resetPassword,
 } from "../services/authApi";
 import {
   clearAuthSession,
@@ -63,6 +64,7 @@ export type AuthActions = {
   completeBiometricAccount: (userId: string) => Promise<AuthSession>;
   setBiometricEnabled: (enabled: boolean) => Promise<boolean>;
   requestReset: (email: string) => Promise<void>;
+  resetPassword: (token: string, newPassword: string) => Promise<void>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   setSession: (session: AuthSession) => Promise<void>;
@@ -278,6 +280,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       requestReset: async (email) => {
         await requestPasswordReset(email);
+      },
+      resetPassword: async (token, newPassword) => {
+        await resetPassword(token, newPassword);
       },
       signOut: async () => {
         const { session: current, hasCurrentUserBiometric: keepRefresh } =
