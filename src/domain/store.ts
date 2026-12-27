@@ -287,22 +287,3 @@ export const updateProfile = (
   store.name === profile.name && store.owner === profile.owner
     ? store
     : { ...store, ...profile };
-
-export function parseStoredStore(raw: string): Store {
-  const data = JSON.parse(raw);
-  if (
-    !data ||
-    !Array.isArray(data.products) ||
-    !Array.isArray(data.reservations) ||
-    typeof data.name !== "string" ||
-    typeof data.owner !== "string"
-  )
-    throw new Error("Datos guardados inválidos");
-  return {
-    name: data.name,
-    owner: data.owner,
-    clients: Array.isArray(data.clients) ? data.clients : [],
-    products: data.products,
-    reservations: data.reservations,
-  };
-}

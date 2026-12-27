@@ -103,31 +103,6 @@ export function filterReservations(
   );
 }
 
-export function countReservationsByFilter(
-  reservations: readonly Reservation[],
-): Record<ReservationFilter, number> {
-  let active = 0;
-  let paidCount = 0;
-  let delivered = 0;
-  for (const reservation of reservations) {
-    if (reservation.delivered) delivered += 1;
-    else if (balance(reservation) === 0) paidCount += 1;
-    else active += 1;
-  }
-  return {
-    Todos: reservations.length,
-    "En curso": active,
-    Pagados: paidCount,
-    Entregados: delivered,
-  };
-}
-
-export function totalBalance(reservations: readonly Reservation[]) {
-  let sum = 0;
-  for (const reservation of reservations) sum += balance(reservation);
-  return roundCents(sum);
-}
-
 export const createPayment = (
   amount: number,
   date: string,

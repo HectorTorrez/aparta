@@ -12,6 +12,7 @@ export type WalletCardView = {
   totalLabel: string;
   dueLabel: string;
   overdue: boolean;
+  pending: boolean;
   progress: number;
   accessibilityLabel: string;
 };
@@ -37,15 +38,16 @@ export function describeWalletCard(
   return {
     productName,
     productLine: overdue
-      ? `${productName} · venció el ${dateLabel(item.due)}`
+      ? `${productName}, venció el ${dateLabel(item.due)}`
       : productName,
     owedLabel,
     amountCaption: pending ? "Resta" : "Total pagado",
     amountLabel: money(pending ? remaining : item.total),
     totalLabel: pending ? `de ${money(item.total)}` : "",
     dueLabel:
-      item.due && !item.delivered ? `Entrega ${dateLabel(item.due)}` : "",
+      item.due && !item.delivered && !overdue ? `Entrega ${dateLabel(item.due)}` : "",
     overdue,
+    pending,
     progress: progress(item),
     accessibilityLabel: `${item.client}, ${productName}. ${owedLabel}${overdue ? ", vencido" : ""}`,
   };

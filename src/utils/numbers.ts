@@ -52,3 +52,26 @@ export function quickPaymentAmounts(remaining: number): number[] {
   }
   return candidates.sort((a, b) => a - b).slice(0, 3);
 }
+
+const MAX_KEYPAD_INTEGER_DIGITS = 7;
+
+export function applyKeypadKey(current: string, key: string): string {
+  if (key === "backspace") {
+    return current.slice(0, -1);
+  }
+  if (key === ".") {
+    if (current.includes(".")) return current;
+    return current === "" ? "0." : `${current}.`;
+  }
+  if (!/^\d$/.test(key)) return current;
+  const dotIndex = current.indexOf(".");
+  if (dotIndex !== -1) {
+    if (current.length - dotIndex - 1 >= 2) return current;
+    return `${current}${key}`;
+  }
+  if (current === "0") {
+    return key === "0" ? "0" : key;
+  }
+  if (current.length >= MAX_KEYPAD_INTEGER_DIGITS) return current;
+  return `${current}${key}`;
+}

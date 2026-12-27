@@ -303,7 +303,7 @@ export function clientStatusLine(
     const active = plural(profile.activeCount, "apartado", "apartados");
     return {
       text: profile.nextDue
-        ? `${active} · entrega ${dateLabel(profile.nextDue, currentYear)}`
+        ? `Entrega ${dateLabel(profile.nextDue, currentYear)}`
         : active,
       overdue: false,
     };

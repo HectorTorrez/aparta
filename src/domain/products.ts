@@ -103,6 +103,11 @@ export const AVAILABILITY_FILTERS = ["Todos", "Disponibles", "Agotados"] as cons
 
 export type AvailabilityFilter = (typeof AVAILABILITY_FILTERS)[number];
 
+export const isAvailabilityFilter = (
+  value: string | undefined,
+): value is AvailabilityFilter =>
+  AVAILABILITY_FILTERS.some((filter) => filter === value);
+
 export function filterByAvailability(
   products: readonly Product[],
   filter: AvailabilityFilter,
@@ -114,14 +119,3 @@ export function filterByAvailability(
   return [...products];
 }
 
-export function countByAvailability(
-  products: readonly Product[],
-): Record<AvailabilityFilter, number> {
-  let available = 0;
-  for (const product of products) if (product.stock > 0) available += 1;
-  return {
-    Todos: products.length,
-    Disponibles: available,
-    Agotados: products.length - available,
-  };
-}

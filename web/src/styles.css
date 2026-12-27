@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --c-ink: #17171a;
+  --c-ink-soft: #5b5b64;
+  --c-ink-muted: #6e6e78;
+  --c-page: #f5f5f7;
+  --c-surface: #ffffff;
+  --c-wash: #e9e9ed;
+  --c-line: #e1e1e6;
+  --c-control: #8a8a94;
+  --c-solid: #17171a;
+  --c-on-solid: #ffffff;
+  --c-good: #0b7a4b;
+  --c-good-soft: #e6f5ec;
+  --c-bad: #c81e3a;
+  --c-bad-soft: #fff1f2;
+  --c-warn: #a16207;
+}
+
+.dark {
+  color-scheme: dark;
+  --c-ink: #f4f4f6;
+  --c-ink-soft: #a9a9b2;
+  --c-ink-muted: #8e8e98;
+  --c-page: #0b0b0d;
+  --c-surface: #19191c;
+  --c-wash: #27272c;
+  --c-line: #33333a;
+  --c-control: #73737d;
+  --c-solid: #f4f4f6;
+  --c-on-solid: #17171a;
+  --c-good: #4ade94;
+  --c-good-soft: rgb(74 222 148 / 0.15);
+  --c-bad: #fb7185;
+  --c-bad-soft: rgb(251 113 133 / 0.16);
+  --c-warn: #f2c96b;
+}
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: var(--c-ink);
+  --color-ink-soft: var(--c-ink-soft);
+  --color-ink-muted: var(--c-ink-muted);
+  --color-page: var(--c-page);
+  --color-surface: var(--c-surface);
+  --color-wash: var(--c-wash);
+  --color-line: var(--c-line);
+  --color-control: var(--c-control);
+  --color-solid: var(--c-solid);
+  --color-on-solid: var(--c-on-solid);
+  --color-good: var(--c-good);
+  --color-good-soft: var(--c-good-soft);
+  --color-bad: var(--c-bad);
+  --color-bad-soft: var(--c-bad-soft);
+  --color-warn: var(--c-warn);
+}
+
+@layer base {
+  body {
+    @apply bg-page text-ink font-sans antialiased;
+  }
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--c-ink);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

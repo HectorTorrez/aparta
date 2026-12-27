@@ -15,11 +15,6 @@ const longFormatter = new Intl.DateTimeFormat("es-SV", {
   year: "numeric",
 });
 
-const weekdayFormatter = new Intl.DateTimeFormat("es-SV", {
-  day: "numeric",
-  month: "long",
-  weekday: "long",
-});
 
 const dateTimeFormatter = new Intl.DateTimeFormat("es-SV", {
   day: "numeric",
@@ -34,7 +29,6 @@ const monthFormatter = new Intl.DateTimeFormat("es-SV", {
   year: "numeric",
 });
 
-const monthOnlyFormatter = new Intl.DateTimeFormat("es-SV", { month: "long" });
 
 const shortWeekdayFormatter = new Intl.DateTimeFormat("es-SV", {
   weekday: "short",
@@ -66,12 +60,6 @@ export function longDateLabel(date: string) {
   return isValidDate(value) ? longFormatter.format(value) : "";
 }
 
-export function weekdayLabel(date: Date) {
-  if (!isValidDate(date)) return "";
-  const label = weekdayFormatter.format(date);
-  return label.charAt(0).toUpperCase() + label.slice(1);
-}
-
 export function dateTimeLabel(timestamp: string | number) {
   const value = new Date(timestamp);
   return isValidDate(value) ? dateTimeFormatter.format(value) : "";
@@ -79,14 +67,6 @@ export function dateTimeLabel(timestamp: string | number) {
 
 export const monthYearLabel = (year: number, monthIndex: number) =>
   monthFormatter.format(new Date(year, monthIndex, 1, 12));
-
-export function monthLabel(date: string, currentYear = new Date().getFullYear()) {
-  const value = atLocalNoon(date);
-  if (!isValidDate(value)) return "";
-  return value.getFullYear() === currentYear
-    ? monthOnlyFormatter.format(value)
-    : monthFormatter.format(value);
-}
 
 export function shortWeekdayLabel(date: string) {
   const value = atLocalNoon(date);

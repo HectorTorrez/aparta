@@ -7,6 +7,19 @@ const countFormatter = new Intl.NumberFormat("en-US");
 
 export const money = (value: number) => currencyFormatter.format(value);
 
+export function splitMoneyParts(value: number): {
+  whole: string;
+  fraction: string;
+} {
+  const formatted = currencyFormatter.format(value);
+  const dot = formatted.lastIndexOf(".");
+  if (dot === -1) return { whole: formatted, fraction: "" };
+  return {
+    whole: formatted.slice(0, dot),
+    fraction: formatted.slice(dot),
+  };
+}
+
 export const count = (value: number) => countFormatter.format(value);
 
 export const cleanName = (name: string) => name.trim().replace(/\s+/g, " ");
@@ -75,20 +88,5 @@ export function fitFontSize(
   return Math.max(
     minimumSize,
     Math.floor((baseSize * comfortableLength) / length),
-  );
-}
-
-const DIGIT_WIDTH_RATIO = 0.62;
-
-export function amountsFitColumns(
-  values: readonly string[],
-  width: number,
-  fontSize: number,
-  gap = 17,
-): boolean {
-  if (width <= 0 || values.length === 0) return true;
-  const column = (width - gap * (values.length - 1)) / values.length;
-  return values.every(
-    (value) => Array.from(value).length * fontSize * DIGIT_WIDTH_RATIO <= column,
   );
 }

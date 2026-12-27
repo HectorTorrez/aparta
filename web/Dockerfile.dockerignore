@@ -1,0 +1,9 @@
+*
+!web
+!src/domain
+!src/utils
+web/node_modules
+web/.output
+web/.nitro
+web/.tanstack
+web/.env*

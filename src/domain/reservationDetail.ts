@@ -1,4 +1,4 @@
-import { dateLabel, longDateLabel } from "../utils/dates.ts";
+import { dateLabel } from "../utils/dates.ts";
 import { money } from "../utils/format.ts";
 import { formatStoredPhone } from "../utils/phone.ts";
 import { balance, isOverdue, paid, progress } from "./reservations.ts";
@@ -9,7 +9,7 @@ export type DetailPrimaryAction = "pay" | "deliver" | "none";
 export type ReservationDetailView = {
   statusLabel: string;
   overdue: boolean;
-  productLine: string;
+  productName: string;
   amountCaption: string;
   amountLabel: string;
   paidLine: string;
@@ -18,7 +18,6 @@ export type ReservationDetailView = {
   canMessage: boolean;
   deliveryLabel: string;
   phoneLabel: string;
-  createdLabel: string;
 };
 
 function statusLabelFor(item: Reservation, overdue: boolean, remaining: number) {
@@ -50,24 +49,19 @@ export function describeReservationDetail(
   const remaining = balance(item);
   const overdue = isOverdue(item, today);
   const pending = remaining > 0;
-  const productName = product?.name || "Producto no disponible";
-  const showDue = Boolean(item.due) && !item.delivered;
   return {
     statusLabel: statusLabelFor(item, overdue, remaining),
     overdue,
-    productLine: showDue
-      ? `${productName} · entrega el ${longDateLabel(item.due)}`
-      : productName,
+    productName: product?.name || "Producto no disponible",
     amountCaption: pending ? "Resta" : "Total pagado",
     amountLabel: money(pending ? remaining : item.total),
     paidLine: pending
-      ? `pagado ${money(paid(item))} de ${money(item.total)}`
+      ? `Ha pagado ${money(paid(item))} de ${money(item.total)}`
       : "",
     progress: progress(item),
     primaryAction: primaryActionFor(item, remaining),
     canMessage: !item.delivered && Boolean(item.phone),
     deliveryLabel: deliveryLabelFor(item),
     phoneLabel: item.phone ? formatStoredPhone(item.phone) : "Sin número",
-    createdLabel: dateLabel(item.date),
   };
 }

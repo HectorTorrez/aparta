@@ -33,7 +33,7 @@ const tooLong = (value: string, max: number) => Array.from(value).length > max;
 const tooShort = (value: string, min: number) => Array.from(value).length < min;
 
 const PRICE_TOO_HIGH = `El precio no puede superar ${money(PRICE_MAX)}.`;
-const STOCK_TOO_HIGH = `El stock no puede superar ${count(STOCK_MAX)} unidades.`;
+const STOCK_TOO_HIGH = `La cantidad disponible no puede superar ${count(STOCK_MAX)}.`;
 const PHONE_INVALID =
   "Escribe un número de WhatsApp válido (incluyendo código de país) o déjalo vacío.";
 const CLIENT_PHONE_REQUIRED = "Escribe el número de teléfono del cliente.";
