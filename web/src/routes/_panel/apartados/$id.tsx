@@ -128,6 +128,7 @@ function ReservationDetail() {
                   <ProductThumb
                     key={image ?? "vacia"}
                     src={image}
+                    width={640}
                     className={
                       images.length > 1
                         ? "aspect-square w-4/5 rounded-xl"

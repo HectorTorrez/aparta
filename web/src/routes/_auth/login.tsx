@@ -14,7 +14,16 @@ export const Route = createFileRoute("/_auth/login")({
   validateSearch: (raw: Record<string, unknown>): { volver?: string } => ({
     volver: safeReturnPath(raw.volver),
   }),
-  head: () => ({ meta: [{ title: "Inicia sesión en Aparta" }] }),
+  head: () => ({
+    meta: [
+      { title: "Inicia sesión en Aparta" },
+      {
+        name: "description",
+        content:
+          "Entra a tu cuenta de Aparta para revisar tus apartados, abonos y clientes.",
+      },
+    ],
+  }),
   component: Login,
 });
 

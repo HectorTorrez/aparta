@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"log/slog"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -223,8 +224,9 @@ func validLogoURL(value string) bool {
 	if value == "" {
 		return true
 	}
-	return len(value) <= brandLogoMax &&
-		(strings.HasPrefix(value, "https://") || strings.HasPrefix(value, "http://"))
+	parsed, err := url.Parse(value)
+	return err == nil && len(value) <= brandLogoMax && parsed.Host != "" &&
+		(parsed.Scheme == "https" || parsed.Scheme == "http")
 }
 
 func newCheckoutID() (string, error) {

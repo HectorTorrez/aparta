@@ -9,6 +9,10 @@ const (
 	productImagesMax = 3
 	phoneMinDigits   = 8
 	phoneMaxDigits   = 15
+	stockMax         = 99999
+	identifierMax    = 128
+	imageURLMax      = 2048
+	initialPayments  = 50
 )
 
 var (
@@ -20,6 +24,7 @@ var (
 	ErrConflict            = errors.New("resource already exists")
 	ErrDuplicatePhone      = errors.New("client phone already exists")
 	ErrOverpayment         = errors.New("payment exceeds remaining balance")
+	ErrPhotoQuota          = errors.New("photo quota reached")
 	ErrPublicLinkNotFound  = errors.New("public link not found")
 )
 

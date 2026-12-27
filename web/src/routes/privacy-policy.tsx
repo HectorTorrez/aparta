@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 const SECTIONS = [
   {
     title: "Datos que recopilamos",
-    body: "Guardamos tu nombre, el nombre de tu negocio, tu correo electrónico y los datos que registras en Aparta (productos, clientes, apartados y abonos) únicamente para operar tu cuenta.",
+    body: "Guardamos tu nombre, el nombre de tu negocio, tu correo electrónico y los datos que registras en Aparta (productos, fotos, clientes, apartados y abonos) únicamente para operar tu cuenta.",
   },
   {
     title: "Cámara y galería",
@@ -19,7 +19,7 @@ const SECTIONS = [
   },
   {
     title: "Eliminación de cuenta",
-    body: "Puedes eliminar permanentemente tu cuenta y todos tus registros en cualquier momento con la opción Eliminar cuenta, en la pantalla Cuenta. La eliminación borra tu perfil, productos, clientes, apartados y sesiones activas.",
+    body: "Puedes eliminar permanentemente tu cuenta y todos tus registros en cualquier momento con la opción Eliminar cuenta, en la pantalla Cuenta. La eliminación borra tu perfil, productos, fotos, clientes, apartados y sesiones activas.",
   },
   {
     title: "Pagos de Aparta Pro",
@@ -28,7 +28,16 @@ const SECTIONS = [
 ];
 
 export const Route = createFileRoute("/privacy-policy")({
-  head: () => ({ meta: [{ title: "Política de privacidad de Aparta" }] }),
+  head: () => ({
+    meta: [
+      { title: "Política de privacidad de Aparta" },
+      {
+        name: "description",
+        content:
+          "Qué datos guarda Aparta, para qué los usa y cómo puedes eliminarlos.",
+      },
+    ],
+  }),
   component: PrivacyPolicy,
 });
 

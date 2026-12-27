@@ -8,6 +8,7 @@ import {
   type LoginInput,
   type RegisterInput,
 } from "../domain/auth";
+import { fetchJson } from "./http";
 
 const DEFAULT_API_PORT = "8080";
 
@@ -78,32 +79,18 @@ async function requestJson<T>(
   path: string,
   options: { method: string; body?: unknown; token?: string },
 ): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(`${apiBaseUrl()}${path}`, {
+  return fetchJson<T>(
+    `${apiBaseUrl()}${path}`,
+    {
       method: options.method,
       headers: options.token
         ? authHeaders(options.token)
         : { "Content-Type": "application/json" },
       body:
         options.body !== undefined ? JSON.stringify(options.body) : undefined,
-    });
-  } catch {
-    throw new Error(
-      "No pudimos conectar con el servidor. Verifica que el backend esté corriendo.",
-    );
-  }
-  if (!response.ok) {
-    const payload = await response.json().catch(() => ({}));
-    const message =
-      typeof payload?.error === "string"
-        ? payload.error
-        : typeof payload?.message === "string"
-          ? payload.message
-          : "No pudimos completar la solicitud. Intenta de nuevo.";
-    throw new Error(message);
-  }
-  return (await response.json().catch(() => ({}))) as T;
+    },
+    "No pudimos completar la solicitud. Intenta de nuevo.",
+  );
 }
 
 export function loginWithEmail(input: LoginInput): Promise<AuthSession> {

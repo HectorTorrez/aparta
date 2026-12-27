@@ -112,6 +112,7 @@ func TestForgotPasswordEmailsResetLink(t *testing.T) {
 	if err := svc.ForgotPassword(context.Background(), "reset@aparta.sv"); err != nil {
 		t.Fatalf("forgot password: %v", err)
 	}
+	svc.Wait()
 	if mailer.calls != 1 || mailer.to != "reset@aparta.sv" {
 		t.Fatalf("expected one reset email, got %+v", mailer)
 	}
@@ -128,6 +129,7 @@ func TestForgotPasswordEmailsResetLink(t *testing.T) {
 	if err := svc.ForgotPassword(context.Background(), "nadie@aparta.sv"); err != nil {
 		t.Fatalf("unknown email must not leak: %v", err)
 	}
+	svc.Wait()
 	if mailer.calls != 1 {
 		t.Fatal("unknown email must not send mail")
 	}
@@ -199,5 +201,21 @@ func TestAppleRESTClientExchangesAndRevokes(t *testing.T) {
 	}
 	if revokedToken != "rt-1" {
 		t.Fatalf("expected rt-1 revoked, got %q", revokedToken)
+	}
+}
+
+func TestLoginLimitsAttemptsPerAccount(t *testing.T) {
+	tokens := NewTokenManager("test-secret", 15*time.Minute, 24*time.Hour)
+	svc := NewService(newMemoryRepo(), tokens, fakeAppleVerifier{}, nil, false)
+	mux := http.NewServeMux()
+	NewHandler(svc, tokens, nil, nil).RegisterRoutes(mux)
+	last := 0
+	for range 25 {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/auth/login", strings.NewReader(`{"email":"a@aparta.sv","password":""}`)))
+		last = rec.Code
+	}
+	if last != http.StatusTooManyRequests {
+		t.Fatalf("expected 429 after many attempts, got %d", last)
 	}
 }

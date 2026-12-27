@@ -2,11 +2,13 @@ import { redirect } from "@tanstack/react-router";
 import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
 import type { AuthSession } from "@domain/auth";
 import { getWebSession } from "./session.server";
+import { forwardedFor } from "./securityHeaders";
 import { createSingleFlight } from "./singleFlight";
 
 const REFRESH_MARGIN_MS = 30_000;
 const ROTATED_TOKEN_KEEP_MS = 30_000;
 const REQUEST_TIMEOUT_MS = 20_000;
+const SESSION_ENDED = new Set([400, 401]);
 
 const refreshOnce = createSingleFlight<AuthSession>(ROTATED_TOKEN_KEEP_MS);
 
@@ -38,7 +40,10 @@ function requestHeaders({ body, file, token }: ApiOptions): Headers {
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (file) headers.set("Content-Type", file.type || "image/jpeg");
   else if (body !== undefined) headers.set("Content-Type", "application/json");
-  const clientIp = getRequestHeader("x-forwarded-for") ?? getRequestIP();
+  const clientIp = forwardedFor(
+    getRequestHeader("x-forwarded-for"),
+    getRequestIP(),
+  );
   if (clientIp) headers.set("X-Forwarded-For", clientIp);
   return headers;
 }
@@ -97,7 +102,7 @@ async function freshAccessToken(force = false): Promise<string> {
     session.update(renewed);
     return renewed.accessToken;
   } catch (cause) {
-    if (cause instanceof ApiError && cause.status < 500) return endSession();
+    if (cause instanceof ApiError && SESSION_ENDED.has(cause.status)) return endSession();
     throw cause;
   }
 }

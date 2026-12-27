@@ -1,4 +1,5 @@
 import { splitMoneyParts } from "@utils/format";
+import { thumbnailUrl, type ThumbnailWidth } from "@utils/images";
 import { cn } from "cn";
 import { ImageIcon } from "lucide-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
@@ -65,7 +66,7 @@ export function MoneyAmount({
   return (
     <span className={cn("font-bold tracking-tight tabular-nums", className)}>
       {whole}
-      <span className="opacity-50">{fraction}</span>
+      <span className="opacity-70">{fraction}</span>
     </span>
   );
 }
@@ -93,9 +94,11 @@ export function ProgressBar({
 
 export function ProductThumb({
   src,
+  width = 160,
   className,
 }: {
   src?: string;
+  width?: ThumbnailWidth;
   className?: string;
 }) {
   const [failed, setFailed] = useState<string>();
@@ -111,7 +114,7 @@ export function ProductThumb({
     );
   return (
     <img
-      src={src}
+      src={thumbnailUrl(src, width)}
       alt=""
       loading="lazy"
       decoding="async"

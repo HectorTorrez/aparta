@@ -12,6 +12,7 @@ export function readText(source: unknown, key: string): string {
 
 export function readId(source: unknown, key: string): string {
   const value = readText(source, key);
-  if (!value) throw new Error("Datos inválidos.");
+  if (!value || value === "." || value === "..")
+    throw new Error("Datos inválidos.");
   return encodeURIComponent(value);
 }

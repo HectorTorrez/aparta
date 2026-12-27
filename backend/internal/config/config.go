@@ -3,12 +3,19 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/netip"
 	"os"
 	"strings"
 	"time"
+
+	"aparta/backend/internal/httpx"
 )
 
-const defaultDevJWTSecret = "aparta-dev-jwt-secret-change-in-production"
+const (
+	defaultDevJWTSecret   = "aparta-dev-jwt-secret-change-in-production"
+	defaultDevDatabaseURL = "postgres://aparta:aparta_dev_password@localhost:5432/aparta?sslmode=disable"
+	noTrustedProxies      = "none"
+)
 
 type Config struct {
 	Env                string
@@ -18,6 +25,8 @@ type Config struct {
 	AccessTokenTTL     time.Duration
 	RefreshTokenTTL    time.Duration
 	AllowedOrigins     []string
+	TrustedProxies     []netip.Prefix
+	TrustedProxiesErr  error
 	AppleClientIDs     []string
 	UploadDir          string
 	PublicBaseURL      string
@@ -37,11 +46,18 @@ type Config struct {
 func Load() Config {
 	env := strings.ToLower(envOr("ENV", envOr("APP_ENV", "development")))
 	defaultSeed := "true"
+	defaultOrigins := "*"
 	if env == "production" {
 		defaultSeed = "false"
+		defaultOrigins = ""
+	}
+	webAppURL := strings.TrimRight(envOr("WEB_APP_URL", ""), "/")
+	defaultResetURL := "aparta://reset-password"
+	if webAppURL != "" {
+		defaultResetURL = webAppURL + "/reset-password"
 	}
 
-	rawOrigins := envOr("ALLOWED_ORIGINS", envOr("ALLOWED_ORIGIN", "*"))
+	rawOrigins := envOr("ALLOWED_ORIGINS", envOr("ALLOWED_ORIGIN", defaultOrigins))
 
 	appleClientIDs := splitCSV(envOr("APPLE_CLIENT_IDS", "com.aparta.app,host.exp.Exponent"))
 	defaultAppleTokenClientID := ""
@@ -49,10 +65,14 @@ func Load() Config {
 		defaultAppleTokenClientID = appleClientIDs[0]
 	}
 
+	trustedProxies, trustedProxiesErr := trustedProxiesFrom(envOr("TRUSTED_PROXIES", ""))
+
 	return Config{
+		TrustedProxies:     trustedProxies,
+		TrustedProxiesErr:  trustedProxiesErr,
 		Env:                env,
 		Port:               envOr("PORT", "8080"),
-		DatabaseURL:        envOr("DATABASE_URL", "postgres://aparta:aparta_dev_password@localhost:5432/aparta?sslmode=disable"),
+		DatabaseURL:        envOr("DATABASE_URL", defaultDevDatabaseURL),
 		JWTSecret:          envOr("JWT_SECRET", defaultDevJWTSecret),
 		AccessTokenTTL:     durationOr("ACCESS_TOKEN_TTL", 15*time.Minute),
 		RefreshTokenTTL:    durationOr("REFRESH_TOKEN_TTL", 30*24*time.Hour),
@@ -67,8 +87,8 @@ func Load() Config {
 		AppleTokenClientID: envOr("APPLE_TOKEN_CLIENT_ID", defaultAppleTokenClientID),
 		ResendAPIKey:       envOr("RESEND_API_KEY", ""),
 		MailFrom:           envOr("MAIL_FROM", ""),
-		PasswordResetURL:   envOr("PASSWORD_RESET_URL", "aparta://reset-password"),
-		WebAppURL:          strings.TrimRight(envOr("WEB_APP_URL", ""), "/"),
+		PasswordResetURL:   envOr("PASSWORD_RESET_URL", defaultResetURL),
+		WebAppURL:          webAppURL,
 		WompiClientID:      envOr("WOMPI_CLIENT_ID", ""),
 		WompiClientSecret:  envOr("WOMPI_CLIENT_SECRET", ""),
 	}
@@ -104,12 +124,29 @@ func (c Config) Validate() error {
 	if c.AccessTokenTTL <= 0 || c.RefreshTokenTTL <= 0 {
 		return errors.New("token TTLs must be positive")
 	}
+	if c.TrustedProxiesErr != nil {
+		return fmt.Errorf("TRUSTED_PROXIES: %w", c.TrustedProxiesErr)
+	}
 	if c.IsProduction() {
+		if c.DatabaseURL == defaultDevDatabaseURL {
+			return errors.New("DATABASE_URL must be set in production")
+		}
 		if c.UsingDefaultSecret() || len(c.JWTSecret) < 32 {
 			return fmt.Errorf("JWT_SECRET must be set to a strong secret (>= 32 chars) in production")
 		}
 	}
 	return nil
+}
+
+func trustedProxiesFrom(raw string) ([]netip.Prefix, error) {
+	if strings.EqualFold(raw, noTrustedProxies) {
+		return nil, nil
+	}
+	values := splitCSV(raw)
+	if len(values) == 0 {
+		values = httpx.DefaultTrustedProxies
+	}
+	return httpx.ParseTrustedProxies(values)
 }
 
 func envOr(key, fallback string) string {

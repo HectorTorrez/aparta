@@ -47,7 +47,7 @@ export function PanelSidebar() {
       account={
         <AccountMenu side="top">
           <SidebarMenuButton
-            aria-label="Menú de la cuenta"
+            aria-label={`${name}, menú de la cuenta`}
             className="h-14 px-2"
           >
             <StoreAvatar />
@@ -121,16 +121,18 @@ function SidebarFrame({
         </ButtonLink>
         <Button
           variant="outline"
-          aria-label="Buscar"
           aria-keyshortcuts="Meta+K Control+K"
           aria-disabled={!onSearch}
           onClick={onSearch}
           className="justify-start px-3 font-medium text-muted-foreground group-data-[collapsible=icon]:size-11 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
         >
           <Search aria-hidden />
-          <span className="group-data-[collapsible=icon]:hidden">Buscar</span>
+          <span className="group-data-[collapsible=icon]:sr-only">Buscar</span>
           {shortcut && (
-            <Kbd className="ml-auto group-data-[collapsible=icon]:hidden">
+            <Kbd
+              aria-hidden
+              className="ml-auto group-data-[collapsible=icon]:hidden"
+            >
               {shortcut}
             </Kbd>
           )}

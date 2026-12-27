@@ -56,7 +56,12 @@ export function ProductModal({
     <Modal title={product.name} onClose={onClose}>
       <div className="mb-5 flex gap-2 overflow-x-auto">
         {productImages(product).map((image) => (
-          <ProductThumb key={image} src={image} className="size-36 rounded-xl" />
+          <ProductThumb
+            key={image}
+            src={image}
+            width={320}
+            className="size-36 rounded-xl"
+          />
         ))}
       </div>
       <p className="text-3xl font-bold tracking-tight tabular-nums">

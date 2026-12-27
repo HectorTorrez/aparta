@@ -33,9 +33,14 @@ type appleJWKS struct {
 }
 
 type AppleClaims struct {
-	Email string `json:"email"`
-	Nonce string `json:"nonce,omitempty"`
+	Email         string `json:"email"`
+	EmailVerified any    `json:"email_verified,omitempty"`
+	Nonce         string `json:"nonce,omitempty"`
 	jwt.RegisteredClaims
+}
+
+func (c AppleClaims) emailRejected() bool {
+	return c.EmailVerified == false || c.EmailVerified == "false"
 }
 
 type AppleVerifier struct {
@@ -73,12 +78,12 @@ func (v *AppleVerifier) Verify(ctx context.Context, identityToken string) (*Appl
 			return nil, errors.New("missing kid")
 		}
 		return v.publicKey(ctx, kid)
-	}, jwt.WithIssuer("https://appleid.apple.com"))
+	}, jwt.WithIssuer("https://appleid.apple.com"), jwt.WithValidMethods([]string{jwt.SigningMethodRS256.Alg()}), jwt.WithExpirationRequired())
 	if err != nil {
 		return nil, err
 	}
 	claims, ok := parsed.Claims.(*AppleClaims)
-	if !ok || !parsed.Valid {
+	if !ok || !parsed.Valid || claims.Subject == "" {
 		return nil, errors.New("invalid apple token")
 	}
 	if len(v.clientIDs) > 0 {

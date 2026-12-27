@@ -9,36 +9,23 @@ import type {
   Store,
 } from "../domain/types";
 import { apiBaseUrl, authHeaders } from "./authApi";
+import { fetchJson, httpError } from "./http";
 
 export async function authedJson<T>(
   path: string,
   token: string,
   options: { method: string; body?: unknown },
 ): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(`${apiBaseUrl()}${path}`, {
+  return fetchJson<T>(
+    `${apiBaseUrl()}${path}`,
+    {
       method: options.method,
       headers: authHeaders(token),
       body:
         options.body !== undefined ? JSON.stringify(options.body) : undefined,
-    });
-  } catch {
-    throw new Error(
-      "No pudimos conectar con el servidor. Verifica que el backend esté corriendo.",
-    );
-  }
-  if (!response.ok) {
-    const payload = await response.json().catch(() => ({}));
-    const message =
-      typeof payload?.error === "string"
-        ? payload.error
-        : "No pudimos guardar el cambio en el servidor.";
-    const err = new Error(message) as Error & { status?: number };
-    err.status = response.status;
-    throw err;
-  }
-  return (await response.json().catch(() => ({}))) as T;
+    },
+    "No pudimos guardar el cambio en el servidor.",
+  );
 }
 
 export async function fetchStore(token: string): Promise<Store> {
@@ -189,16 +176,6 @@ function parseUploadPayload(raw: string): { url?: string; error?: string } {
   }
 }
 
-function uploadError(status: number, message?: string): Error {
-  const err = new Error(
-    typeof message === "string" && message.trim()
-      ? message
-      : "No pudimos subir la foto.",
-  ) as Error & { status?: number };
-  err.status = status;
-  return err;
-}
-
 export async function apiUploadPhoto(
   token: string,
   localUri: string,
@@ -226,7 +203,10 @@ export async function apiUploadPhoto(
   }
   const payload = parseUploadPayload(result.body);
   if (result.status < 200 || result.status >= 300) {
-    throw uploadError(result.status, payload.error);
+    throw httpError(
+      payload.error?.trim() || "No pudimos subir la foto.",
+      result.status,
+    );
   }
   if (!payload.url) {
     throw new Error("El servidor no devolvió la dirección de la foto.");

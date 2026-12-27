@@ -1,31 +1,17 @@
 package store
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"html/template"
-	"io"
 	"math"
 	"net/http"
-	"os"
-	"path/filepath"
-	"regexp"
 	"strings"
 
 	"aparta/backend/internal/httpx"
 )
 
-const maxPhotoUploadBytes = 5 << 20
-
-var safeUploadFilename = regexp.MustCompile(`^[a-f0-9]{32}\.(jpg|png|webp)$`)
-
-var allowedPhotoTypes = map[string]string{
-	"image/jpeg": ".jpg",
-	"image/png":  ".png",
-	"image/webp": ".webp",
-}
+const receiptPolicy = "default-src 'none'; img-src https: http:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 type publicReceiptView struct {
 	Store       string
@@ -55,6 +41,7 @@ var publicReceiptTemplate = template.Must(template.New("receipt").Parse(`<!docty
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
 <title>{{.Store}} · Apartado {{.Folio}}</title>
 <style>
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#F5F5F7;color:#17171A;padding:20px 16px}
@@ -77,14 +64,14 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,san
 <body>
 <div class="wrap">
   <div class="store">
-    {{if .Brand.LogoURL}}<img class="logo" src="{{.Brand.LogoURL}}" alt="">{{end}}
+    {{if .Brand.LogoURL}}<img class="logo" src="{{.Brand.LogoURL}}" alt="" width="52" height="52">{{end}}
     <div>
       <strong>{{.Store}}</strong>
       <div class="muted">Apartado de {{.Client}}</div>
     </div>
   </div>
   <div class="card hero"{{if .Brand.Color}} style="background:{{.Brand.Color}}"{{end}}>
-    {{if .ProductImg}}<img src="{{.ProductImg}}" alt="{{.ProductName}}">{{end}}
+    {{if .ProductImg}}<img src="{{.ProductImg}}" alt="{{.ProductName}}" width="460" height="220" fetchpriority="high">{{end}}
     <div class="hero-body">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
         <span style="font-weight:600">{{.ProductName}}</span>
@@ -202,6 +189,7 @@ func (h *Handler) GetPublicSnapshot(w http.ResponseWriter, r *http.Request) {
 	var brand PublicBrandDTO
 	if snapshot.Brand != nil {
 		brand = *snapshot.Brand
+		brand.LogoURL = thumbnailURL(brand.LogoURL, 160)
 	}
 	view := publicReceiptView{
 		Brand:       brand,
@@ -221,103 +209,12 @@ func (h *Handler) GetPublicSnapshot(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Referrer-Policy", "no-referrer")
+	w.Header().Set("Content-Security-Policy", receiptPolicy)
+	w.Header().Set("X-Robots-Tag", "noindex")
 	w.WriteHeader(http.StatusOK)
 	_ = publicReceiptTemplate.Execute(w, view)
 }
 
 func formatUSD(amount float64) string {
 	return fmt.Sprintf("$%.2f", roundCents(amount))
-}
-
-func (h *Handler) UploadPhoto(w http.ResponseWriter, r *http.Request) {
-	if _, ok := httpx.PrincipalFromContext(r.Context()); !ok {
-		httpx.WriteError(w, http.StatusUnauthorized, "No autorizado.")
-		return
-	}
-	if h.uploadDir == "" {
-		httpx.WriteError(w, http.StatusServiceUnavailable, "El almacenamiento de fotos no está configurado.")
-		return
-	}
-
-	r.Body = http.MaxBytesReader(w, r.Body, maxPhotoUploadBytes+1024)
-	var data []byte
-	var err error
-	contentType := r.Header.Get("Content-Type")
-	if strings.HasPrefix(contentType, "multipart/form-data") {
-		if parseErr := r.ParseMultipartForm(maxPhotoUploadBytes); parseErr != nil {
-			httpx.WriteError(w, http.StatusBadRequest, "La foto supera el límite permitido de 5 MB.")
-			return
-		}
-		file, _, fileErr := r.FormFile("file")
-		if fileErr != nil {
-			httpx.WriteError(w, http.StatusBadRequest, "Falta el archivo de imagen.")
-			return
-		}
-		defer file.Close()
-		data, err = io.ReadAll(io.LimitReader(file, maxPhotoUploadBytes+1))
-	} else {
-		data, err = io.ReadAll(io.LimitReader(r.Body, maxPhotoUploadBytes+1))
-	}
-	if err != nil {
-		httpx.WriteError(w, http.StatusBadRequest, "No pudimos leer la imagen enviada.")
-		return
-	}
-	if len(data) == 0 || len(data) > maxPhotoUploadBytes {
-		httpx.WriteError(w, http.StatusBadRequest, "La foto debe pesar entre 1 byte y 5 MB.")
-		return
-	}
-
-	detected := http.DetectContentType(data)
-	ext, allowed := allowedPhotoTypes[detected]
-	if !allowed {
-		httpx.WriteError(w, http.StatusBadRequest, "Formato de imagen no permitido. Usa JPG, PNG o WebP.")
-		return
-	}
-
-	if err := os.MkdirAll(h.uploadDir, 0o750); err != nil {
-		h.logger.Error("create upload dir failed", "error", err)
-		httpx.WriteError(w, http.StatusInternalServerError, "No pudimos guardar la foto.")
-		return
-	}
-
-	nameBytes := make([]byte, 16)
-	if _, err := rand.Read(nameBytes); err != nil {
-		h.logger.Error("generate upload filename failed", "error", err)
-		httpx.WriteError(w, http.StatusInternalServerError, "No pudimos guardar la foto.")
-		return
-	}
-	filename := hex.EncodeToString(nameBytes) + ext
-	targetPath := filepath.Join(h.uploadDir, filename)
-	if err := os.WriteFile(targetPath, data, 0o640); err != nil {
-		h.logger.Error("write upload file failed", "error", err)
-		httpx.WriteError(w, http.StatusInternalServerError, "No pudimos guardar la foto.")
-		return
-	}
-
-	httpx.WriteJSON(w, http.StatusCreated, map[string]string{
-		"url": fmt.Sprintf("%s/uploads/%s", h.resolveBaseURL(r), filename),
-	})
-}
-
-func (h *Handler) ServeUploadedPhoto(w http.ResponseWriter, r *http.Request) {
-	if h.uploadDir == "" {
-		http.NotFound(w, r)
-		return
-	}
-	filename := r.PathValue("filename")
-	if !safeUploadFilename.MatchString(filename) {
-		http.NotFound(w, r)
-		return
-	}
-	targetPath := filepath.Join(h.uploadDir, filename)
-	data, err := os.ReadFile(targetPath)
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	w.Header().Set("Content-Type", http.DetectContentType(data))
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(data)
 }

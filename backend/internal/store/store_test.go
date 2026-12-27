@@ -32,6 +32,7 @@ type fakeStoreRepo struct {
 	products     map[string]ProductDTO
 	reservations map[string]ReservationDTO
 	publicLinks  map[string]string
+	photos       []string
 }
 
 func newFakeStoreRepo() *fakeStoreRepo {
@@ -494,6 +495,18 @@ func TestClientHandlersDeduplicateByPhoneAndCascadeEdits(t *testing.T) {
 	}
 }
 
+func (f *fakeStoreRepo) RegisterPhoto(_ context.Context, _, filename string, maxPhotos int) error {
+	if len(f.photos) >= maxPhotos {
+		return ErrPhotoQuota
+	}
+	f.photos = append(f.photos, filename)
+	return nil
+}
+
+func (f *fakeStoreRepo) ListPhotos(context.Context, string) ([]string, error) {
+	return f.photos, nil
+}
+
 func (f *fakeStoreRepo) GetOrCreatePublicToken(_ context.Context, _, reservationID, candidateToken string) (string, error) {
 	if _, ok := f.reservations[reservationID]; !ok {
 		return "", ErrReservationNotFound
@@ -611,7 +624,7 @@ func TestPublicLinkAndPhotoUpload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create form file: %v", err)
 	}
-	_, _ = part.Write([]byte{0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 'J', 'F', 'I', 'F', 0x00, 0x01})
+	_, _ = part.Write(sampleJPEG(t, 800, 400))
 	_ = mw.Close()
 
 	upReq := httptest.NewRequest(http.MethodPost, "/uploads/photos", &buf)

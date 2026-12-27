@@ -103,7 +103,7 @@ func (m *memoryRepo) FindUserByID(_ context.Context, userID string) (UserDTO, er
 	return u, nil
 }
 
-func (m *memoryRepo) UpsertAppleUser(_ context.Context, email, owner string) (UserDTO, error) {
+func (m *memoryRepo) UpsertAppleUser(_ context.Context, _, email, owner string) (UserDTO, error) {
 	if rec, ok := m.usersByEmail[email]; ok {
 		return rec.user, nil
 	}

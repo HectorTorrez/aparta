@@ -15,7 +15,7 @@ type Repository interface {
 	CreateUser(ctx context.Context, email, passwordHash, owner, storeName, provider string) (UserDTO, error)
 	FindUserByEmail(ctx context.Context, email string) (UserDTO, *string, error)
 	FindUserByID(ctx context.Context, userID string) (UserDTO, error)
-	UpsertAppleUser(ctx context.Context, email, owner string) (UserDTO, error)
+	UpsertAppleUser(ctx context.Context, subject, email, owner string) (UserDTO, error)
 	InsertRefreshToken(ctx context.Context, userID, tokenHash string, expiresAt time.Time) error
 	RotateRefreshToken(ctx context.Context, oldTokenHash, newTokenHash string, newExpiresAt time.Time) (UserDTO, error)
 	RevokeRefreshToken(ctx context.Context, tokenHash string) error
@@ -91,20 +91,81 @@ func (r *PostgresRepository) FindUserByID(ctx context.Context, userID string) (U
 	return user, nil
 }
 
-func (r *PostgresRepository) UpsertAppleUser(ctx context.Context, email, owner string) (UserDTO, error) {
-	var user UserDTO
-	err := r.pool.QueryRow(
-		ctx,
-		`INSERT INTO users (email, owner, store_name, provider)
-		 VALUES ($1, $2, 'Mi tiendita', 'apple')
-		 ON CONFLICT (email) DO UPDATE SET updated_at = NOW()
-		 RETURNING id::text, email, owner, store_name, provider`,
-		email, owner,
-	).Scan(&user.ID, &user.Email, &user.Owner, &user.StoreName, &user.Provider)
+func (r *PostgresRepository) UpsertAppleUser(ctx context.Context, subject, email, owner string) (UserDTO, error) {
+	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return UserDTO{}, err
 	}
-	return user, nil
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	user, err := findOrLinkAppleUser(ctx, tx, subject, email, owner)
+	if err != nil {
+		return UserDTO{}, err
+	}
+	return user, tx.Commit(ctx)
+}
+
+func findOrLinkAppleUser(ctx context.Context, tx pgx.Tx, subject, email, owner string) (UserDTO, error) {
+	var user UserDTO
+	err := tx.QueryRow(
+		ctx,
+		`SELECT id::text, email, owner, store_name, provider FROM users WHERE apple_subject = $1`,
+		subject,
+	).Scan(&user.ID, &user.Email, &user.Owner, &user.StoreName, &user.Provider)
+	if err == nil || !errors.Is(err, pgx.ErrNoRows) {
+		return user, err
+	}
+
+	var linkedSubject *string
+	var emailVerified bool
+	err = tx.QueryRow(
+		ctx,
+		`SELECT id::text, email, owner, store_name, provider, apple_subject, email_verified_at IS NOT NULL
+		 FROM users WHERE email = $1 FOR UPDATE`,
+		email,
+	).Scan(&user.ID, &user.Email, &user.Owner, &user.StoreName, &user.Provider, &linkedSubject, &emailVerified)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = tx.QueryRow(
+			ctx,
+			`INSERT INTO users (email, owner, store_name, provider, apple_subject, email_verified_at)
+			 VALUES ($1, $2, 'Mi tiendita', 'apple', $3, NOW())
+			 RETURNING id::text, email, owner, store_name, provider`,
+			email, owner, subject,
+		).Scan(&user.ID, &user.Email, &user.Owner, &user.StoreName, &user.Provider)
+		return user, err
+	}
+	if err != nil {
+		return UserDTO{}, err
+	}
+	if linkedSubject != nil {
+		return UserDTO{}, ErrAppleVerification
+	}
+	if !emailVerified {
+		if err := dropUnverifiedCredentials(ctx, tx, user.ID); err != nil {
+			return UserDTO{}, err
+		}
+	}
+	_, err = tx.Exec(
+		ctx,
+		`UPDATE users
+		 SET apple_subject = $2, email_verified_at = COALESCE(email_verified_at, NOW()), updated_at = NOW()
+		 WHERE id = $1`,
+		user.ID, subject,
+	)
+	return user, err
+}
+
+func dropUnverifiedCredentials(ctx context.Context, tx pgx.Tx, userID string) error {
+	for _, statement := range []string{
+		`UPDATE users SET password_hash = NULL WHERE id = $1`,
+		`UPDATE refresh_tokens SET revoked_at = NOW() WHERE user_id = $1 AND revoked_at IS NULL`,
+		`UPDATE password_resets SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL`,
+	} {
+		if _, err := tx.Exec(ctx, statement, userID); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (r *PostgresRepository) InsertRefreshToken(ctx context.Context, userID, tokenHash string, expiresAt time.Time) error {
@@ -123,17 +184,23 @@ func (r *PostgresRepository) RotateRefreshToken(ctx context.Context, oldTokenHas
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	var userID string
+	var userID, familyID string
 	err = tx.QueryRow(
 		ctx,
 		`UPDATE refresh_tokens
 		 SET revoked_at = NOW()
 		 WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > NOW()
-		 RETURNING user_id::text`,
+		 RETURNING user_id::text, family_id::text`,
 		oldTokenHash,
-	).Scan(&userID)
+	).Scan(&userID, &familyID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
+			if err := revokeReusedFamily(ctx, tx, oldTokenHash); err != nil {
+				return UserDTO{}, err
+			}
+			if err := tx.Commit(ctx); err != nil {
+				return UserDTO{}, err
+			}
 			return UserDTO{}, ErrUnauthorized
 		}
 		return UserDTO{}, err
@@ -154,8 +221,8 @@ func (r *PostgresRepository) RotateRefreshToken(ctx context.Context, oldTokenHas
 
 	if _, err := tx.Exec(
 		ctx,
-		`INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3)`,
-		user.ID, newTokenHash, newExpiresAt,
+		`INSERT INTO refresh_tokens (user_id, token_hash, expires_at, family_id) VALUES ($1, $2, $3, $4)`,
+		user.ID, newTokenHash, newExpiresAt, familyID,
 	); err != nil {
 		return UserDTO{}, err
 	}
@@ -164,6 +231,27 @@ func (r *PostgresRepository) RotateRefreshToken(ctx context.Context, oldTokenHas
 		return UserDTO{}, err
 	}
 	return user, nil
+}
+
+func revokeReusedFamily(ctx context.Context, tx pgx.Tx, tokenHash string) error {
+	_, err := tx.Exec(
+		ctx,
+		`UPDATE refresh_tokens SET revoked_at = NOW()
+		 WHERE revoked_at IS NULL AND family_id = (
+		   SELECT family_id FROM refresh_tokens
+		   WHERE token_hash = $1 AND revoked_at < NOW() - INTERVAL '1 minute'
+		 )`,
+		tokenHash,
+	)
+	return err
+}
+
+func (r *PostgresRepository) DeleteExpiredTokens(ctx context.Context) error {
+	if _, err := r.pool.Exec(ctx, `DELETE FROM refresh_tokens WHERE expires_at < NOW()`); err != nil {
+		return err
+	}
+	_, err := r.pool.Exec(ctx, `DELETE FROM password_resets WHERE expires_at < NOW() - INTERVAL '1 day'`)
+	return err
 }
 
 func (r *PostgresRepository) RevokeRefreshToken(ctx context.Context, tokenHash string) error {
@@ -218,8 +306,18 @@ func (r *PostgresRepository) ConsumePasswordReset(ctx context.Context, tokenHash
 
 	if _, err := tx.Exec(
 		ctx,
-		`UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2`,
+		`UPDATE users
+		 SET password_hash = $1, email_verified_at = COALESCE(email_verified_at, NOW()), updated_at = NOW()
+		 WHERE id = $2`,
 		newPasswordHash, userID,
+	); err != nil {
+		return err
+	}
+
+	if _, err := tx.Exec(
+		ctx,
+		`UPDATE password_resets SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL`,
+		userID,
 	); err != nil {
 		return err
 	}

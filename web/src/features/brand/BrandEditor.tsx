@@ -4,7 +4,7 @@ import {
   type StoreBrand,
 } from "@domain/brand";
 import { useState } from "react";
-import { FieldFrame } from "@/components/form";
+import { FieldFrame } from "@/components/FieldFrame";
 import { cn } from "cn";
 import { ColorSwatches } from "./ColorSwatches";
 import { Textarea } from "@/components/ui/textarea";

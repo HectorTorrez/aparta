@@ -1,6 +1,6 @@
 import { STORE_NAME_MAX } from "@domain/limits";
 import { useState } from "react";
-import { FieldFrame } from "@/components/form";
+import { FieldFrame } from "@/components/FieldFrame";
 import { Input } from "@/components/ui/input";
 import { BrandReceiptPreview } from "@/features/brand/BrandReceiptPreview";
 import { ColorSwatches } from "@/features/brand/ColorSwatches";

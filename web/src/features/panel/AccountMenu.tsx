@@ -21,9 +21,10 @@ export function StoreAvatar() {
   const { name } = useProfile();
   return (
     <Avatar aria-hidden className="size-9">
-      <AvatarFallback className="bg-primary font-bold text-primary-foreground">
-        {initials(name)}
-      </AvatarFallback>
+      <AvatarFallback
+        data-initials={initials(name)}
+        className="bg-primary font-bold text-primary-foreground before:content-[attr(data-initials)]"
+      />
     </Avatar>
   );
 }

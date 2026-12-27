@@ -25,6 +25,8 @@ type Repository interface {
 	CancelReservation(ctx context.Context, userID, reservationID string) error
 	GetOrCreatePublicToken(ctx context.Context, userID, reservationID, candidateToken string) (string, error)
 	GetPublicSnapshot(ctx context.Context, token string) (PublicSnapshotDTO, error)
+	RegisterPhoto(ctx context.Context, userID, filename string, maxPhotos int) error
+	ListPhotos(ctx context.Context, userID string) ([]string, error)
 }
 
 type PostgresRepository struct {
@@ -41,122 +43,118 @@ func (r *PostgresRepository) GetStore(ctx context.Context, userID string) (Store
 		Products:     []ProductDTO{},
 		Reservations: []ReservationDTO{},
 	}
+	indexByID := map[string]int{}
 
-	err := r.pool.QueryRow(
-		ctx,
+	batch := &pgx.Batch{}
+	batch.Queue(
 		`SELECT store_name, owner FROM users WHERE id = $1`,
 		userID,
-	).Scan(&result.Name, &result.Owner)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return StoreDTO{}, ErrUserNotFound
-		}
-		return StoreDTO{}, err
-	}
-
-	clientRows, err := r.pool.Query(
-		ctx,
+	).QueryRow(func(row pgx.Row) error {
+		return row.Scan(&result.Name, &result.Owner)
+	})
+	batch.Queue(
 		`SELECT id, name, phone, created_at_date
 		 FROM clients WHERE user_id = $1 ORDER BY created_at ASC`,
 		userID,
-	)
-	if err != nil {
-		return StoreDTO{}, err
-	}
-	defer clientRows.Close()
-
-	for clientRows.Next() {
-		var c ClientDTO
-		if err := clientRows.Scan(&c.ID, &c.Name, &c.Phone, &c.CreatedAt); err != nil {
-			return StoreDTO{}, err
+	).Query(func(rows pgx.Rows) error {
+		for rows.Next() {
+			var c ClientDTO
+			if err := rows.Scan(&c.ID, &c.Name, &c.Phone, &c.CreatedAt); err != nil {
+				return err
+			}
+			result.Clients = append(result.Clients, c)
 		}
-		result.Clients = append(result.Clients, c)
-	}
-	if err := clientRows.Err(); err != nil {
-		return StoreDTO{}, err
-	}
-
-	prodRows, err := r.pool.Query(
-		ctx,
+		return rows.Err()
+	})
+	batch.Queue(
 		`SELECT id, name, category, price::float8, image, images, stock
 		 FROM products WHERE user_id = $1 ORDER BY created_at ASC`,
 		userID,
-	)
-	if err != nil {
-		return StoreDTO{}, err
-	}
-	defer prodRows.Close()
-
-	for prodRows.Next() {
-		var p ProductDTO
-		if err := prodRows.Scan(&p.ID, &p.Name, &p.Category, &p.Price, &p.Image, &p.Images, &p.Stock); err != nil {
-			return StoreDTO{}, err
+	).Query(func(rows pgx.Rows) error {
+		for rows.Next() {
+			var p ProductDTO
+			if err := rows.Scan(&p.ID, &p.Name, &p.Category, &p.Price, &p.Image, &p.Images, &p.Stock); err != nil {
+				return err
+			}
+			if len(p.Images) == 0 && p.Image != "" {
+				p.Images = []string{p.Image}
+			}
+			result.Products = append(result.Products, p)
 		}
-		if len(p.Images) == 0 && p.Image != "" {
-			p.Images = []string{p.Image}
-		}
-		result.Products = append(result.Products, p)
-	}
-	if err := prodRows.Err(); err != nil {
-		return StoreDTO{}, err
-	}
-
-	resRows, err := r.pool.Query(
-		ctx,
+		return rows.Err()
+	})
+	batch.Queue(
 		`SELECT id, client, phone, product_id, total::float8, date, due, delivered, delivered_at
 		 FROM reservations WHERE user_id = $1 ORDER BY created_at DESC`,
 		userID,
-	)
-	if err != nil {
-		return StoreDTO{}, err
-	}
-	defer resRows.Close()
-
-	indexByID := map[string]int{}
-	for resRows.Next() {
-		var res ReservationDTO
-		res.Payments = []PaymentDTO{}
-		if err := resRows.Scan(
-			&res.ID, &res.Client, &res.Phone, &res.ProductID,
-			&res.Total, &res.Date, &res.Due, &res.Delivered, &res.DeliveredAt,
-		); err != nil {
-			return StoreDTO{}, err
+	).Query(func(rows pgx.Rows) error {
+		for rows.Next() {
+			res := ReservationDTO{Payments: []PaymentDTO{}}
+			if err := rows.Scan(
+				&res.ID, &res.Client, &res.Phone, &res.ProductID,
+				&res.Total, &res.Date, &res.Due, &res.Delivered, &res.DeliveredAt,
+			); err != nil {
+				return err
+			}
+			indexByID[res.ID] = len(result.Reservations)
+			result.Reservations = append(result.Reservations, res)
 		}
-		indexByID[res.ID] = len(result.Reservations)
-		result.Reservations = append(result.Reservations, res)
-	}
-	if err := resRows.Err(); err != nil {
-		return StoreDTO{}, err
-	}
-
-	if len(result.Reservations) > 0 {
-		payRows, err := r.pool.Query(
-			ctx,
-			`SELECT reservation_id, id, amount::float8, date
-			 FROM payments WHERE user_id = $1 ORDER BY created_at ASC`,
-			userID,
-		)
-		if err != nil {
-			return StoreDTO{}, err
-		}
-		defer payRows.Close()
-
-		for payRows.Next() {
+		return rows.Err()
+	})
+	batch.Queue(
+		`SELECT reservation_id, id, amount::float8, date
+		 FROM payments WHERE user_id = $1 ORDER BY created_at ASC`,
+		userID,
+	).Query(func(rows pgx.Rows) error {
+		for rows.Next() {
 			var resID string
 			var pay PaymentDTO
-			if err := payRows.Scan(&resID, &pay.ID, &pay.Amount, &pay.Date); err != nil {
-				return StoreDTO{}, err
+			if err := rows.Scan(&resID, &pay.ID, &pay.Amount, &pay.Date); err != nil {
+				return err
 			}
 			if idx, ok := indexByID[resID]; ok {
 				result.Reservations[idx].Payments = append(result.Reservations[idx].Payments, pay)
 			}
 		}
-		if err := payRows.Err(); err != nil {
-			return StoreDTO{}, err
-		}
-	}
+		return rows.Err()
+	})
 
+	err := r.pool.SendBatch(ctx, batch).Close()
+	if errors.Is(err, pgx.ErrNoRows) {
+		return StoreDTO{}, ErrUserNotFound
+	}
+	if err != nil {
+		return StoreDTO{}, err
+	}
 	return result, nil
+}
+
+func (r *PostgresRepository) RegisterPhoto(ctx context.Context, userID, filename string, maxPhotos int) error {
+	tag, err := r.pool.Exec(
+		ctx,
+		`INSERT INTO uploads (filename, user_id)
+		 SELECT $1, $2::uuid
+		 WHERE (SELECT COUNT(*) FROM uploads WHERE user_id = $2::uuid) < $3`,
+		filename, userID, maxPhotos,
+	)
+	if db.IsForeignKeyViolation(err) {
+		return ErrUserNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrPhotoQuota
+	}
+	return nil
+}
+
+func (r *PostgresRepository) ListPhotos(ctx context.Context, userID string) ([]string, error) {
+	rows, err := r.pool.Query(ctx, `SELECT filename FROM uploads WHERE user_id = $1`, userID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 func (r *PostgresRepository) UpdateProfile(ctx context.Context, userID, owner, name string) error {

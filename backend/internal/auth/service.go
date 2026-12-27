@@ -10,11 +10,14 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 )
 
 var emailPattern = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]{2,}$`)
+
+const passwordResetTimeout = 20 * time.Second
 
 type Service struct {
 	repo           Repository
@@ -25,6 +28,12 @@ type Service struct {
 	appleTokens    AppleTokenClient
 	mailer         PasswordResetMailer
 	resetURLBase   string
+	photos         AccountPhotos
+	background     sync.WaitGroup
+}
+
+type AccountPhotos interface {
+	PrepareAccountDeletion(ctx context.Context, userID string) (func(), error)
 }
 
 type PasswordResetMailer interface {
@@ -57,6 +66,15 @@ func (s *Service) WithPasswordResetMailer(mailer PasswordResetMailer, resetURLBa
 	return s
 }
 
+func (s *Service) WithAccountPhotos(photos AccountPhotos) *Service {
+	s.photos = photos
+	return s
+}
+
+func (s *Service) Wait() {
+	s.background.Wait()
+}
+
 func (s *Service) Health(ctx context.Context) error {
 	return s.repo.Ping(ctx)
 }
@@ -72,7 +90,7 @@ func (s *Service) Register(ctx context.Context, input RegisterInput) (SessionDTO
 	if utf8.RuneCountInString(owner) > PersonNameMax || utf8.RuneCountInString(storeName) > StoreNameMax {
 		return SessionDTO{}, &ValidationError{Message: "Usa máximo 80 caracteres en cada nombre."}
 	}
-	if !emailPattern.MatchString(email) {
+	if len(email) > EmailMax || !emailPattern.MatchString(email) {
 		return SessionDTO{}, &ValidationError{Message: "Escribe un correo electrónico válido."}
 	}
 	if err := validatePassword(input.Password); err != nil {
@@ -93,7 +111,7 @@ func (s *Service) Register(ctx context.Context, input RegisterInput) (SessionDTO
 
 func (s *Service) Login(ctx context.Context, input LoginInput) (SessionDTO, error) {
 	email := strings.ToLower(strings.TrimSpace(input.Email))
-	if !emailPattern.MatchString(email) || input.Password == "" {
+	if len(email) > EmailMax || !emailPattern.MatchString(email) || input.Password == "" {
 		return SessionDTO{}, &ValidationError{Message: "Ingresa tu correo y contraseña."}
 	}
 
@@ -136,6 +154,10 @@ func (s *Service) AppleLogin(ctx context.Context, input AppleLoginInput) (Sessio
 		}
 	}
 
+	if claims.emailRejected() {
+		return SessionDTO{}, ErrAppleVerification
+	}
+
 	email := strings.ToLower(strings.TrimSpace(claims.Email))
 	if email == "" {
 		email = strings.ToLower(strings.TrimSpace(claims.Subject)) + "@appleid.aparta.local"
@@ -148,7 +170,7 @@ func (s *Service) AppleLogin(ctx context.Context, input AppleLoginInput) (Sessio
 		owner = string([]rune(owner)[:PersonNameMax])
 	}
 
-	user, err := s.repo.UpsertAppleUser(ctx, email, owner)
+	user, err := s.repo.UpsertAppleUser(ctx, claims.Subject, email, owner)
 	if err != nil {
 		return SessionDTO{}, err
 	}
@@ -216,8 +238,20 @@ func (s *Service) storeAppleRefreshToken(ctx context.Context, userID, authorizat
 }
 
 func (s *Service) DeleteAccount(ctx context.Context, userID string) error {
+	removePhotos := func() {}
+	if s.photos != nil {
+		prepared, err := s.photos.PrepareAccountDeletion(ctx, userID)
+		if err != nil {
+			return err
+		}
+		removePhotos = prepared
+	}
 	s.revokeAppleAuthorization(ctx, userID)
-	return s.repo.DeleteUser(ctx, userID)
+	if err := s.repo.DeleteUser(ctx, userID); err != nil {
+		return err
+	}
+	removePhotos()
+	return nil
 }
 
 func (s *Service) revokeAppleAuthorization(ctx context.Context, userID string) {
@@ -236,30 +270,38 @@ func (s *Service) revokeAppleAuthorization(ctx context.Context, userID string) {
 
 func (s *Service) ForgotPassword(ctx context.Context, rawEmail string) error {
 	email := strings.ToLower(strings.TrimSpace(rawEmail))
-	if !emailPattern.MatchString(email) {
+	if len(email) > EmailMax || !emailPattern.MatchString(email) {
 		return &ValidationError{Message: "Escribe un correo electrónico válido."}
 	}
 	if !s.PasswordResetAvailable() {
 		return ErrPasswordResetUnavailable
 	}
 
-	user, _, err := s.repo.FindUserByEmail(ctx, email)
-	if err != nil {
-		if errors.Is(err, ErrNotFound) {
-			return nil
+	detached := context.WithoutCancel(ctx)
+	s.background.Go(func() {
+		sendCtx, cancel := context.WithTimeout(detached, passwordResetTimeout)
+		defer cancel()
+		if err := s.sendPasswordReset(sendCtx, email); err != nil {
+			s.logger.Error("password reset failed", "error", err)
 		}
-		s.logger.Error("forgot password lookup failed", "error", err)
+	})
+	return nil
+}
+
+func (s *Service) sendPasswordReset(ctx context.Context, email string) error {
+	user, _, err := s.repo.FindUserByEmail(ctx, email)
+	if errors.Is(err, ErrNotFound) {
 		return nil
 	}
-
+	if err != nil {
+		return err
+	}
 	rawToken, err := GenerateOpaqueToken()
 	if err != nil {
-		s.logger.Error("forgot password token generation failed", "error", err)
-		return nil
+		return err
 	}
 	if err := s.repo.InsertPasswordReset(ctx, user.ID, HashToken(rawToken), time.Now().UTC().Add(30*time.Minute)); err != nil {
-		s.logger.Error("forgot password insert failed", "error", err)
-		return nil
+		return err
 	}
 	if s.mailer == nil {
 		if s.logResetTokens {
@@ -267,10 +309,7 @@ func (s *Service) ForgotPassword(ctx context.Context, rawEmail string) error {
 		}
 		return nil
 	}
-	if err := s.mailer.SendPasswordReset(ctx, email, s.resetLink(rawToken)); err != nil {
-		s.logger.Error("password reset email failed", "error", err)
-	}
-	return nil
+	return s.mailer.SendPasswordReset(ctx, email, s.resetLink(rawToken))
 }
 
 func (s *Service) PasswordResetAvailable() bool {

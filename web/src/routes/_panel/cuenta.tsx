@@ -27,14 +27,18 @@ import { ThemePicker } from "@/features/theme/ThemePicker";
 import { useLeavePanel, useSignOut } from "@/hooks/useSignOut";
 import { errorMessage } from "@/lib/errors";
 import { notify } from "@/lib/toast";
-import { billingQuery } from "@/queries/billing";
+import { billingQuery, brandQuery } from "@/queries/billing";
 import { useProfile, useSaveProfile } from "@/queries/profile";
 import { sessionQuery } from "@/queries/session";
 import { deleteAccount } from "@/server/auth.functions";
 
 export const Route = createFileRoute("/_panel/cuenta")({
   head: () => ({ meta: [{ title: "Cuenta" }] }),
-  loader: ({ context }) => context.queryClient.prefetchQuery(billingQuery),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.prefetchQuery(billingQuery),
+      context.queryClient.prefetchQuery(brandQuery),
+    ]),
   component: Account,
 });
 

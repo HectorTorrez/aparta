@@ -75,6 +75,11 @@ export function isValidEmail(value: string): boolean {
   return EMAIL_PATTERN.test(normalizeEmail(value));
 }
 
+const utf8Length = (value: string) => new TextEncoder().encode(value).length;
+
+const exceedsPasswordMax = (password: string) =>
+  utf8Length(password) > PASSWORD_MAX;
+
 export function passwordStrength(password: string): PasswordStrength {
   if (!password) return { score: 0, label: "" };
   let score = 0;
@@ -97,7 +102,7 @@ export function validateLoginFields(input: LoginInput): LoginFieldErrors {
   if (!input.password) errors.password = "Escribe tu contraseña.";
   else if (input.password.length < 6)
     errors.password = "La contraseña debe tener al menos 6 caracteres.";
-  else if (input.password.length > PASSWORD_MAX)
+  else if (exceedsPasswordMax(input.password))
     errors.password = `Usa máximo ${PASSWORD_MAX} caracteres en tu contraseña.`;
   return errors;
 }
@@ -133,7 +138,7 @@ export function validateRegisterCredentialsStep(
   if (!input.password) errors.password = "Crea una contraseña.";
   else if (input.password.length < 8)
     errors.password = "Usa al menos 8 caracteres.";
-  else if (input.password.length > PASSWORD_MAX)
+  else if (exceedsPasswordMax(input.password))
     errors.password = `Usa máximo ${PASSWORD_MAX} caracteres en tu contraseña.`;
   if (!input.confirmPassword)
     errors.confirmPassword = "Confirma tu contraseña.";
@@ -179,7 +184,7 @@ export function validateResetPasswordFields(
   if (!input.password) errors.password = "Crea una nueva contraseña.";
   else if (input.password.length < 8)
     errors.password = "Usa al menos 8 caracteres.";
-  else if (input.password.length > PASSWORD_MAX)
+  else if (exceedsPasswordMax(input.password))
     errors.password = `Usa máximo ${PASSWORD_MAX} caracteres en tu contraseña.`;
   if (!input.confirmPassword)
     errors.confirmPassword = "Confirma tu contraseña.";
@@ -200,6 +205,11 @@ export function isSessionExpired(
 ): boolean {
   return typeof session.expiresAt === "number" && session.expiresAt <= now;
 }
+
+const REJECTED_SESSION_STATUSES = new Set([400, 401]);
+
+export const isSessionRejected = (status: number | undefined): boolean =>
+  status !== undefined && REJECTED_SESSION_STATUSES.has(status);
 
 export function parseStoredSession(raw: string): AuthSession | null {
   try {

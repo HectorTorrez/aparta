@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: aparta_dev_password
       POSTGRES_DB: aparta
     ports:
-      - "${POSTGRES_PORT:-5433}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - aparta_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -26,6 +26,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      ENV: development
       PORT: "8080"
       DATABASE_URL: postgres://aparta:aparta_dev_password@postgres:5432/aparta?sslmode=disable
       JWT_SECRET: aparta-dev-jwt-secret-change-in-production

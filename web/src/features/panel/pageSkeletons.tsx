@@ -13,7 +13,7 @@ import {
   PageHeader,
   SectionTitle,
 } from "@/components/display";
-import { FieldFrame } from "@/components/form";
+import { FieldFrame } from "@/components/FieldFrame";
 import { RowGroup } from "@/components/RowGroup";
 import { SearchField } from "@/components/SearchField";
 import { Segmented } from "@/components/Segmented";
@@ -585,8 +585,21 @@ function AccountSkeleton() {
             <Line className="w-64" />
           </div>
         </CardHeader>
-        <CardContent>
-          <Skeleton className="h-10 w-28" />
+        <CardContent className="grid gap-8 text-base">
+          <div className="grid gap-5">
+            <Skeleton className="h-10 w-28" />
+            <div className="grid gap-2">
+              <Line className="w-12" />
+              <Skeleton className="h-10 w-72 max-w-full rounded-full" />
+            </div>
+            <FieldSkeleton
+              label="Mensaje para tu cliente"
+              optional
+              className="h-24"
+            />
+            <Button>Guardar marca</Button>
+          </div>
+          <Skeleton className="h-72 w-full max-w-90 justify-self-center rounded-3xl" />
         </CardContent>
       </Card>
       <Card>

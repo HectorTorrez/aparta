@@ -1,6 +1,7 @@
 import { receiptColor, type StoreBrand } from "@/domain/brand";
 import { FONTS } from "@/theme";
 import { initials } from "@/utils/format";
+import { thumbnailUrl } from "@/utils/images";
 import { Image, StyleSheet, Text, View } from "react-native";
 
 export function BrandReceiptPreview({
@@ -21,7 +22,7 @@ export function BrandReceiptPreview({
       <View style={s.store}>
         {brand.logoUrl ? (
           <Image
-            source={{ uri: brand.logoUrl }}
+            source={{ uri: thumbnailUrl(brand.logoUrl, 160) }}
             style={s.logo}
             resizeMode="cover"
           />

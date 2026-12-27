@@ -10,11 +10,13 @@ import {
 } from "react";
 import {
   isSessionExpired,
+  isSessionRejected,
   type AuthSession,
   type AuthUser,
   type LoginInput,
   type RegisterInput,
 } from "../domain/auth";
+import { extractHttpStatus } from "../queries/queryState";
 import {
   deleteAccount as deleteRemoteAccount,
   loginWithEmail,
@@ -66,6 +68,7 @@ export type AuthActions = {
   requestReset: (email: string) => Promise<void>;
   resetPassword: (token: string, newPassword: string) => Promise<void>;
   signOut: () => Promise<void>;
+  endRejectedSession: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   setSession: (session: AuthSession) => Promise<void>;
 };
@@ -95,34 +98,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
-    Promise.all([
-      loadAuthSession(),
-      loadBiometricSessions(),
-      getBiometricCapability(),
-    ])
-      .then(async ([stored, bioList, bioCap]) => {
+    void getBiometricCapability()
+      .then((found) => {
+        if (mounted) setCapability(found);
+      })
+      .catch(() => {});
+    Promise.all([loadAuthSession(), loadBiometricSessions()])
+      .then(async ([stored, saved]) => {
         if (!mounted) return;
-        setCapability(bioCap);
-        setBiometricSessions(bioList);
+        setBiometricSessions(saved);
         if (!stored) return;
-        if (!isSessionExpired(stored)) {
-          setSessionState(stored);
+        if (isSessionExpired(stored) && !stored.refreshToken) {
+          await clearAuthSession();
           return;
         }
-        if (stored.refreshToken) {
-          try {
-            const refreshed = await refreshAuthSession(stored.refreshToken);
-            if (!mounted) return;
-            await saveAuthSession(refreshed);
-            if (bioList.some((item) => item.user.id === refreshed.user.id)) {
-              const updated = await upsertBiometricSession(refreshed);
-              if (mounted) setBiometricSessions(updated);
-            }
-            setSessionState(refreshed);
-            return;
-          } catch {}
-        }
-        await clearAuthSession();
+        setSessionState(stored);
       })
       .catch(() => {})
       .finally(() => {
@@ -175,7 +165,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ): Promise<AuthSession> => {
       let restored = target;
       if (isSessionExpired(restored) && restored.refreshToken) {
-        restored = await refreshAuthSession(restored.refreshToken);
+        restored = await refreshAuthSession(restored.refreshToken).catch(
+          async (cause) => {
+            if (!isSessionRejected(extractHttpStatus(cause))) throw cause;
+            setBiometricSessions(await removeBiometricSession(target.user.id));
+            throw new Error(
+              "Tu acceso guardado venció. Inicia sesión con tu contraseña.",
+            );
+          },
+        );
         const updated = await upsertBiometricSession(restored);
         setBiometricSessions(updated);
       }
@@ -285,22 +283,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await resetPassword(token, newPassword);
       },
       signOut: async () => {
-        const { session: current, hasCurrentUserBiometric: keepRefresh } =
+        const { session: current, hasCurrentUserBiometric: keepSession } =
           stateRef.current;
         biometricVerifiedAtRef.current = null;
         await clearAuthSession();
-        if (current) {
-          await logoutAuthSession(
-            current.accessToken,
-            keepRefresh ? undefined : current.refreshToken,
-          );
-        }
+        setSessionState(null);
+        if (current && !keepSession)
+          await logoutAuthSession(current.accessToken, current.refreshToken);
+      },
+      endRejectedSession: async () => {
+        const { session: current } = stateRef.current;
+        biometricVerifiedAtRef.current = null;
+        await clearAuthSession();
+        if (current)
+          setBiometricSessions(await removeBiometricSession(current.user.id));
         setSessionState(null);
       },
       deleteAccount: async () => {
         const { session: current } = stateRef.current;
         if (!current) return;
-        await deleteRemoteAccount(current.accessToken);
+        const active =
+          isSessionExpired(current) && current.refreshToken
+            ? await refreshAuthSession(current.refreshToken)
+            : current;
+        if (active !== current) {
+          await saveAuthSession(active);
+          setSessionState(active);
+        }
+        await deleteRemoteAccount(active.accessToken);
         const updated = await removeBiometricSession(current.user.id);
         setBiometricSessions(updated);
         clearProductPhotos();

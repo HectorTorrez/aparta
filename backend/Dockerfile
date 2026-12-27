@@ -11,6 +11,7 @@ RUN apk add --no-cache ca-certificates \
   && mkdir -p /data/uploads \
   && chown -R aparta:aparta /data
 COPY --from=builder /aparta-api /aparta-api
+ENV ENV=production
 USER aparta
 EXPOSE 8080
 ENTRYPOINT ["/aparta-api"]

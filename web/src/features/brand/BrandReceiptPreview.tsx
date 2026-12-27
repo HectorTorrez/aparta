@@ -1,5 +1,6 @@
 import { receiptColor, type StoreBrand } from "@domain/brand";
 import { initials } from "@utils/format";
+import { thumbnailUrl } from "@utils/images";
 
 export function BrandReceiptPreview({
   storeName,
@@ -17,7 +18,7 @@ export function BrandReceiptPreview({
       <div className="flex items-center gap-3">
         {brand.logoUrl ? (
           <img
-            src={brand.logoUrl}
+            src={thumbnailUrl(brand.logoUrl, 160)}
             alt=""
             className="size-12 rounded-xl object-cover"
           />

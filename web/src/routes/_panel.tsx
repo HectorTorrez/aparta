@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { BottomNav, MobileHeader, PanelSidebar } from "@/features/panel/PanelNav";
 import { PanelActionsProvider } from "@/features/panel/PanelActionsProvider";
 import { PanelPending } from "@/features/panel/PanelPending";
@@ -31,24 +32,34 @@ export const Route = createFileRoute("/_panel")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  pendingComponent: PanelPending,
+  pendingComponent: PendingPanel,
   component: PanelLayout,
 });
+
+function PendingPanel() {
+  return (
+    <TooltipProvider delayDuration={200}>
+      <PanelPending />
+    </TooltipProvider>
+  );
+}
 
 function PanelLayout() {
   const [sidebarOpen] = useState(readSidebarOpen);
   return (
-    <SidebarProvider defaultOpen={sidebarOpen}>
-      <PanelActionsProvider>
-        <PanelSidebar />
-        <SidebarInset className="min-w-0">
-          <MobileHeader />
-          <div className={PANEL_CONTENT}>
-            <Outlet />
-          </div>
-        </SidebarInset>
-        <BottomNav />
-      </PanelActionsProvider>
-    </SidebarProvider>
+    <TooltipProvider delayDuration={200}>
+      <SidebarProvider defaultOpen={sidebarOpen}>
+        <PanelActionsProvider>
+          <PanelSidebar />
+          <SidebarInset className="min-w-0">
+            <MobileHeader />
+            <div className={PANEL_CONTENT}>
+              <Outlet />
+            </div>
+          </SidebarInset>
+          <BottomNav />
+        </PanelActionsProvider>
+      </SidebarProvider>
+    </TooltipProvider>
   );
 }

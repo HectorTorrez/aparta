@@ -3,6 +3,7 @@ package auth
 import "errors"
 
 const (
+	EmailMax         = 254
 	PersonNameMax    = 80
 	StoreNameMax     = 80
 	PasswordMinLen   = 8

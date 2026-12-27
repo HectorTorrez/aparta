@@ -56,11 +56,17 @@ Cada negocio tiene una cuenta, con correo y contraseña o con Apple en iOS. Los 
 
 En el dispositivo solo quedan la sesión, en el almacenamiento seguro del sistema, y la apariencia elegida. El acceso con Face ID o huella es opcional. Eliminar la cuenta borra sus datos del servidor; borrar la app no.
 
-Las fotos se ajustan a un máximo de 960 píxeles, se comprimen como JPEG y se suben al API, que las guarda en `UPLOAD_DIR`. El permiso de cámara se solicita al tomar una foto; cambiar los textos de permisos requiere una nueva compilación.
+Las fotos se ajustan a un máximo de 960 píxeles, se comprimen como JPEG y se suben al API, que las guarda en `UPLOAD_DIR`. El permiso de cámara se solicita al tomar una foto; cambiar los textos de permisos requiere una nueva compilación. El API entrega miniaturas con `?w=160`, `?w=320` o `?w=640`, y borra las fotos de una cuenta cuando se elimina.
 
 Compartir un apartado envía por la hoja del sistema (WhatsApp, Mensajes, etc.) un texto con el producto, el precio, lo abonado, el saldo, la fecha de entrega y los últimos abonos. Incluye un enlace a una página del API (`/public/apartados/…`) que siempre muestra el saldo actual y se abre sin cuenta ni app. Cualquiera que tenga el enlace puede verla, y deja de funcionar si se cancela el apartado. Si no se puede crear el enlace, se envía solo el texto, que es una copia del momento.
 
 En producción, define `PUBLIC_BASE_URL` en el API para que los enlaces y las fotos usen su dirección pública. Sin ella, los enlaces llevan la dirección local de tu computadora: WhatsApp los muestra como texto y tus clientes no pueden abrirlos. Para enviar correos de restablecimiento de contraseña necesitas `RESEND_API_KEY` y `MAIL_FROM`.
+
+La imagen de Docker del API arranca con `ENV=production` y no inicia sin `DATABASE_URL` y un `JWT_SECRET` propio de al menos 32 caracteres; `docker-compose.yml` usa `ENV=development`. En producción ningún otro sitio puede llamar al API desde el navegador, salvo los que declares en `ALLOWED_ORIGINS`.
+
+El API limita los intentos por dirección IP y solo cree en `X-Forwarded-For` cuando la petición llega desde una red privada. Si tu proxy usa una dirección pública, decláralo en `TRUSTED_PROXIES` (direcciones o rangos CIDR separados por comas; `none` para no confiar en ninguno).
+
+Las pruebas del API que necesitan PostgreSQL se ejecutan si defines `TEST_DATABASE_URL` con una base vacía; sin ella se omiten.
 
 ## Aparta Pro: solo en la web
 

@@ -126,7 +126,7 @@ function DetailHero({
                 onPress={() => onSelectImage(uri)}
                 style={{ width, height: HERO_HEIGHT }}
               >
-                <ProductImage uri={uri} style={s.heroImage} />
+                <ProductImage original uri={uri} style={s.heroImage} />
               </Pressable>
             ))}
           </ScrollView>
@@ -146,7 +146,7 @@ function DetailHero({
           onPress={() => onSelectImage(images[0])}
           style={s.heroImage}
         >
-          <ProductImage uri={images[0]} style={s.heroImage} />
+          <ProductImage original uri={images[0]} style={s.heroImage} />
         </Pressable>
       ) : (
         <View style={s.heroFallback}>

@@ -11,7 +11,16 @@ import { notify } from "@/lib/toast";
 import { requestPasswordReset } from "@/server/auth.functions";
 
 export const Route = createFileRoute("/_auth/forgot-password")({
-  head: () => ({ meta: [{ title: "Recupera tu contraseña de Aparta" }] }),
+  head: () => ({
+    meta: [
+      { title: "Recupera tu contraseña de Aparta" },
+      {
+        name: "description",
+        content:
+          "Pide un enlace para crear una contraseña nueva en Aparta.",
+      },
+    ],
+  }),
   component: ForgotPassword,
 });
 

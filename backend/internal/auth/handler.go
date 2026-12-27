@@ -4,6 +4,8 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
+	"time"
 
 	"aparta/backend/internal/httpx"
 )
@@ -12,6 +14,8 @@ type Handler struct {
 	service     *Service
 	tokens      *TokenManager
 	rateLimiter *httpx.RateLimiter
+	loginLimit  *httpx.RateLimiter
+	resetLimit  *httpx.RateLimiter
 	logger      *slog.Logger
 }
 
@@ -23,6 +27,8 @@ func NewHandler(service *Service, tokens *TokenManager, rateLimiter *httpx.RateL
 		service:     service,
 		tokens:      tokens,
 		rateLimiter: rateLimiter,
+		loginLimit:  httpx.NewRateLimiter(10, 20),
+		resetLimit:  httpx.NewRateLimiter(1, 3),
 		logger:      logger,
 	}
 }
@@ -36,16 +42,25 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 		return h.rateLimiter.Middleware(next)
 	}
 
+	refreshLimiter := httpx.NewRateLimiter(120, 60)
+	refreshLimit := func(next http.HandlerFunc) http.Handler {
+		return refreshLimiter.Middleware(next)
+	}
+
 	mux.HandleFunc("GET /health", h.Health)
 	mux.Handle("POST /auth/register", limit(h.Register))
 	mux.Handle("POST /auth/login", limit(h.Login))
 	mux.Handle("POST /auth/apple", limit(h.AppleLogin))
-	mux.HandleFunc("POST /auth/refresh", h.Refresh)
+	mux.Handle("POST /auth/refresh", refreshLimit(h.Refresh))
 	mux.HandleFunc("POST /auth/logout", h.Logout)
 	mux.Handle("GET /auth/me", requireAuth(http.HandlerFunc(h.Me)))
 	mux.Handle("DELETE /auth/account", requireAuth(http.HandlerFunc(h.DeleteAccount)))
 	mux.Handle("POST /auth/forgot-password", limit(h.ForgotPassword))
 	mux.Handle("POST /auth/reset-password", limit(h.ResetPassword))
+}
+
+func accountKey(email string) string {
+	return HashToken(strings.ToLower(strings.TrimSpace(email)))
 }
 
 func (h *Handler) Health(w http.ResponseWriter, r *http.Request) {
@@ -89,6 +104,11 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	var body LoginInput
 	if err := httpx.DecodeJSON(w, r, httpx.DefaultMaxBodyBytes, &body); err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "Formato de solicitud inválido.")
+		return
+	}
+	if !h.loginLimit.Allow(accountKey(body.Email), time.Now()) {
+		w.Header().Set("Retry-After", "60")
+		httpx.WriteError(w, http.StatusTooManyRequests, "Demasiados intentos. Espera un momento e intenta de nuevo.")
 		return
 	}
 	session, err := h.service.Login(r.Context(), body)
@@ -217,6 +237,10 @@ func (h *Handler) ForgotPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := httpx.DecodeJSON(w, r, httpx.DefaultMaxBodyBytes, &body); err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "Formato de solicitud inválido.")
+		return
+	}
+	if !h.resetLimit.Allow(accountKey(body.Email), time.Now()) {
+		httpx.WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
 		return
 	}
 	if err := h.service.ForgotPassword(r.Context(), body.Email); err != nil {

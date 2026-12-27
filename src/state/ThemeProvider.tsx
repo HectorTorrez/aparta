@@ -94,10 +94,28 @@ export const useSetThemePreference = () =>
   useContext(SetThemePreferenceContext);
 export const useCommonStyles = () => useContext(CommonStylesContext);
 
-export function useThemedStyles<T>(
-  factory: (colors: ThemeColors, isDark: boolean) => T,
+type StyleFactory<T> = (colors: ThemeColors, isDark: boolean) => T;
+
+const styleCache = new WeakMap<
+  StyleFactory<unknown>,
+  Partial<Record<ColorScheme, unknown>>
+>();
+
+function cachedStyles<T>(
+  factory: StyleFactory<T>,
+  colors: ThemeColors,
+  scheme: ColorScheme,
 ): T {
+  const entry = styleCache.get(factory) ?? {};
+  if (!(scheme in entry)) {
+    entry[scheme] = factory(colors, scheme === "dark");
+    styleCache.set(factory, entry);
+  }
+  return entry[scheme] as T;
+}
+
+export function useThemedStyles<T>(factory: StyleFactory<T>): T {
   const colors = useThemeColors();
-  const isDark = useIsDark();
-  return useMemo(() => factory(colors, isDark), [factory, colors, isDark]);
+  const scheme = useColorSchemeMode();
+  return cachedStyles(factory, colors, scheme);
 }

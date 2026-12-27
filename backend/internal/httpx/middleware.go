@@ -5,7 +5,6 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"log/slog"
-	"net"
 	"net/http"
 	"runtime/debug"
 	"slices"
@@ -14,6 +13,8 @@ import (
 	"sync"
 	"time"
 )
+
+const publicLinkPrefix = "/public/apartados/"
 
 type requestIDKey struct{}
 
@@ -56,6 +57,12 @@ func SecurityHeaders() func(http.Handler) http.Handler {
 			w.Header().Set("X-Content-Type-Options", "nosniff")
 			w.Header().Set("X-Frame-Options", "DENY")
 			w.Header().Set("Referrer-Policy", "no-referrer")
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+			w.Header().Set("Permissions-Policy", "camera=(), geolocation=(), microphone=()")
+			if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
+				w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+			}
 			next.ServeHTTP(w, r)
 		})
 	}
@@ -71,7 +78,7 @@ func Recover(logger *slog.Logger) func(http.Handler) http.Handler {
 							"http panic recovered",
 							"panic", rec,
 							"method", r.Method,
-							"path", r.URL.Path,
+							"path", loggablePath(r.URL.Path),
 							"request_id", RequestIDFromContext(r.Context()),
 							"stack", string(debug.Stack()),
 						)
@@ -82,6 +89,13 @@ func Recover(logger *slog.Logger) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+func loggablePath(path string) string {
+	if strings.HasPrefix(path, publicLinkPrefix) {
+		return publicLinkPrefix + "[redacted]"
+	}
+	return path
 }
 
 type statusRecorder struct {
@@ -104,7 +118,7 @@ func AccessLog(logger *slog.Logger) func(http.Handler) http.Handler {
 				logger.Info(
 					"http request",
 					"method", r.Method,
-					"path", r.URL.Path,
+					"path", loggablePath(r.URL.Path),
 					"status", rec.status,
 					"duration_ms", time.Since(start).Milliseconds(),
 					"request_id", RequestIDFromContext(r.Context()),
@@ -116,7 +130,7 @@ func AccessLog(logger *slog.Logger) func(http.Handler) http.Handler {
 }
 
 func CORS(allowedOrigins []string) func(http.Handler) http.Handler {
-	allowAll := len(allowedOrigins) == 0 || slices.Contains(allowedOrigins, "*")
+	allowAll := slices.Contains(allowedOrigins, "*")
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			origin := r.Header.Get("Origin")
@@ -202,28 +216,11 @@ func (l *RateLimiter) Allow(key string, now time.Time) bool {
 
 func (l *RateLimiter) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !l.Allow(ClientIP(r), time.Now()) {
+		if !l.Allow(rateLimitKey(ClientIP(r)), time.Now()) {
 			w.Header().Set("Retry-After", "60")
 			WriteError(w, http.StatusTooManyRequests, "Demasiados intentos. Espera un momento e intenta de nuevo.")
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
-}
-
-func ClientIP(r *http.Request) string {
-	if forwarded := strings.TrimSpace(r.Header.Get("X-Forwarded-For")); forwarded != "" {
-		if first, _, ok := strings.Cut(forwarded, ","); ok {
-			return strings.TrimSpace(first)
-		}
-		return forwarded
-	}
-	if realIP := strings.TrimSpace(r.Header.Get("X-Real-IP")); realIP != "" {
-		return realIP
-	}
-	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
-	if err == nil && host != "" {
-		return host
-	}
-	return r.RemoteAddr
 }

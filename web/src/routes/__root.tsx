@@ -12,8 +12,8 @@ import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { followSystemTheme, themeScript } from "@/features/theme/theme";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import styles from "@/styles.css?url";
+import latinFont from "@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url";
 
 const DEVTOOLS = [
   { name: "Router", render: <TanStackRouterDevtoolsPanel /> },
@@ -26,9 +26,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Aparta" },
+      {
+        name: "description",
+        content:
+          "Aparta lleva la cuenta de los apartados, abonos y clientes de tu negocio.",
+      },
       { name: "theme-color", content: "#17171a" },
     ],
     links: [
+      {
+        rel: "preload",
+        href: latinFont,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+      },
       { rel: "stylesheet", href: styles },
       { rel: "icon", href: "/icon.svg", type: "image/svg+xml" },
       { rel: "apple-touch-icon", href: "/icon.png" },
@@ -41,10 +53,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function Root() {
   useEffect(followSystemTheme, []);
   return (
-    <TooltipProvider delayDuration={200}>
+    <>
       <Outlet />
       <Toaster mobileOffset={{ bottom: 96 }} />
-    </TooltipProvider>
+    </>
   );
 }
 

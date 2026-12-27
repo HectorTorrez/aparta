@@ -13,13 +13,8 @@ import {
 } from "@tanstack/react-form";
 import { Eye, EyeOff } from "lucide-react";
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
+import { FieldFrame } from "@/components/FieldFrame";
 import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   InputGroup,
@@ -43,41 +38,6 @@ export const fieldErrors = (errors: Record<string, string | undefined>) =>
   hasFieldErrors(errors) ? { fields: errors } : undefined;
 
 export const revalidateAfterSubmit = revalidateLogic();
-
-export function FieldFrame({
-  id,
-  label,
-  optional,
-  hint,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  optional?: boolean;
-  hint?: ReactNode;
-  error?: string;
-  children: ReactNode;
-}) {
-  return (
-    <Field data-invalid={error ? true : undefined}>
-      <FieldLabel htmlFor={id} className="text-foreground">
-        {label}
-        {optional && (
-          <span className="font-normal text-muted-foreground">(opcional)</span>
-        )}
-      </FieldLabel>
-      {children}
-      {error ? (
-        <FieldError id={`${id}-note`}>{error}</FieldError>
-      ) : (
-        hint && (
-          <FieldDescription id={`${id}-note`}>{hint}</FieldDescription>
-        )
-      )}
-    </Field>
-  );
-}
 
 function useTextField() {
   const field = useFieldContext<string>();

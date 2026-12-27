@@ -4,12 +4,17 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import type { AuthSession } from "../domain/auth";
+import {
+  isSessionExpired,
+  isSessionRejected,
+  type AuthSession,
+} from "../domain/auth";
 import type { Store } from "../domain/types";
 import { refreshAuthSession } from "../services/authApi";
 import { fetchStore } from "../services/storeApi";
@@ -42,7 +47,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
   const previousUserIdRef = useRef<string | null>(session?.user.id ?? null);
   const inflightRefreshRef = useRef<Promise<AuthSession> | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     sessionRef.current = session;
   }, [session]);
 
@@ -64,14 +69,23 @@ export function QueryProvider({ children }: { children: ReactNode }) {
     async (refreshToken: string): Promise<AuthSession> => {
       if (inflightRefreshRef.current) return inflightRefreshRef.current;
       const promise = refreshAuthSession(refreshToken)
-        .then(async (refreshed) => {
-          await authActions.setSession(refreshed);
-          return refreshed;
-        })
-        .catch(async (error) => {
-          await authActions.signOut();
-          throw error;
-        })
+        .then(
+          async (refreshed) => {
+            if (sessionRef.current?.refreshToken !== refreshToken)
+              throw new Error("Debes iniciar sesión.");
+            sessionRef.current = refreshed;
+            await authActions.setSession(refreshed);
+            return refreshed;
+          },
+          async (cause) => {
+            if (
+              isSessionRejected(extractHttpStatus(cause)) &&
+              sessionRef.current?.refreshToken === refreshToken
+            )
+              await authActions.endRejectedSession();
+            throw cause;
+          },
+        )
         .finally(() => {
           inflightRefreshRef.current = null;
         });
@@ -83,14 +97,20 @@ export function QueryProvider({ children }: { children: ReactNode }) {
 
   const withFreshToken = useCallback<AuthedRunner>(
     async (run) => {
-      const current = sessionRef.current;
+      let current = sessionRef.current;
       if (!current) throw new Error("Debes iniciar sesión.");
+      if (isSessionExpired(current) && current.refreshToken)
+        current = await refreshOnce(current.refreshToken);
       try {
         return await run(current.accessToken);
       } catch (cause) {
         if (extractHttpStatus(cause) === 401 && current.refreshToken) {
-          const refreshed = await refreshOnce(current.refreshToken);
-          return run(refreshed.accessToken);
+          const latest = sessionRef.current;
+          const renewed =
+            latest && latest.accessToken !== current.accessToken
+              ? latest
+              : await refreshOnce(current.refreshToken);
+          return run(renewed.accessToken);
         }
         throw cause;
       }

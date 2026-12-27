@@ -4,6 +4,7 @@ import { productCategories } from "@domain/products";
 import { createProduct } from "@domain/store";
 import { validateProduct, validateProductFields } from "@domain/validation";
 import { createFileRoute } from "@tanstack/react-router";
+import { thumbnailUrl } from "@utils/images";
 import { sanitizeDecimalInput, sanitizeIntegerInput } from "@utils/numbers";
 import { ImagePlus, X } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -178,7 +179,7 @@ function PhotosField({
         {photos.map((photo, index) => (
           <div key={photo} className="relative">
             <img
-              src={photo}
+              src={thumbnailUrl(photo, 320)}
               alt={`Foto ${index + 1}`}
               className="size-24 rounded-xl object-cover"
             />

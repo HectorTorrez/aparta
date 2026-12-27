@@ -1,6 +1,7 @@
 import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
 import { createCommonStyles, FONTS, type ThemeColors } from "@/theme";
 import { splitMoneyParts } from "@/utils/format";
+import { thumbnailUrl } from "@/utils/images";
 import { sanitizeDecimalInput } from "@/utils/numbers";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { useState } from "react";
@@ -81,8 +82,10 @@ export function ProductImage({
   uri,
   style,
   iconSize = 20,
+  original = false,
 }: {
   uri?: string;
+  original?: boolean;
   style: StyleProp<ImageStyle>;
   iconSize?: number;
 }) {
@@ -100,7 +103,7 @@ export function ProductImage({
     );
   return (
     <Image
-      source={{ uri }}
+      source={{ uri: original ? uri : thumbnailUrl(uri, 320) }}
       style={style}
       onError={() => setFailedUri(uri)}
     />

@@ -14,6 +14,7 @@ type Handler struct {
 	logger        *slog.Logger
 	uploadDir     string
 	publicBaseURL string
+	uploadLimit   *httpx.RateLimiter
 }
 
 func NewHandler(service *Service, tokens httpx.TokenVerifier, logger *slog.Logger) *Handler {
@@ -21,10 +22,11 @@ func NewHandler(service *Service, tokens httpx.TokenVerifier, logger *slog.Logge
 		logger = slog.Default()
 	}
 	return &Handler{
-		service:   service,
-		tokens:    tokens,
-		logger:    logger,
-		uploadDir: "./uploads",
+		service:     service,
+		tokens:      tokens,
+		logger:      logger,
+		uploadDir:   "./uploads",
+		uploadLimit: httpx.NewRateLimiter(30, 30),
 	}
 }
 
@@ -274,6 +276,11 @@ func (h *Handler) MarkDelivered(w http.ResponseWriter, r *http.Request) {
 	}
 	err := h.service.MarkDelivered(r.Context(), principal.UserID, reservationID, body.Date)
 	if err != nil {
+		var valErr *ValidationError
+		if errors.As(err, &valErr) {
+			httpx.WriteError(w, http.StatusBadRequest, valErr.Message)
+			return
+		}
 		if errors.Is(err, ErrReservationNotFound) {
 			httpx.WriteError(w, http.StatusNotFound, "Apartado no encontrado.")
 			return

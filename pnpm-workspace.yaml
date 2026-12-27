@@ -1,0 +1,10 @@
+packages:
+  - "."
+overrides:
+  "cross-spawn@7": ^7.1.1
+  "ws@7": ^7.5.14
+  "ws@8": ^8.23.0
+  "minimatch@10": ^11.0.8
+  "glob@13": ^14.0.6
+  "terser@5": ^5.51.3
+  "node-forge@1": ^1.4.4

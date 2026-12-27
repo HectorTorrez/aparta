@@ -6,4 +6,4 @@ export const PRICE_MAX = 999999.99;
 export const STOCK_MAX = 99999;
 export const PRODUCT_IMAGES_MAX = 3;
 export const EMAIL_MAX = 254;
-export const PASSWORD_MAX = 128;
+export const PASSWORD_MAX = 72;

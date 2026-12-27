@@ -19,6 +19,8 @@ import (
 	"aparta/backend/internal/store"
 )
 
+const tokenCleanupInterval = 6 * time.Hour
+
 func main() {
 	cfg := config.Load()
 
@@ -50,6 +52,9 @@ func main() {
 	defer pool.Close()
 
 	if cfg.SeedDemo {
+		if cfg.IsProduction() {
+			logger.Warn("demo account with a public password is enabled in production; unset SEED_DEMO to disable it")
+		}
 		if err := seed.DemoAccount(ctx, pool, logger); err != nil {
 			logger.Warn("demo account seed failed", "error", err)
 		}
@@ -68,6 +73,8 @@ func main() {
 	storeRepo := store.NewPostgresRepository(pool)
 	storeService := store.NewService(storeRepo)
 	storeHandler := store.NewHandler(storeService, tokens, logger).WithMediaConfig(cfg.UploadDir, cfg.PublicBaseURL)
+
+	authService.WithAccountPhotos(storeHandler)
 
 	billingService := billing.NewService(
 		billing.NewPostgresRepository(pool),
@@ -89,10 +96,12 @@ func main() {
 	handler := httpx.Chain(
 		mux,
 		httpx.Recover(logger),
+		httpx.RealIP(cfg.TrustedProxies),
 		httpx.RequestID(),
 		httpx.AccessLog(logger),
 		httpx.SecurityHeaders(),
 		httpx.CORS(cfg.AllowedOrigins),
+		httpx.Compress(),
 	)
 
 	server := &http.Server{
@@ -104,6 +113,10 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    1 << 20,
 	}
+
+	cleanupCtx, stopCleanup := context.WithCancel(context.Background())
+	defer stopCleanup()
+	go cleanExpiredTokens(cleanupCtx, authRepo, logger)
 
 	go func() {
 		logger.Info("aparta api listening", "addr", server.Addr, "env", cfg.Env)
@@ -122,6 +135,22 @@ func main() {
 	defer shutdownCancel()
 	if err := server.Shutdown(shutdownCtx); err != nil {
 		logger.Error("graceful shutdown error", "error", err)
+	}
+	authService.Wait()
+}
+
+func cleanExpiredTokens(ctx context.Context, repo *auth.PostgresRepository, logger *slog.Logger) {
+	ticker := time.NewTicker(tokenCleanupInterval)
+	defer ticker.Stop()
+	for {
+		if err := repo.DeleteExpiredTokens(ctx); err != nil && ctx.Err() == nil {
+			logger.Error("expired token cleanup failed", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
 	}
 }
 

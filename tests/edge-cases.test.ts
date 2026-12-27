@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  isSessionRejected,
   validateForgotPasswordEmail,
   validateLoginFields,
 } from "../src/domain/auth.ts";
@@ -193,4 +194,19 @@ test("solo se aceptan filtros de apartados conocidos", () => {
   assert.equal(isReservationFilter("Pagados"), true);
   assert.equal(isReservationFilter("pagados"), false);
   assert.equal(isReservationFilter(undefined), false);
+});
+
+test("la contraseña se limita por bytes, igual que en el servidor", () => {
+  const login = (password: string) =>
+    validateLoginFields({ email: "ana@aparta.sv", password }).password;
+  assert.equal(login("a".repeat(PASSWORD_MAX)), undefined);
+  assert.ok(login("ñ".repeat(PASSWORD_MAX / 2 + 1)));
+});
+
+test("solo un rechazo del servidor termina la sesión", () => {
+  assert.equal(isSessionRejected(401), true);
+  assert.equal(isSessionRejected(400), true);
+  assert.equal(isSessionRejected(429), false);
+  assert.equal(isSessionRejected(503), false);
+  assert.equal(isSessionRejected(undefined), false);
 });

@@ -23,6 +23,8 @@ docker build -f web/Dockerfile -t aparta-web .
 
 En el API, `WEB_APP_URL` y `PASSWORD_RESET_URL` deben apuntar a esta web. Si `API_URL` es una dirección interna, define también `PUBLIC_BASE_URL` en el API para que las fotos y los enlaces públicos usen la dirección pública.
 
+En producción cada página lleva una política de contenido (CSP) con un nonce por petición: solo se ejecutan scripts propios y solo se cargan fotos por HTTPS. Las cabeceras de seguridad están en `src/server/securityHeaders.ts`. Si la web llega al API a través de una dirección pública, agrega la IP de salida de la web a `TRUSTED_PROXIES` del API; si no, todos los usuarios comparten el mismo límite de intentos.
+
 - `src/routes/`: páginas. `_auth` es para visitantes y `_panel` exige sesión.
 - `src/server/`: funciones de servidor. Son lo único que habla con el API; los tokens viven en una cookie cifrada `httpOnly` y nunca llegan al navegador.
 - `src/queries/`: consultas por dominio (perfil, productos, clientes, apartados) y mutaciones optimistas de TanStack Query. Las claves y la invalidación se comparten con la app desde `../src/queries`.
