@@ -107,7 +107,14 @@ type PublicProductDTO struct {
 	Images   []string `json:"images,omitempty"`
 }
 
+type PublicBrandDTO struct {
+	LogoURL string `json:"logoUrl,omitempty"`
+	Color   string `json:"color,omitempty"`
+	Message string `json:"message,omitempty"`
+}
+
 type PublicSnapshotDTO struct {
+	Brand       *PublicBrandDTO      `json:"brand,omitempty"`
 	Store       string               `json:"store"`
 	Generated   string               `json:"generated"`
 	Reservation PublicReservationDTO `json:"reservation"`

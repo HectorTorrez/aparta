@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"aparta/backend/internal/auth"
+	"aparta/backend/internal/billing"
 	"aparta/backend/internal/config"
 	"aparta/backend/internal/db"
 	"aparta/backend/internal/httpx"
@@ -68,9 +69,22 @@ func main() {
 	storeService := store.NewService(storeRepo)
 	storeHandler := store.NewHandler(storeService, tokens, logger).WithMediaConfig(cfg.UploadDir, cfg.PublicBaseURL)
 
+	billingService := billing.NewService(
+		billing.NewPostgresRepository(pool),
+		paymentProvider(cfg, logger),
+		billing.Options{
+			WebAppURL:         cfg.WebAppURL,
+			PublicBaseURL:     cfg.PublicBaseURL,
+			AllowTestPayments: !cfg.IsProduction(),
+		},
+		logger,
+	)
+	billingHandler := billing.NewHandler(billingService, tokens, httpx.NewRateLimiter(10, 5), logger)
+
 	mux := http.NewServeMux()
 	authHandler.RegisterRoutes(mux)
 	storeHandler.RegisterRoutes(mux)
+	billingHandler.RegisterRoutes(mux)
 
 	handler := httpx.Chain(
 		mux,
@@ -140,4 +154,12 @@ func configurePasswordResetMail(service *auth.Service, cfg config.Config, logger
 		return
 	}
 	service.WithPasswordResetMailer(mailer, cfg.PasswordResetURL)
+}
+
+func paymentProvider(cfg config.Config, logger *slog.Logger) billing.PaymentProvider {
+	if !cfg.PaymentsConfigured() {
+		logger.Warn("web payments disabled: set WOMPI_CLIENT_ID, WOMPI_CLIENT_SECRET, WEB_APP_URL and PUBLIC_BASE_URL")
+		return nil
+	}
+	return billing.NewWompiClient(cfg.WompiClientID, cfg.WompiClientSecret)
 }

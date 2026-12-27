@@ -29,6 +29,9 @@ type Config struct {
 	ResendAPIKey       string
 	MailFrom           string
 	PasswordResetURL   string
+	WebAppURL          string
+	WompiClientID      string
+	WompiClientSecret  string
 }
 
 func Load() Config {
@@ -65,6 +68,9 @@ func Load() Config {
 		ResendAPIKey:       envOr("RESEND_API_KEY", ""),
 		MailFrom:           envOr("MAIL_FROM", ""),
 		PasswordResetURL:   envOr("PASSWORD_RESET_URL", "aparta://reset-password"),
+		WebAppURL:          strings.TrimRight(envOr("WEB_APP_URL", ""), "/"),
+		WompiClientID:      envOr("WOMPI_CLIENT_ID", ""),
+		WompiClientSecret:  envOr("WOMPI_CLIENT_SECRET", ""),
 	}
 }
 
@@ -78,6 +84,10 @@ func (c Config) AppleTokensConfigured() bool {
 
 func (c Config) MailConfigured() bool {
 	return c.ResendAPIKey != "" && c.MailFrom != ""
+}
+
+func (c Config) PaymentsConfigured() bool {
+	return c.WompiClientID != "" && c.WompiClientSecret != "" && c.WebAppURL != "" && c.PublicBaseURL != ""
 }
 
 func (c Config) UsingDefaultSecret() bool {

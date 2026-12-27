@@ -29,6 +29,7 @@ var allowedPhotoTypes = map[string]string{
 
 type publicReceiptView struct {
 	Store       string
+	Brand       PublicBrandDTO
 	Client      string
 	ProductName string
 	ProductImg  string
@@ -56,15 +57,17 @@ var publicReceiptTemplate = template.Must(template.New("receipt").Parse(`<!docty
 <meta name="referrer" content="no-referrer">
 <title>{{.Store}} · Apartado {{.Folio}}</title>
 <style>
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#F6F5F0;color:#191C16;padding:20px 16px}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#F5F5F7;color:#17171A;padding:20px 16px}
 .wrap{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 .card{background:#fff;border-radius:18px;padding:18px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
-.hero{background:#1F3A32;color:#fff;overflow:hidden;padding:0}
+.hero{background:#17171A;color:#fff;overflow:hidden;padding:0}
 .hero img{width:100%;height:220px;object-fit:cover;display:block}
 .hero-body{padding:18px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ECEAE3}
+.store{display:flex;align-items:center;gap:12px}
+.logo{width:52px;height:52px;border-radius:14px;object-fit:cover;flex:none}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ECECF0}
 .row:last-child{border-bottom:none}
-.muted{color:#666A62;font-size:14px}
+.muted{color:#5B5B64;font-size:14px}
 .badge{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.18);font-size:13px;font-weight:600}
 .amount{font-size:34px;font-weight:700;margin:8px 0 4px}
 .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:12px}
@@ -73,11 +76,14 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,san
 </head>
 <body>
 <div class="wrap">
-  <div>
-    <strong>{{.Store}}</strong>
-    <div class="muted">Apartado de {{.Client}}</div>
+  <div class="store">
+    {{if .Brand.LogoURL}}<img class="logo" src="{{.Brand.LogoURL}}" alt="">{{end}}
+    <div>
+      <strong>{{.Store}}</strong>
+      <div class="muted">Apartado de {{.Client}}</div>
+    </div>
   </div>
-  <div class="card hero">
+  <div class="card hero"{{if .Brand.Color}} style="background:{{.Brand.Color}}"{{end}}>
     {{if .ProductImg}}<img src="{{.ProductImg}}" alt="{{.ProductName}}">{{end}}
     <div class="hero-body">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -102,6 +108,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,san
     {{end}}
   </div>
   {{end}}
+  {{if .Brand.Message}}<div class="card">{{.Brand.Message}}</div>{{end}}
 </div>
 </body>
 </html>`))
@@ -192,7 +199,12 @@ func (h *Handler) GetPublicSnapshot(w http.ResponseWriter, r *http.Request) {
 		due = "Por coordinar"
 	}
 
+	var brand PublicBrandDTO
+	if snapshot.Brand != nil {
+		brand = *snapshot.Brand
+	}
 	view := publicReceiptView{
+		Brand:       brand,
 		Store:       snapshot.Store,
 		Client:      snapshot.Reservation.Client,
 		ProductName: snapshot.Product.Name,

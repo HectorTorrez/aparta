@@ -32,6 +32,10 @@ services:
       APPLE_CLIENT_IDS: com.aparta.app,host.exp.Exponent
       UPLOAD_DIR: /data/uploads
       SEED_DEMO: "true"
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      WEB_APP_URL: ${WEB_APP_URL:-}
+      WOMPI_CLIENT_ID: ${WOMPI_CLIENT_ID:-}
+      WOMPI_CLIENT_SECRET: ${WOMPI_CLIENT_SECRET:-}
     ports:
       - "8080:8080"
     volumes:
