@@ -1,13 +1,12 @@
 import { splitMoneyParts } from "@utils/format";
 import { cn } from "cn";
-import { ImageIcon, type LucideIcon } from "lucide-react";
+import { ImageIcon } from "lucide-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import {
   Empty,
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
 import { Progress } from "@/components/ui/progress";
@@ -125,22 +124,15 @@ export function ProductThumb({
 export function EmptyState({
   title,
   body,
-  icon: Icon,
   children,
 }: {
   title: string;
   body?: string;
-  icon?: LucideIcon;
   children?: ReactNode;
 }) {
   return (
     <Empty>
       <EmptyHeader>
-        {Icon && (
-          <EmptyMedia variant="icon">
-            <Icon aria-hidden />
-          </EmptyMedia>
-        )}
         <EmptyTitle role="heading" aria-level={2}>
           {title}
         </EmptyTitle>

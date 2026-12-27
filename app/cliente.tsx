@@ -24,7 +24,7 @@ export default function ClienteModal() {
   return (
     <>
       <Stack.Screen
-        options={{ title: isEditing ? "Editar cliente" : "Nuevo cliente" }}
+        options={{ title: isEditing ? "Editar cliente" : "Agregar cliente" }}
       />
       <FormScreen>
         <ClientForm clientKey={key} onComplete={handleComplete} />

@@ -96,13 +96,13 @@ function RootNavigation() {
           <Stack.Screen
             name="new"
             options={{
-              title: "Nuevo apartado",
+              title: "Crear apartado",
             }}
           />
           <Stack.Screen
             name="product"
             options={{
-              title: "Producto",
+              title: "Agregar producto",
               presentation: "modal",
               headerLeft: CloseSheet,
             }}
@@ -110,7 +110,9 @@ function RootNavigation() {
           <Stack.Screen
             name="cliente"
             options={{
-              title: "Nuevo cliente",
+              title: "Agregar cliente",
+              presentation: "modal",
+              headerLeft: CloseSheet,
             }}
           />
           <Stack.Screen

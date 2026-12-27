@@ -181,11 +181,11 @@ export function ProductCatalog({
       setSheetOpen(false);
       deleteProductMutation.mutate(target.id);
       destructiveFeedback();
-      notify("Producto eliminado del catálogo.");
+      notify("Producto eliminado.");
     };
     Alert.alert(
       "¿Eliminar producto?",
-      `"${target.name}" se quitará de tu catálogo. Los apartados ya creados se conservarán.`,
+      `"${target.name}" se quitará de tus productos. Los apartados ya creados se conservarán.`,
       [
         { text: "Cancelar", style: "cancel" },
         { text: "Eliminar", style: "destructive", onPress: perform },
@@ -196,11 +196,11 @@ export function ProductCatalog({
   const queryState = classifyQueryState(productsQuery, {
     hasData: productsQuery.data !== undefined,
     isEmpty: filtered.length === 0,
-    fallbackError: "No pudimos cargar tu catálogo de productos.",
+    fallbackError: "No pudimos cargar tus productos.",
   });
 
   if (queryState.view === "loading") {
-    return <QueryLoadingState label="Cargando catálogo..." />;
+    return <QueryLoadingState label="Cargando productos..." />;
   }
 
   if (queryState.view === "error") {
@@ -208,7 +208,7 @@ export function ProductCatalog({
       <QueryErrorState
         message={
           queryState.errorMessage ??
-          "No pudimos cargar tu catálogo de productos."
+          "No pudimos cargar tus productos."
         }
         onRetry={() => void productsQuery.refetch()}
       />
@@ -247,11 +247,6 @@ export function ProductCatalog({
             />
             {products.length > 0 && (
               <>
-                <Segmented
-                  options={AVAILABILITY_FILTERS}
-                  value={availability}
-                  onChange={onAvailabilityChange}
-                />
                 <View style={s.search}>
                   <Icon name="search" size={17} color={colors.muted} />
                   <TextInput
@@ -278,6 +273,11 @@ export function ProductCatalog({
                     </Pressable>
                   )}
                 </View>
+                <Segmented
+                  options={AVAILABILITY_FILTERS}
+                  value={availability}
+                  onChange={onAvailabilityChange}
+                />
               </>
             )}
           </View>
@@ -286,7 +286,7 @@ export function ProductCatalog({
           <View style={s.empty}>
             <Text style={s.emptyTitle}>
               {products.length === 0
-                ? "Tu catálogo está vacío"
+                ? "Aún no tienes productos"
                 : "Sin resultados"}
             </Text>
             <Text style={s.emptyText}>
@@ -398,7 +398,7 @@ export function ProductCatalog({
 
             {managing.stock > 0 && (
               <Btn
-                label="Apartar este producto"
+                label="Crear apartado"
                 onPress={() => {
                   const id = managing.id;
                   setSheetOpen(false);

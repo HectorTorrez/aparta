@@ -28,7 +28,7 @@ const SECTIONS = [
 ];
 
 export const Route = createFileRoute("/privacy-policy")({
-  head: () => ({ meta: [{ title: "Política de privacidad · Aparta" }] }),
+  head: () => ({ meta: [{ title: "Política de privacidad de Aparta" }] }),
   component: PrivacyPolicy,
 });
 

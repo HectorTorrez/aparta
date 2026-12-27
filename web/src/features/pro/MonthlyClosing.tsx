@@ -3,7 +3,6 @@ import { today } from "@utils/dates";
 import { count, money } from "@utils/format";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useMemo, useState } from "react";
-import { MoneyAmount } from "@/components/display";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { downloadCsv } from "@/lib/browser";
@@ -51,10 +50,6 @@ export function MonthlyClosing() {
         >
           <ChevronRight />
         </Button>
-      </div>
-      <div>
-        <p className="text-muted-foreground">Cobrado</p>
-        <MoneyAmount value={closing.current.collected} className="text-4xl" />
       </div>
       <Table className="text-right tabular-nums">
         <TableHeader>

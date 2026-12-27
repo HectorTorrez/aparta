@@ -24,7 +24,7 @@ import { usePhotoUpload } from "@/queries/billing";
 import { useCreateProduct, useProducts } from "@/queries/products";
 
 export const Route = createFileRoute("/_panel/productos/nuevo")({
-  head: () => ({ meta: [{ title: "Agregar producto · Aparta" }] }),
+  head: () => ({ meta: [{ title: "Agregar producto" }] }),
   component: NewProduct,
 });
 

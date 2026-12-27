@@ -280,7 +280,7 @@ export function SummaryScreen() {
                   <ActionRow
                     id={item.id}
                     title={item.client}
-                    detail={`Debe ${money(balance(item))} desde el ${dateLabel(item.due)}`}
+                    detail={`${money(balance(item))} desde el ${dateLabel(item.due)}`}
                     image={products.get(item.productId)?.image}
                     actionLabel="Recordar"
                     danger

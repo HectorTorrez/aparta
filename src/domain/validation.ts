@@ -295,7 +295,7 @@ export function validateReservationFields(
     errors.client = "El nombre debe tener al menos 2 caracteres.";
   else if (tooLong(client, PERSON_NAME_MAX))
     errors.client = `Usa máximo ${PERSON_NAME_MAX} caracteres.`;
-  if (!product) errors.productId = "Elige un producto del catálogo.";
+  if (!product) errors.productId = "Elige un producto.";
   else if (product.stock <= 0)
     errors.productId = "Este producto ya no tiene unidades disponibles.";
   if (input.phone && !isValidPhone(input.phone))

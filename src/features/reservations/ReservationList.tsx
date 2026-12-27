@@ -133,34 +133,38 @@ export function ReservationList({
             banner={queryState.banner}
             onRefresh={() => void reservationsQuery.refetch()}
           />
-          <View style={s.search}>
-            <Icon name="search" size={17} color={colors.muted} />
-            <TextInput
-              accessibilityLabel="Buscar apartados"
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Buscar cliente, producto o folio"
-              placeholderTextColor={colors.muted}
-              style={s.input}
-              returnKeyType="search"
-            />
-            {query.length > 0 && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Limpiar búsqueda"
-                hitSlop={12}
-                onPress={() => setQuery("")}
-              >
-                <Icon name="close-circle" size={17} color={colors.muted} />
-              </Pressable>
-            )}
-          </View>
-          <ChipList
-            options={RESERVATION_FILTERS}
-            selected={filter}
-            onSelect={onFilterChange}
-            contentContainerStyle={s.filters}
-          />
+          {reservations.length > 0 && (
+            <>
+              <View style={s.search}>
+                <Icon name="search" size={17} color={colors.muted} />
+                <TextInput
+                  accessibilityLabel="Buscar apartados"
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder="Buscar cliente, producto o folio"
+                  placeholderTextColor={colors.muted}
+                  style={s.input}
+                  returnKeyType="search"
+                />
+                {query.length > 0 && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Limpiar búsqueda"
+                    hitSlop={12}
+                    onPress={() => setQuery("")}
+                  >
+                    <Icon name="close-circle" size={17} color={colors.muted} />
+                  </Pressable>
+                )}
+              </View>
+              <ChipList
+                options={RESERVATION_FILTERS}
+                selected={filter}
+                onSelect={onFilterChange}
+                contentContainerStyle={s.filters}
+              />
+            </>
+          )}
         </View>
       }
       renderItem={renderReservation}

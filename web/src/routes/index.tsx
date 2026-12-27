@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Landing } from "@/features/landing/Landing";
 
-const TITLE = "Aparta: la cuenta de tus apartados, siempre al día";
+const TITLE = "Aparta: lleva la cuenta de tus apartados";
 const DESCRIPTION =
   "Registra abonos, revisa cuánto te deben y envía el saldo a tus clientes por WhatsApp.";
 

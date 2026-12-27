@@ -15,9 +15,6 @@ export function AuthShell({ children }: { children: ReactNode }) {
       <aside className="dark hidden bg-[#17171a] p-12 text-foreground lg:grid lg:place-items-center">
         <div className="w-full max-w-md">
           <WalletStack />
-          <p className="mt-12 text-3xl leading-tight font-bold tracking-tight text-balance">
-            Cada apartado con su saldo, su avance y su fecha de entrega.
-          </p>
         </div>
       </aside>
     </div>

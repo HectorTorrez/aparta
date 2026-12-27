@@ -155,7 +155,7 @@ test("el perfil de una clienta junta sus apartados, saldo y vencidos", () => {
   );
 });
 
-test("la línea de estado prioriza vencidos, luego entregas y luego compras", () => {
+test("la línea de estado prioriza vencidos, luego entregas y luego apartados", () => {
   const items = [
     reservation({
       id: "AP-1",
@@ -197,7 +197,7 @@ test("la línea de estado prioriza vencidos, luego entregas y luego compras", ()
   assert.deepEqual(lines.Bea, { text: "1 apartado vencido", overdue: true });
   assert.equal(lines.Ana.overdue, false);
   assert.match(lines.Ana.text, /^Entrega 20 dic/);
-  assert.deepEqual(lines.Cris, { text: "1 compra", overdue: false });
+  assert.deepEqual(lines.Cris, { text: "1 apartado", overdue: false });
 });
 
 test("el teléfono es el común denominador y evita duplicados aunque cambie el nombre", () => {

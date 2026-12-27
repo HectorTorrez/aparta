@@ -1,10 +1,8 @@
 import { balance, isReadyForDelivery } from "@domain/reservations";
 import type { Reservation } from "@domain/types";
 import { buildWhatsAppReminder, whatsAppUrl } from "@domain/whatsapp";
-import { Link } from "@tanstack/react-router";
 import {
   Ellipsis,
-  Eye,
   HandCoins,
   MessageCircle,
   PackageCheck,
@@ -69,26 +67,25 @@ export function ReservationActions({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          {payable && (
-            <DropdownMenuItem onSelect={() => open({ kind: "payment", id })}>
+          {compact && payable && (
+            <DropdownMenuItem
+              className="md:hidden"
+              onSelect={() => open({ kind: "payment", id })}
+            >
               <HandCoins aria-hidden /> Registrar abono
             </DropdownMenuItem>
           )}
-          {ready && (
-            <DropdownMenuItem onSelect={() => deliver(id)}>
+          {compact && ready && (
+            <DropdownMenuItem
+              className="md:hidden"
+              onSelect={() => deliver(id)}
+            >
               <PackageCheck aria-hidden /> Marcar como entregado
             </DropdownMenuItem>
           )}
-          {!reservation.delivered && (
-            <ReminderItem reservation={reservation} />
-          )}
+          {!reservation.delivered && <ReminderItem reservation={reservation} />}
           <DropdownMenuItem onSelect={() => open({ kind: "share", id })}>
             <Share2 aria-hidden /> Compartir
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link to="/apartados/$id" params={{ id }}>
-              <Eye aria-hidden /> Ver apartado
-            </Link>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

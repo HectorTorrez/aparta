@@ -163,7 +163,7 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
     setSaving(false);
     successFeedback();
     onComplete();
-    notify("Producto agregado al catálogo.");
+    notify("Producto agregado.");
   };
 
   const imageMissing = submitted && images.length === 0;
@@ -200,11 +200,6 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
                   style={s.thumbImage}
                   resizeMode="cover"
                 />
-                {index === 0 && images.length > 1 ? (
-                  <View style={s.primaryBadge}>
-                    <Text style={s.primaryBadgeText}>Principal</Text>
-                  </View>
-                ) : null}
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Quitar foto ${index + 1}`}
@@ -414,16 +409,6 @@ const createStyles = (C: ThemeColors) =>
     backgroundColor: C.surface,
   },
   thumbImage: { width: "100%", height: "100%" },
-  primaryBadge: {
-    position: "absolute",
-    left: 6,
-    bottom: 6,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 999,
-    backgroundColor: "rgba(0,0,0,0.58)",
-  },
-  primaryBadgeText: { fontSize: 10, fontWeight: "600", color: "#fff" },
   removeBtn: {
     position: "absolute",
     top: 6,

@@ -54,20 +54,23 @@ import {
   Text,
   useWindowDimensions,
   View,
+  type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
-  type ViewStyle,
 } from "react-native";
+import Animated, {
+  useAnimatedScrollHandler,
+  useSharedValue,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { DetailHeader } from "./DetailHeader";
 import { ReceiptCard } from "./ReceiptCard";
 import { reservationColor } from "./walletCardLayout";
 
 const HERO_HEIGHT = 380;
+const SHEET_OVERLAP = 40;
+const CLIENT_LINE_HEIGHT = 34;
 const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
-
-const glassBlur = {
-  backdropFilter: "blur(20px)",
-} as unknown as ViewStyle;
 
 function confirmDestructive(title: string, message: string, onConfirm: () => void) {
   Alert.alert(title, message, [
@@ -161,13 +164,15 @@ function DetailHero({
 function DetailTitle({
   client,
   view,
+  onLayout,
 }: {
   client: string;
   view: ReservationDetailView;
+  onLayout: (event: LayoutChangeEvent) => void;
 }) {
   const s = useThemedStyles(createStyles);
   return (
-    <View style={s.titleBlock}>
+    <View style={s.titleBlock} onLayout={onLayout}>
       <View style={s.titleRow}>
         <Text style={s.client}>{client}</Text>
         {view.overdue && (
@@ -334,10 +339,20 @@ function ReservationDetailContent({
   const view = describeReservationDetail(item, product, today());
   const handlers = useReservationHandlers(item, product);
   const images = productImages(product);
+  const scrollY = useSharedValue(0);
+  const firstTitleLineBottom = useSharedValue(0);
+  const handleScroll = useAnimatedScrollHandler((event) => {
+    scrollY.value = event.contentOffset.y;
+  });
+  const measureTitle = ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+    firstTitleLineBottom.value = layout.y + CLIENT_LINE_HEIGHT;
+  };
 
   return (
     <View style={s.root}>
-      <ScrollView
+      <Animated.ScrollView
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={s.scrollContent}
         style={s.root}
@@ -350,7 +365,7 @@ function ReservationDetailContent({
 
         <View style={s.body}>
           <QuerySyncBanner banner={syncBanner} onRefresh={onRefresh} />
-          <DetailTitle client={item.client} view={view} />
+          <DetailTitle client={item.client} view={view} onLayout={measureTitle} />
           <BalanceSummary view={view} />
           <DetailActions
             view={view}
@@ -384,12 +399,16 @@ function ReservationDetailContent({
           </GroupedSection>
         </View>
         <View style={{ height: insets.bottom + 32 }} />
-      </ScrollView>
+      </Animated.ScrollView>
 
-      <View style={[s.topBar, { top: insets.top + 8 }]} pointerEvents="box-none">
-        <GlassButton icon="chevron-back" label="Atrás" onPress={goBack} />
-        <GlassButton icon="share-outline" label="Compartir resumen" onPress={handlers.share} />
-      </View>
+      <DetailHeader
+        title={item.client}
+        scrollY={scrollY}
+        sheetTop={HERO_HEIGHT - SHEET_OVERLAP}
+        firstTitleLineBottom={firstTitleLineBottom}
+        onBack={goBack}
+        onShare={handlers.share}
+      />
 
       <ImageViewerModal uri={viewerUri} onClose={() => setViewerUri(null)} />
 
@@ -424,7 +443,7 @@ function ReservationDetailContent({
                 />
               ) : (
                 <Btn
-                  label="Compartir resumen"
+                  label="Compartir saldo"
                   icon="share-outline"
                   onPress={() => {
                     setReceiptOpen(false);
@@ -484,29 +503,6 @@ export function ReservationDetail({
   );
 }
 
-function GlassButton({
-  icon,
-  label,
-  onPress,
-}: {
-  icon: "chevron-back" | "share-outline";
-  label: string;
-  onPress: () => void;
-}) {
-  const s = useThemedStyles(createStyles);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={8}
-      onPress={onPress}
-      style={({ pressed }) => [s.glass, glassBlur, pressed && s.glassPressed]}
-    >
-      <Icon name={icon} size={20} color="#fff" />
-    </Pressable>
-  );
-}
-
 const createStyles = (C: ThemeColors) =>
   StyleSheet.create({
   root: { flex: 1, backgroundColor: C.surface },
@@ -537,7 +533,7 @@ const createStyles = (C: ThemeColors) =>
     backgroundColor: "#fff",
   },
   body: {
-    marginTop: -40,
+    marginTop: -SHEET_OVERLAP,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     backgroundColor: C.surface,
@@ -556,6 +552,7 @@ const createStyles = (C: ThemeColors) =>
     flex: 1,
     minWidth: 0,
     fontSize: 28,
+    lineHeight: CLIENT_LINE_HEIGHT,
     fontWeight: "700",
     letterSpacing: -0.7,
     color: C.dark,
@@ -617,22 +614,6 @@ const createStyles = (C: ThemeColors) =>
     letterSpacing: -0.4,
     color: C.accentInk,
   },
-  topBar: {
-    position: "absolute",
-    left: 16,
-    right: 16,
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  glass: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  glassPressed: { opacity: 0.7, transform: [{ scale: 0.95 }] },
   receiptBackdrop: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.58)",

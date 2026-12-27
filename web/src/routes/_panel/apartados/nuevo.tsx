@@ -38,7 +38,7 @@ export const Route = createFileRoute("/_panel/apartados/nuevo")({
     cliente: typeof raw.cliente === "string" ? raw.cliente : undefined,
     telefono: raw.telefono === undefined ? undefined : String(raw.telefono),
   }),
-  head: () => ({ meta: [{ title: "Nuevo apartado · Aparta" }] }),
+  head: () => ({ meta: [{ title: "Crear apartado" }] }),
   component: NewReservation,
 });
 
@@ -100,7 +100,7 @@ function NewReservation() {
     return (
       <>
         <BackLink to="/apartados">Apartados</BackLink>
-        <PageHeader title="Nuevo apartado" />
+        <PageHeader title="Crear apartado" />
         <EmptyState
           title="No tienes productos disponibles"
           body="Agrega un producto para poder apartarlo."
@@ -113,7 +113,7 @@ function NewReservation() {
   return (
     <div className="mx-auto max-w-xl">
       <BackLink to="/apartados">Apartados</BackLink>
-      <PageHeader title="Nuevo apartado" />
+      <PageHeader title="Crear apartado" />
       <Card>
         <CardContent>
           <Form onSubmit={form.handleSubmit}>

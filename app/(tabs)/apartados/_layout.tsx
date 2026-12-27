@@ -4,7 +4,7 @@ export default function Layout() {
     <TabStack
       title="Apartados"
       createRoute="/new"
-      createLabel="Nuevo apartado"
+      createLabel="Crear apartado"
     />
   );
 }

@@ -24,7 +24,7 @@ import { useProfile } from "@/queries/profile";
 import { useCancelReservation, useReservations } from "@/queries/reservations";
 
 export const Route = createFileRoute("/_panel/apartados/$id")({
-  head: ({ params }) => ({ meta: [{ title: `${params.id} · Aparta` }] }),
+  head: ({ params }) => ({ meta: [{ title: `Apartado ${params.id}` }] }),
   component: ReservationDetail,
 });
 
@@ -105,7 +105,7 @@ function ReservationDetail() {
                 )}
                 {view.canMessage && reminder && (
                   <ExternalButton href={reminder} variant="secondary">
-                    <MessageCircle aria-hidden /> WhatsApp
+                    <MessageCircle aria-hidden /> Enviar saldo por WhatsApp
                   </ExternalButton>
                 )}
                 <Button

@@ -22,7 +22,7 @@ La web (landing y panel) es un proyecto aparte en `web/`, con TanStack Start y T
 
 - **Hoy:** saldo por cobrar, cobros del día, apartados listos, próximas entregas y últimos abonos.
 - **Apartados:** lista virtualizada con búsqueda, filtros y saldo individual. Abre el detalle para registrar abonos, compartir y confirmar una entrega.
-- **Catálogo:** catálogo con fotos, categorías y precios; agrega productos con fotos de la galería o de la cámara y toca «Apartar» para reservarlos a un cliente.
+- **Productos:** lista con fotos, categorías y precios; agrega productos con fotos de la galería o de la cámara y toca «Apartar» para reservarlos a un cliente.
 - **Clientes:** directorio de clientes, sus saldos y su historial de abonos.
 - **Reportes:** cobros por periodo, saldo pendiente, productos más apartados y clientes.
 

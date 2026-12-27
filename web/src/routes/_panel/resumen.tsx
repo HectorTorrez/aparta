@@ -5,7 +5,7 @@ import type { Reservation } from "@domain/types";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { dateLabel, longDateLabel, today } from "@utils/dates";
 import { money } from "@utils/format";
-import { Check, Circle, HandCoins, Plus } from "lucide-react";
+import { Check, ChevronRight, Circle, HandCoins, Plus } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import { ButtonLink } from "@/components/ButtonLink";
 import {
@@ -36,7 +36,7 @@ import { useReservations } from "@/queries/reservations";
 const SECTION_LIMIT = 5;
 
 export const Route = createFileRoute("/_panel/resumen")({
-  head: () => ({ meta: [{ title: "Resumen · Aparta" }] }),
+  head: () => ({ meta: [{ title: "Resumen" }] }),
   component: Summary,
 });
 
@@ -70,7 +70,7 @@ function Summary() {
           <HandCoins aria-hidden /> Registrar abono
         </Button>
         <ButtonLink to="/apartados/nuevo">
-          <Plus aria-hidden /> Nuevo apartado
+          <Plus aria-hidden /> Crear apartado
         </ButtonLink>
       </PageHeader>
       <div className="grid gap-8">
@@ -79,7 +79,9 @@ function Summary() {
           search={{ filtro: "En curso" }}
           className="dark block rounded-xl bg-[#17171a] p-6 text-foreground ring-1 ring-white/10 transition-colors hover:bg-[#222226] sm:p-8"
         >
-          <p className="font-medium text-muted-foreground">Por cobrar</p>
+          <p className="flex items-center justify-between font-medium text-muted-foreground">
+            Por cobrar <ChevronRight size={20} aria-hidden />
+          </p>
           <MoneyAmount
             value={overview.pending}
             className="mt-1 block text-5xl sm:text-6xl"

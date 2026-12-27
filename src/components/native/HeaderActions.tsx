@@ -48,7 +48,7 @@ export function HeaderActions({
       )}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Mi cuenta"
+        accessibilityLabel="Cuenta"
         hitSlop={6}
         onPress={openProfile}
         style={({ pressed }) => [

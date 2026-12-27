@@ -1,10 +1,14 @@
 import { cn } from "cn";
-import { clientProfiles, clientStatusLine, filterProfiles } from "@domain/clients";
+import {
+  clientProfiles,
+  clientStatusLine,
+  filterProfiles,
+} from "@domain/clients";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { today } from "@utils/dates";
 import { initials, money } from "@utils/format";
 import { formatStoredPhone } from "@utils/phone";
-import { Plus, UsersRound } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { columnsFor, DataTable } from "@/components/DataTable";
 import { SearchField } from "@/components/SearchField";
@@ -18,7 +22,7 @@ import { useReservations } from "@/queries/reservations";
 
 export const Route = createFileRoute("/_panel/clientes/")({
   validateSearch: clientSearch,
-  head: () => ({ meta: [{ title: "Clientes · Aparta" }] }),
+  head: () => ({ meta: [{ title: "Clientes" }] }),
   component: Clients,
 });
 
@@ -52,7 +56,12 @@ const columns = column.columns([
           >
             {row.name}
           </Link>
-          <p className={cn("truncate text-sm", row.overdue ? "text-destructive" : "text-muted-foreground")}>
+          <p
+            className={cn(
+              "truncate text-sm",
+              row.overdue ? "text-destructive" : "text-muted-foreground",
+            )}
+          >
             {row.status}
           </p>
         </div>
@@ -68,12 +77,16 @@ const columns = column.columns([
   column.accessor("owed", {
     header: "Saldo",
     sortFn: "basic",
-    cell: ({ getValue }) =>
-      getValue() > 0 ? (
-        <span className="font-semibold">{money(getValue())}</span>
-      ) : (
-        <span className="text-muted-foreground">Al corriente</span>
-      ),
+    cell: ({ getValue }) => (
+      <span className="inline-flex items-center gap-2">
+        {getValue() > 0 ? (
+          <span className="font-semibold">{money(getValue())}</span>
+        ) : (
+          <span className="text-muted-foreground">Al corriente</span>
+        )}
+        <ChevronRight size={16} aria-hidden className="text-muted-foreground" />
+      </span>
+    ),
   }),
 ]);
 
@@ -115,15 +128,17 @@ function Clients() {
           <Plus aria-hidden /> Agregar cliente
         </Button>
       </PageHeader>
-      <div className="mb-4 flex">
-        <SearchField
-          label="Buscar por nombre o teléfono"
-          value={q}
-          onSearch={(next) =>
-            void navigate({ search: { q: next }, replace: true })
-          }
-        />
-      </div>
+      {profiles.length > 0 && (
+        <div className="mb-4 flex">
+          <SearchField
+            label="Buscar por nombre o teléfono"
+            value={q}
+            onSearch={(next) =>
+              void navigate({ search: { q: next }, replace: true })
+            }
+          />
+        </div>
+      )}
       {rows.length > 0 ? (
         <DataTable
           label="Clientes"
@@ -138,7 +153,6 @@ function Clients() {
         />
       ) : (
         <EmptyState
-          icon={UsersRound}
           title="Aún no tienes clientes"
           body="Se agregan solos al crear un apartado, o puedes agregarlos aquí."
         >

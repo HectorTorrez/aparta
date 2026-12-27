@@ -28,7 +28,7 @@ import { sessionQuery } from "@/queries/session";
 import { deleteAccount } from "@/server/auth.functions";
 
 export const Route = createFileRoute("/_panel/cuenta")({
-  head: () => ({ meta: [{ title: "Cuenta · Aparta" }] }),
+  head: () => ({ meta: [{ title: "Cuenta" }] }),
   component: Account,
 });
 

@@ -4,10 +4,10 @@ import { findClientProfile } from "@domain/clients";
 import { describeWalletCard } from "@domain/walletCard";
 import { buildWhatsAppGreeting, whatsAppUrl } from "@domain/whatsapp";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { dateLabel, longDateLabel, today } from "@utils/dates";
+import { dateLabel, today } from "@utils/dates";
 import { firstName, money } from "@utils/format";
 import { formatStoredPhone } from "@utils/phone";
-import { MessageCircle, Pencil } from "lucide-react";
+import { ChevronRight, MessageCircle, Pencil } from "lucide-react";
 import { useMemo, useState } from "react";
 import { BackLink } from "@/components/BackLink";
 import { ButtonLink, ExternalButton } from "@/components/ButtonLink";
@@ -24,9 +24,19 @@ import { useReservations } from "@/queries/reservations";
 const PAYMENT_LIMIT = 8;
 
 export const Route = createFileRoute("/_panel/clientes/$key")({
-  head: () => ({ meta: [{ title: "Cliente · Aparta" }] }),
+  head: () => ({ meta: [{ title: "Cliente" }] }),
   component: ClientDetail,
 });
+
+function RowChevron() {
+  return (
+    <ChevronRight
+      size={16}
+      aria-hidden
+      className="shrink-0 text-muted-foreground"
+    />
+  );
+}
 
 function ClientDetail() {
   const { key } = Route.useParams();
@@ -72,22 +82,22 @@ function ClientDetail() {
           </h1>
           <p className="mt-1 text-base text-muted-foreground">
             {formatStoredPhone(profile.phone) || "Sin número"}
-            {profile.since && ` · Desde el ${longDateLabel(profile.since)}`}
           </p>
-          <dl className="mt-6 flex flex-wrap gap-x-12 gap-y-4">
-            <div>
-              <dt className="text-muted-foreground">Debe</dt>
-              <dd className="text-4xl font-bold tracking-tight tabular-nums">
-                {money(profile.owed)}
-              </dd>
+          {profile.reservations.length > 0 && (
+            <div className="mt-6">
+              <p className="text-base text-muted-foreground">
+                {profile.owed > 0 ? "Debe" : "Ha pagado"}
+              </p>
+              <p className="text-5xl font-bold tracking-tight tabular-nums">
+                {money(profile.owed > 0 ? profile.owed : profile.paid)}
+              </p>
+              {profile.owed > 0 && (
+                <p className="mt-2 text-sm text-muted-foreground tabular-nums">
+                  Ha pagado {money(profile.paid)}
+                </p>
+              )}
             </div>
-            <div>
-              <dt className="text-muted-foreground">Ha pagado</dt>
-              <dd className="text-4xl font-bold tracking-tight tabular-nums">
-                {money(profile.paid)}
-              </dd>
-            </div>
-          </dl>
+          )}
           <div className="mt-6 flex flex-wrap gap-2">
             <ButtonLink
               to="/apartados/nuevo"
@@ -96,11 +106,11 @@ function ClientDetail() {
                 telefono: profile.phone || undefined,
               }}
             >
-              Nuevo apartado
+              Crear apartado
             </ButtonLink>
             {chat && (
               <ExternalButton href={chat} variant="secondary">
-                <MessageCircle aria-hidden /> WhatsApp
+                <MessageCircle aria-hidden /> Abrir WhatsApp
               </ExternalButton>
             )}
             <Button variant="secondary" onClick={() => setEditing(true)}>
@@ -145,6 +155,7 @@ function ClientDetail() {
                       <span className="font-semibold tabular-nums">
                         {view.owedLabel}
                       </span>
+                      <RowChevron />
                     </Link>
                   </div>
                 );
@@ -157,22 +168,25 @@ function ClientDetail() {
             <SectionTitle>Abonos</SectionTitle>
             <RowGroup className="mt-3">
               {shownPayments.map((payment) => (
-                <div
-                  role="listitem"
-                  key={payment.id}
-                  className="flex items-center justify-between gap-4 px-4 py-3"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">
-                      {payment.productName}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {dateLabel(payment.date)}
-                    </p>
-                  </div>
-                  <p className="font-semibold tabular-nums">
-                    {money(payment.amount)}
-                  </p>
+                <div role="listitem" key={payment.id}>
+                  <Link
+                    to="/apartados/$id"
+                    params={{ id: payment.reservationId }}
+                    className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50"
+                  >
+                    <span className="min-w-0 grow">
+                      <span className="block truncate font-medium">
+                        {payment.productName}
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        {dateLabel(payment.date)}
+                      </span>
+                    </span>
+                    <span className="font-semibold tabular-nums">
+                      {money(payment.amount)}
+                    </span>
+                    <RowChevron />
+                  </Link>
                 </div>
               ))}
             </RowGroup>
@@ -182,7 +196,7 @@ function ClientDetail() {
                 className="mt-2"
                 onClick={() => setAllPayments(true)}
               >
-                Ver los {payments.length} abonos
+                Ver todos
               </Button>
             )}
           </section>

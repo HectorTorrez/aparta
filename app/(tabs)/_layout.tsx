@@ -6,10 +6,10 @@ export default function TabLayout() {
   return (
     <NativeTabs tintColor={colors.accent}>
       <NativeTabs.Trigger name="(home)">
-        <NativeTabs.Trigger.Label>Hoy</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Resumen</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          sf={{ default: "sun.max", selected: "sun.max.fill" }}
-          md="today"
+          sf={{ default: "house", selected: "house.fill" }}
+          md="home"
         />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="apartados">
@@ -20,7 +20,7 @@ export default function TabLayout() {
         />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="productos">
-        <NativeTabs.Trigger.Label>Catálogo</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Productos</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
           sf={{ default: "bag", selected: "bag.fill" }}
           md="shopping_bag"

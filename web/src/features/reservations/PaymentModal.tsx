@@ -94,7 +94,7 @@ export function PaymentModal({
           ))}
         </div>
         <form.AppForm>
-          <form.SubmitButton label="Guardar abono" busyLabel="Guardando…" />
+          <form.SubmitButton label="Registrar abono" busyLabel="Registrando…" />
         </form.AppForm>
       </Form>
     </Modal>

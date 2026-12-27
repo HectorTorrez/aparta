@@ -52,8 +52,12 @@ export const clientSearch = (raw: Record<string, unknown>): { q?: string } => ({
   q: text(raw.q),
 });
 
+export const CLIENT_TABS = ["top", "debtors"] as const;
+export type ClientTab = (typeof CLIENT_TABS)[number];
+
 export const reportSearch = (
   raw: Record<string, unknown>,
-): { periodo?: ReportPeriod } => ({
+): { periodo?: ReportPeriod; clientes?: ClientTab } => ({
   periodo: REPORT_PERIODS.find((period) => period === raw.periodo),
+  clientes: CLIENT_TABS.find((tab) => tab === raw.clientes),
 });

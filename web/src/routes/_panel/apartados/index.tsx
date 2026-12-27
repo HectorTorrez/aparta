@@ -1,18 +1,21 @@
 import { cn } from "cn";
-import { filterReservations, balance, countByFilter, isOverdue, RESERVATION_FILTERS, status, type ReservationFilter } from "@domain/reservations";
+import {
+  filterReservations,
+  balance,
+  RESERVATION_FILTERS,
+} from "@domain/reservations";
 import { describeWalletCard } from "@domain/walletCard";
 import type { Reservation } from "@domain/types";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { dateLabel, today } from "@utils/dates";
-import { count, money } from "@utils/format";
-import { Plus, ReceiptText } from "lucide-react";
+import { money } from "@utils/format";
+import { Plus } from "lucide-react";
 import { useMemo } from "react";
 import { columnsFor, DataTable } from "@/components/DataTable";
 import { SearchField } from "@/components/SearchField";
 import { ButtonLink } from "@/components/ButtonLink";
 import { Segmented } from "@/components/Segmented";
-import { EmptyState, PageHeader, ProductThumb, ProgressBar } from "@/components/display";
-import { Badge } from "@/components/ui/badge";
+import { EmptyState, PageHeader, ProductThumb } from "@/components/display";
 import { ReservationActions } from "@/features/reservations/ReservationActions";
 import { reservationSearch } from "@/lib/search";
 import { useProductIndex } from "@/queries/products";
@@ -20,7 +23,7 @@ import { useReservations } from "@/queries/reservations";
 
 export const Route = createFileRoute("/_panel/apartados/")({
   validateSearch: reservationSearch,
-  head: () => ({ meta: [{ title: "Apartados · Aparta" }] }),
+  head: () => ({ meta: [{ title: "Apartados" }] }),
   component: Reservations,
 });
 
@@ -31,9 +34,8 @@ type Row = {
   image?: string;
   due: string;
   overdue: boolean;
-  progress: number;
   balance: number;
-  status: string;
+  delivered: boolean;
   reservation: Reservation;
 };
 
@@ -54,7 +56,12 @@ const columns = column.columns([
           >
             {row.client}
           </Link>
-          <p className={cn("truncate text-sm", row.overdue ? "text-destructive" : "text-muted-foreground")}>
+          <p
+            className={cn(
+              "truncate text-sm",
+              row.overdue ? "text-destructive" : "text-muted-foreground",
+            )}
+          >
             {row.detail}
           </p>
         </div>
@@ -69,11 +76,6 @@ const columns = column.columns([
       return due ? dateLabel(due) : "Por coordinar";
     },
   }),
-  column.accessor("progress", {
-    header: "Avance",
-    sortFn: "basic",
-    cell: ({ getValue }) => <ProgressBar ratio={getValue()} />,
-  }),
   column.accessor("balance", {
     header: "Saldo",
     sortFn: "basic",
@@ -81,14 +83,14 @@ const columns = column.columns([
       row.balance > 0 ? (
         <span className="font-semibold">{money(row.balance)}</span>
       ) : (
-        <Badge
-          variant="secondary"
+        <span
           className={cn(
-            row.status !== "Entregado" && "bg-success/12 text-success",
+            "font-medium",
+            row.delivered ? "text-muted-foreground" : "text-success",
           )}
         >
-          {row.status === "Entregado" ? "Entregado" : "Pagado"}
-        </Badge>
+          {row.delivered ? "Entregado" : "Pagado"}
+        </span>
       ),
   }),
   column.display({
@@ -102,7 +104,6 @@ const columns = column.columns([
 
 const COLUMN_CLASSES = {
   due: "hidden w-32 md:table-cell",
-  progress: "hidden w-36 xl:table-cell",
   balance: "w-28 text-right tabular-nums sm:w-32",
   actions: "w-13 pl-0 md:w-44",
 };
@@ -114,16 +115,6 @@ function Reservations() {
   const navigate = Route.useNavigate();
   const day = today();
 
-  const filterLabels = useMemo(() => {
-    const counts = countByFilter(reservations);
-    return Object.fromEntries(
-      RESERVATION_FILTERS.map((filter) => [
-        filter,
-        counts[filter] > 0 ? `${filter} ${count(counts[filter])}` : filter,
-      ]),
-    ) as Record<ReservationFilter, string>;
-  }, [reservations]);
-
   const rows = useMemo(
     () =>
       filterReservations(reservations, products, filtro, q).map((item): Row => {
@@ -132,13 +123,14 @@ function Reservations() {
         return {
           id: item.id,
           client: item.client,
-          detail: view.productLine,
+          detail: view.overdue
+            ? `Venció el ${dateLabel(item.due)}`
+            : view.productName,
           image: product?.image,
           due: item.due,
-          overdue: isOverdue(item, day),
-          progress: view.progress,
+          overdue: view.overdue,
           balance: balance(item),
-          status: status(item),
+          delivered: Boolean(item.delivered),
           reservation: item,
         };
       }),
@@ -149,36 +141,37 @@ function Reservations() {
     <>
       <PageHeader title="Apartados">
         <ButtonLink to="/apartados/nuevo">
-          <Plus aria-hidden /> Nuevo apartado
+          <Plus aria-hidden /> Crear apartado
         </ButtonLink>
       </PageHeader>
-      <div className="mb-4 flex flex-wrap gap-3">
-        <SearchField
-          label="Buscar cliente, producto o folio"
-          value={q}
-          onSearch={(next) =>
-            void navigate({
-              search: (previous) => ({ ...previous, q: next }),
-              replace: true,
-            })
-          }
-        />
-        <Segmented
-          label="Estado"
-          options={RESERVATION_FILTERS}
-          labels={filterLabels}
-          value={filtro}
-          onChange={(next) =>
-            void navigate({
-              search: (previous) => ({
-                ...previous,
-                filtro: next === "Todos" ? undefined : next,
-              }),
-              replace: true,
-            })
-          }
-        />
-      </div>
+      {reservations.length > 0 && (
+        <div className="mb-4 flex flex-wrap gap-3">
+          <SearchField
+            label="Buscar cliente, producto o folio"
+            value={q}
+            onSearch={(next) =>
+              void navigate({
+                search: (previous) => ({ ...previous, q: next }),
+                replace: true,
+              })
+            }
+          />
+          <Segmented
+            label="Estado"
+            options={RESERVATION_FILTERS}
+            value={filtro}
+            onChange={(next) =>
+              void navigate({
+                search: (previous) => ({
+                  ...previous,
+                  filtro: next === "Todos" ? undefined : next,
+                }),
+                replace: true,
+              })
+            }
+          />
+        </div>
+      )}
       {rows.length > 0 ? (
         <DataTable
           label="Apartados"
@@ -193,7 +186,6 @@ function Reservations() {
         />
       ) : (
         <EmptyState
-          icon={ReceiptText}
           title="Aún no tienes apartados"
           body="Crea uno para llevar los abonos y el saldo de tu cliente."
         >

@@ -13,7 +13,6 @@ import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -170,9 +169,6 @@ function ProTools() {
       <Card>
         <CardHeader>
           <CardTitle>Marca en tus enlaces</CardTitle>
-          <CardDescription className="text-base">
-            Así ve tu cliente el enlace que le compartes desde un apartado.
-          </CardDescription>
         </CardHeader>
         <CardContent className="text-base">
           {brand.data ? (

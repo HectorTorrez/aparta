@@ -18,7 +18,7 @@ export function InventorySection({
 }) {
   if (inventory.productCount === 0) return null;
   return (
-    <ReportSection title="Catálogo">
+    <ReportSection title="Productos">
       <GroupedSection>
         <GroupedRow
           label="Valor de tus productos"

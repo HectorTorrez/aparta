@@ -315,7 +315,7 @@ export function clientStatusLine(
     };
   }
   return {
-    text: plural(profile.reservations.length, "compra", "compras"),
+    text: plural(profile.reservations.length, "apartado", "apartados"),
     overdue: false,
   };
 }

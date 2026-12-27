@@ -3,7 +3,7 @@ import { productImages } from "@domain/products";
 import type { Product } from "@domain/types";
 import { count, money } from "@utils/format";
 import { Minus, Plus } from "lucide-react";
-import { ConfirmButton } from "@/components/ConfirmButton";
+import { useState } from "react";
 import { Modal } from "@/components/Modal";
 import { ButtonLink } from "@/components/ButtonLink";
 import { ProductThumb } from "@/components/display";
@@ -20,12 +20,38 @@ export function ProductModal({
 }) {
   const updateStock = useUpdateStock();
   const remove = useDeleteProduct();
+  const [confirming, setConfirming] = useState(false);
   const changeStock = (delta: number) =>
     updateStock.mutate({ id: product.id, stock: product.stock + delta });
   const deleteProduct = async () => {
-    await remove.mutateAsync(product.id);
-    notify("Producto eliminado del catálogo.");
+    try {
+      await remove.mutateAsync(product.id);
+    } catch {
+      return;
+    }
+    notify("Producto eliminado.");
   };
+  if (confirming)
+    return (
+      <Modal
+        title="¿Eliminar producto?"
+        description={`"${product.name}" se quitará de tus productos. Los apartados ya creados se conservarán.`}
+        onClose={onClose}
+      >
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="secondary" onClick={() => setConfirming(false)}>
+            Volver
+          </Button>
+          <Button
+            variant="destructive"
+            disabled={remove.isPending}
+            onClick={() => void deleteProduct()}
+          >
+            Eliminar producto
+          </Button>
+        </div>
+      </Modal>
+    );
   return (
     <Modal title={product.name} onClose={onClose}>
       <div className="mb-5 flex gap-2 overflow-x-auto">
@@ -69,16 +95,12 @@ export function ProductModal({
             to="/apartados/nuevo"
             search={{ producto: product.id }}
           >
-            Apartar este producto
+            Crear apartado
           </ButtonLink>
         )}
-        <ConfirmButton
-          label="Eliminar"
-          title="¿Eliminar producto?"
-          body={`"${product.name}" se quitará de tu catálogo. Los apartados ya creados se conservarán.`}
-          confirmLabel="Eliminar producto"
-          onConfirm={deleteProduct}
-        />
+        <Button variant="destructive" onClick={() => setConfirming(true)}>
+          Eliminar producto
+        </Button>
       </div>
     </Modal>
   );

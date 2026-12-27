@@ -45,13 +45,14 @@ export function PanelSidebar() {
         </div>
         <ButtonLink
           to="/apartados/nuevo"
-          aria-label="Nuevo apartado"
+          variant="secondary"
+          aria-label="Crear apartado"
           aria-keyshortcuts="N"
           className="group-data-[collapsible=icon]:size-11 group-data-[collapsible=icon]:px-0"
         >
           <Plus aria-hidden />
           <span className="group-data-[collapsible=icon]:hidden">
-            Nuevo apartado
+            Crear apartado
           </span>
         </ButtonLink>
         <Button

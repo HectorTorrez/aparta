@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_auth/login")({
   validateSearch: (raw: Record<string, unknown>): { volver?: string } => ({
     volver: safeReturnPath(raw.volver),
   }),
-  head: () => ({ meta: [{ title: "Inicia sesión · Aparta" }] }),
+  head: () => ({ meta: [{ title: "Inicia sesión en Aparta" }] }),
   component: Login,
 });
 
@@ -72,8 +72,8 @@ function Login() {
           Crear cuenta gratis
         </ButtonLink>
         <p className="mt-3 text-center text-sm text-muted-foreground">
-          Si creaste tu cuenta con Apple, usa «¿Olvidaste tu contraseña?» con el
-          correo que ves en Cuenta para entrar aquí.
+          ¿Creaste tu cuenta con Apple? Pide una contraseña nueva con el correo
+          que ves en Cuenta.
         </p>
       </div>
     </>

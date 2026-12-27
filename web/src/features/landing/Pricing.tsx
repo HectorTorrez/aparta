@@ -5,7 +5,6 @@ import { MoneyAmount } from "@/components/display";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -29,9 +28,6 @@ export function Pricing() {
           <CardTitle role="heading" aria-level={3} className="text-2xl">
             Gratis
           </CardTitle>
-          <CardDescription className="text-base">
-            Todo para llevar tus apartados, sin fecha de vencimiento.
-          </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6">
           <MoneyAmount value={0} className="text-5xl" />
@@ -53,14 +49,10 @@ export function Pricing() {
           <CardTitle role="heading" aria-level={3} className="text-2xl">
             Pro
           </CardTitle>
-          <CardDescription className="text-base">
-            Para que tu tienda se vea en cada enlace y cierres el mes con
-            números claros.
-          </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6">
           <PlanPrice cycle={cycle} onChange={setCycle} />
-          <p className="font-semibold">Todo lo gratis, y además:</p>
+          <p className="font-semibold">Todo lo del plan gratis y:</p>
           <FeatureList features={PAID_FEATURES} />
         </CardContent>
         <CardFooter className={PLAN_FOOTER}>

@@ -10,8 +10,8 @@ import {
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { today } from "@utils/dates";
 import { count, money } from "@utils/format";
-import { Copy } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { ChevronRight, Copy } from "lucide-react";
+import { useMemo, type ReactNode } from "react";
 import { ButtonLink } from "@/components/ButtonLink";
 import { Segmented } from "@/components/Segmented";
 import {
@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CollectionChart } from "@/features/reports/CollectionChart";
 import { copyText } from "@/lib/browser";
-import { reportSearch } from "@/lib/search";
+import { CLIENT_TABS, reportSearch, type ClientTab } from "@/lib/search";
 import { useClients } from "@/queries/clients";
 import { useProductIndex, useProducts } from "@/queries/products";
 import { useProfile } from "@/queries/profile";
@@ -33,7 +33,7 @@ import { useReservations } from "@/queries/reservations";
 
 export const Route = createFileRoute("/_panel/reportes")({
   validateSearch: reportSearch,
-  head: () => ({ meta: [{ title: "Reportes · Aparta" }] }),
+  head: () => ({ meta: [{ title: "Reportes" }] }),
   component: Reports,
 });
 
@@ -94,7 +94,10 @@ function Reports() {
           value={periodo}
           labels={REPORT_PERIOD_LABELS}
           onChange={(next) =>
-            void navigate({ search: { periodo: next }, replace: true })
+            void navigate({
+              search: (previous) => ({ ...previous, periodo: next }),
+              replace: true,
+            })
           }
         />
       </PageHeader>
@@ -120,7 +123,7 @@ function Reports() {
                   )
                 }
               >
-                <Copy aria-hidden /> Copiar
+                <Copy aria-hidden /> Copiar reporte
               </Button>
             </div>
             <div className="mt-3 mb-6 text-base text-muted-foreground">
@@ -142,7 +145,10 @@ function Reports() {
               )}
             </div>
             {summary.collected > 0 ? (
-              <CollectionChart series={report.series} />
+              <CollectionChart
+                series={report.series}
+                peak={report.peakBucket}
+              />
             ) : (
               <p className="rounded-xl bg-background p-6 text-center text-muted-foreground">
                 No hay abonos en este periodo.
@@ -215,7 +221,7 @@ function Portfolio({ report: { portfolio } }: { report: Report }) {
 function Inventory({ report: { inventory } }: { report: Report }) {
   if (inventory.productCount === 0) return null;
   return (
-    <ReportCard title="Catálogo">
+    <ReportCard title="Productos">
       <dl>
         <DetailRow label="Valor de tus productos">
           {money(inventory.estimatedValue)}
@@ -283,22 +289,32 @@ function Categories({ report: { categories } }: { report: Report }) {
   );
 }
 
-const CLIENT_TABS = ["Más abonan", "Con saldo"] as const;
-type ClientTab = (typeof CLIENT_TABS)[number];
+const CLIENT_TAB_LABELS: Record<ClientTab, string> = {
+  top: "Más abonan",
+  debtors: "Con saldo",
+};
 
 function ClientRanking({ report }: { report: Report }) {
-  const [tab, setTab] = useState<ClientTab>("Más abonan");
+  const { clientes: tab = "top" } = Route.useSearch();
+  const navigate = Route.useNavigate();
   if (report.topClients.length === 0 && report.topDebtors.length === 0)
     return null;
-  const paying = tab === "Más abonan";
+  const paying = tab === "top";
   const rows: ClientStat[] = paying ? report.topClients : report.topDebtors;
   return (
     <ReportCard title="Clientes">
       <Segmented
         label="Orden de clientes"
         options={CLIENT_TABS}
+        labels={CLIENT_TAB_LABELS}
         value={tab}
-        onChange={setTab}
+        onChange={(clientes) =>
+          void navigate({
+            search: (previous) => ({ ...previous, clientes }),
+            replace: true,
+            resetScroll: false,
+          })
+        }
       />
       {rows.length === 0 ? (
         <p className="py-6 text-center text-muted-foreground">
@@ -311,18 +327,25 @@ function ClientRanking({ report }: { report: Report }) {
           {rows.map((client) => (
             <li
               key={client.key}
-              className="flex items-center justify-between gap-4 border-t border-border py-3 first:border-t-0"
+              className="border-t border-border first:border-t-0"
             >
               <Link
                 to="/clientes/$key"
                 params={{ key: client.key }}
-                className="min-w-0 truncate font-medium hover:underline"
+                className="flex items-center gap-3 rounded-lg py-3 hover:underline"
               >
-                {client.name}
+                <span className="min-w-0 grow truncate font-medium">
+                  {client.name}
+                </span>
+                <span className="font-semibold tabular-nums">
+                  {money(paying ? client.paid : client.pending)}
+                </span>
+                <ChevronRight
+                  size={16}
+                  aria-hidden
+                  className="shrink-0 text-muted-foreground"
+                />
               </Link>
-              <span className="font-semibold tabular-nums">
-                {money(paying ? client.paid : client.pending)}
-              </span>
             </li>
           ))}
         </ul>

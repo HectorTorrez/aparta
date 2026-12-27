@@ -11,8 +11,10 @@ const axisMoney = (value: number) => `$${count(value)}`;
 
 export function CollectionChart({
   series,
+  peak,
 }: {
   series: readonly ReportBucket[];
+  peak: ReportBucket | null;
 }) {
   const [selectedKey, setSelectedKey] = useState<string>();
   const definition = useMemo(() => {
@@ -27,7 +29,6 @@ export function CollectionChart({
           fill: "currentColor",
           inset: 2,
           maxThickness: 56,
-          radius: 6,
         }),
       ],
       scales: {
@@ -42,24 +43,27 @@ export function CollectionChart({
           scale: scaleLinear,
           nice: true,
           grid: true,
-          axis: { line: false, ticks: { size: 0, count: 4, format: axisMoney } },
+          axis: {
+            line: false,
+            ticks: { size: 0, count: 4, format: axisMoney },
+          },
         },
       },
     });
   }, [series]);
   const selected = series.find((bucket) => bucket.key === selectedKey);
+  const shown = selected ?? peak;
   return (
     <div>
       <p className="mb-3 min-h-6 text-muted-foreground" aria-live="polite">
-        {selected ? (
+        {shown && (
           <>
-            {selected.detailLabel}:{" "}
+            {!selected && "Lo más alto, "}
+            {shown.detailLabel}:{" "}
             <span className="font-semibold text-foreground tabular-nums">
-              {money(selected.collected)}
+              {money(shown.collected)}
             </span>
           </>
-        ) : (
-          "Elige una barra para ver su total."
         )}
       </p>
       <Chart

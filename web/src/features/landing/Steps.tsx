@@ -1,32 +1,30 @@
-import { Check, Footprints, Gem, Shirt, Watch } from "lucide-react";
+import { Check } from "lucide-react";
 import { cn } from "cn";
 import type { ReactNode } from "react";
 import { useReveal } from "@/hooks/useReveal";
 import { Badge } from "@/components/ui/badge";
 
+const SHELF = [
+  { name: "Reloj clásico", stock: "Pieza única", price: "$80.00" },
+  { name: "Aretes de plata", stock: "6 disponibles", price: "$25.00" },
+  { name: "Bolso de cuero", stock: "3 disponibles", price: "$65.00" },
+];
+
 function Shelf() {
-  const tile =
-    "grid size-20 place-items-center rounded-xl bg-muted text-muted-foreground";
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <span className={tile}>
-        <Shirt size={28} />
-      </span>
-      <span
-        className={cn(
-          "grid size-20 translate-x-2 -translate-y-3 rotate-3 place-items-center rounded-xl bg-primary text-primary-foreground shadow-xl delay-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
-          "group-data-[reveal=playing]/reveal:transition-all group-data-[reveal=playing]/reveal:duration-700",
-          "group-data-[reveal=waiting]/reveal:translate-0 group-data-[reveal=waiting]/reveal:rotate-0 group-data-[reveal=waiting]/reveal:bg-muted group-data-[reveal=waiting]/reveal:text-muted-foreground group-data-[reveal=waiting]/reveal:shadow-none",
-        )}
-      >
-        <Watch size={28} />
-      </span>
-      <span className={tile}>
-        <Gem size={28} />
-      </span>
-      <span className={tile}>
-        <Footprints size={28} />
-      </span>
+    <div className="w-full max-w-60">
+      {SHELF.map((product) => (
+        <div
+          key={product.name}
+          className="flex items-center justify-between gap-3 border-b py-2.5 text-[0.9375rem] last:border-b-0"
+        >
+          <div className="min-w-0">
+            <p className="truncate font-semibold">{product.name}</p>
+            <p className="text-sm text-muted-foreground">{product.stock}</p>
+          </div>
+          <p className="tabular-nums">{product.price}</p>
+        </div>
+      ))}
     </div>
   );
 }

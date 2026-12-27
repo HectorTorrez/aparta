@@ -9,7 +9,7 @@ import { buildWhatsAppReminder } from "@domain/whatsapp";
 import { dateLabel } from "@utils/dates";
 import { money } from "@utils/format";
 import { quickPaymentAmounts } from "@utils/numbers";
-import { Check, RotateCcw, ShoppingBag } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { cn } from "cn";
 import { useState } from "react";
 import { MoneyAmount, ProgressBar } from "@/components/display";
@@ -46,25 +46,16 @@ export function PaymentDemo() {
     <div className="mx-auto w-full max-w-md">
       <section
         aria-label="Prueba cómo se registra un abono"
-        className="light relative animate-in rounded-3xl duration-800 ease-[cubic-bezier(0.16,1,0.3,1)] fill-mode-both fade-in-0 slide-in-from-bottom-16 motion-reduce:animate-none bg-card p-5 text-card-foreground shadow-[0_24px_60px_-12px_rgb(0_0_0/0.7)] sm:p-6"
+        className="light relative animate-in rounded-3xl duration-800 ease-[cubic-bezier(0.16,1,0.3,1)] fill-mode-both fade-in-0 slide-in-from-bottom-16 motion-reduce:animate-none bg-card p-5 text-card-foreground sm:p-6"
       >
         <div className="flex items-center gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-lg bg-muted">
-            <ShoppingBag aria-hidden size={22} />
-          </span>
           <div className="min-w-0 grow">
             <p className="truncate font-bold">{reservation.client}</p>
             <p className="truncate text-sm text-muted-foreground">
               {DEMO_PRODUCT.name}
             </p>
           </div>
-          {settled ? (
-            <Badge className="bg-success text-white">
-              <Check aria-hidden /> Pagado
-            </Badge>
-          ) : (
-            <Badge variant="secondary">En curso</Badge>
-          )}
+          {settled && <Badge className="bg-success text-white">Pagado</Badge>}
         </div>
         <p aria-live="polite" className="sr-only">
           Resta {money(remaining)}
@@ -127,7 +118,11 @@ export function PaymentDemo() {
                     + {money(amount)}
                   </Button>
                 ))}
-              <Button className="grow" onClick={() => pay(remaining)}>
+              <Button
+                variant="secondary"
+                className="grow"
+                onClick={() => pay(remaining)}
+              >
                 Liquidar
               </Button>
             </>

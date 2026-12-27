@@ -39,19 +39,6 @@ export const PANEL_OVERDUE = [
   { client: "Karla Portillo", detail: "Debe $18.50 desde el 9 dic" },
 ];
 
-export const PANEL_WEEKS = [
-  { label: "Sem 1", ratio: 0.42 },
-  { label: "Sem 2", ratio: 0.66 },
-  { label: "Sem 3", ratio: 0.51 },
-  { label: "Sem 4", ratio: 0.94 },
-];
-
-export const PANEL_NOTES = [
-  { title: "Cuánto te deben", body: "El total por cobrar suma todos los apartados abiertos." },
-  { title: "Qué falta entregar", body: "Lo que ya está pagado aparece primero." },
-  { title: "A quién recordarle", body: "Cada cobro vencido trae listo el mensaje de WhatsApp." },
-];
-
 export const QUESTIONS = [
   { question: "¿Pro se renueva solo?", answer: "No. Pagas un mes o un año. Al terminar vuelves al plan gratis y conservas tus datos." },
   { question: "¿Cómo se paga?", answer: "Con tarjeta de crédito o débito, en la página de Wompi. Aparta no recibe los datos de tu tarjeta." },

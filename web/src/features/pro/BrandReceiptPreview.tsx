@@ -12,7 +12,7 @@ export function BrandReceiptPreview({
   return (
     <figure
       aria-label="Ejemplo del enlace que recibe tu cliente"
-      className="grid w-full max-w-90 gap-3.5 rounded-3xl bg-[#f5f5f7] p-4.5 text-[#17171a] shadow-xl"
+      className="grid w-full max-w-90 gap-3.5 rounded-3xl bg-[#f5f5f7] p-4.5 text-[#17171a] ring-1 ring-black/8"
     >
       <div className="flex items-center gap-3">
         {brand.logoUrl ? (

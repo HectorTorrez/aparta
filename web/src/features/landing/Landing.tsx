@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { BrandDemo } from "./BrandDemo";
-import { PANEL_NOTES, QUESTIONS } from "./content";
+import { QUESTIONS } from "./content";
 import { LandingNav } from "./LandingNav";
 import { PanelPreview } from "./PanelPreview";
 import { PaymentDemo } from "./PaymentDemo";
@@ -41,7 +41,7 @@ function Band({
 
 function BandTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="max-w-3xl text-3xl font-bold tracking-tight sm:text-5xl">
+    <h2 className="text-3xl font-bold tracking-tight sm:text-5xl">
       {children}
     </h2>
   );
@@ -53,9 +53,9 @@ function Hero() {
       <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pt-12 pb-20 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pt-20 lg:pb-28">
         <div>
           <h1 className="text-[2.75rem] leading-[1.04] font-bold tracking-tight sm:text-6xl lg:text-7xl">
-            La cuenta de tus apartados, siempre al día
+            Lleva la cuenta de tus apartados
           </h1>
-          <p className="mt-6 max-w-lg text-lg text-white/80 sm:text-xl">
+          <p className="mt-6 text-lg text-white/80 sm:text-xl">
             Registra abonos, revisa cuánto te deben y envía el saldo a tus
             clientes por WhatsApp.
           </p>
@@ -77,16 +77,10 @@ function Hero() {
 function PanelBand() {
   return (
     <Band>
-      <BandTitle>Abres Aparta y ya sabes qué toca hoy</BandTitle>
-      <dl className="mt-8 mb-12 grid gap-6 md:grid-cols-3">
-        {PANEL_NOTES.map((note) => (
-          <div key={note.title}>
-            <dt className="text-lg font-bold tracking-tight">{note.title}</dt>
-            <dd className="mt-1 text-muted-foreground">{note.body}</dd>
-          </div>
-        ))}
-      </dl>
-      <PanelPreview />
+      <BandTitle>Mira cuánto te deben y qué falta entregar</BandTitle>
+      <div className="mt-10">
+        <PanelPreview />
+      </div>
     </Band>
   );
 }
@@ -108,7 +102,7 @@ function Questions() {
               className="border-input/40"
             >
               <AccordionTrigger>{item.question}</AccordionTrigger>
-              <AccordionContent className="max-w-xl text-muted-foreground">
+              <AccordionContent className="text-muted-foreground">
                 {item.answer}
               </AccordionContent>
             </AccordionItem>
@@ -124,8 +118,8 @@ function Closing() {
     <footer className="dark bg-[#17171a] text-foreground">
       <div className="mx-auto max-w-6xl px-5 pt-20 pb-8 sm:pt-28">
         <div className="flex flex-col items-start gap-8 lg:flex-row lg:items-end lg:justify-between">
-          <h2 className="max-w-2xl text-4xl leading-[1.08] font-bold tracking-tight sm:text-6xl">
-            Empieza con el apartado que tienes pendiente hoy
+          <h2 className="text-4xl leading-[1.08] font-bold tracking-tight sm:text-6xl">
+            Crea tu primer apartado
           </h2>
           <ButtonLink to="/register" size="lg">
             Crear cuenta gratis
@@ -163,7 +157,7 @@ export function Landing() {
       <main>
         <PanelBand />
         <Band id="como-funciona" raised>
-          <BandTitle>Del anticipo a la entrega</BandTitle>
+          <BandTitle>Cómo funciona</BandTitle>
           <Steps />
         </Band>
         <Band id="tu-marca">

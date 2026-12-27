@@ -21,7 +21,7 @@ export const Route = createFileRoute("/_panel")({
   },
   head: () => ({
     meta: [
-      { title: "Mi negocio · Aparta" },
+      { title: "Aparta" },
       { name: "robots", content: "noindex" },
     ],
   }),

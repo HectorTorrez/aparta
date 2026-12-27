@@ -14,7 +14,7 @@ const BIOMETRIC_ACCOUNT_HINT = Platform.select({
 
 const steps: Array<{ title: string; body: string }> = [
   {
-    title: "Catálogo",
+    title: "Productos",
     body: "Agrega productos con foto y precio. Toca un producto para cambiar cuántos hay disponibles, apartarlo o eliminarlo.",
   },
   {

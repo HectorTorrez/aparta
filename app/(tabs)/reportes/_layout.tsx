@@ -7,7 +7,7 @@ export default function Layout() {
     <TabStack
       title="Reportes"
       createRoute="/new"
-      createLabel="Nuevo apartado"
+      createLabel="Crear apartado"
       background={colors.bg}
     />
   );

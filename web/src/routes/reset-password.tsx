@@ -16,7 +16,7 @@ export const Route = createFileRoute("/reset-password")({
   }),
   head: () => ({
     meta: [
-      { title: "Crea una nueva contraseña · Aparta" },
+      { title: "Crea una nueva contraseña en Aparta" },
       { name: "referrer", content: "no-referrer" },
     ],
   }),

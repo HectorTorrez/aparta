@@ -65,7 +65,7 @@ export function QuerySyncBanner({
 }) {
   const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
-  if (banner.kind === "none") return null;
+  if (banner.kind === "none" || banner.kind === "stale-data") return null;
   if (banner.kind === "background-refetch") {
     return (
       <View
@@ -79,43 +79,22 @@ export function QuerySyncBanner({
     );
   }
 
-  if (banner.kind === "stale-error") {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Reintentar actualización"
-        onPress={onRefresh}
-        style={({ pressed }) => [
-          s.banner,
-          s.bannerError,
-          pressed && s.pressed,
-        ]}
-      >
-        <Icon name="alert-circle-outline" size={16} color={colors.danger} />
-        <Text style={[s.bannerText, s.bannerErrorText]} numberOfLines={2}>
-          {banner.message}
-        </Text>
-        <Icon name="refresh" size={16} color={colors.danger} />
-      </Pressable>
-    );
-  }
-
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Actualizar datos"
+      accessibilityLabel="Reintentar actualización"
       onPress={onRefresh}
       style={({ pressed }) => [
         s.banner,
-        s.bannerStale,
+        s.bannerError,
         pressed && s.pressed,
       ]}
     >
-      <Icon name="time-outline" size={15} color={colors.secondary} />
-      <Text style={[s.bannerText, s.bannerStaleText]}>
-        Actualizar datos
+      <Icon name="alert-circle-outline" size={16} color={colors.danger} />
+      <Text style={[s.bannerText, s.bannerErrorText]} numberOfLines={2}>
+        {banner.message}
       </Text>
-      <Icon name="refresh" size={16} color={colors.accent} />
+      <Icon name="refresh" size={16} color={colors.danger} />
     </Pressable>
   );
 }
@@ -166,9 +145,6 @@ const createStyles = (C: ThemeColors) =>
     bannerError: {
       backgroundColor: C.dangerSoft,
     },
-    bannerStale: {
-      backgroundColor: C.fill,
-    },
     bannerText: {
       flex: 1,
       fontSize: 13,
@@ -177,9 +153,6 @@ const createStyles = (C: ThemeColors) =>
     },
     bannerErrorText: {
       color: C.danger,
-    },
-    bannerStaleText: {
-      color: C.secondary,
     },
     pressed: { opacity: 0.7 },
   });

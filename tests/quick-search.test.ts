@@ -3,7 +3,6 @@ import test from "node:test";
 import { clientProfiles } from "../src/domain/clients.ts";
 import { indexProducts } from "../src/domain/products.ts";
 import { quickSearch, reservationsToCollect } from "../src/domain/quickSearch.ts";
-import { countByFilter } from "../src/domain/reservations.ts";
 import type { Product, Reservation } from "../src/domain/types.ts";
 
 const DAY = "2026-11-05";
@@ -79,13 +78,4 @@ test("para abonar solo aparecen apartados con saldo, primero los vencidos", () =
     DAY,
   );
   assert.deepEqual(ids(pending), ["AP-3", "AP-2", "AP-1"]);
-});
-
-test("cada estado cuenta sus apartados", () => {
-  assert.deepEqual(countByFilter(reservations), {
-    Todos: 5,
-    "En curso": 3,
-    Pagados: 1,
-    Entregados: 1,
-  });
 });

@@ -69,7 +69,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     );
   const create = matching([
     {
-      label: "Nuevo apartado",
+      label: "Crear apartado",
       icon: Plus,
       run: () => leaveTo(() => navigate({ to: "/apartados/nuevo" })),
     },

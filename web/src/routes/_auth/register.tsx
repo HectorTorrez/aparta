@@ -10,7 +10,7 @@ import { useEnterPanel } from "@/queries/useEnterPanel";
 import { register } from "@/server/auth.functions";
 
 export const Route = createFileRoute("/_auth/register")({
-  head: () => ({ meta: [{ title: "Crea tu cuenta · Aparta" }] }),
+  head: () => ({ meta: [{ title: "Crea tu cuenta en Aparta" }] }),
   component: Register,
 });
 

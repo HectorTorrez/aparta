@@ -13,17 +13,14 @@ export function BrandDemo() {
     <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
       <div>
         <h2 className="text-3xl font-bold tracking-tight sm:text-5xl">
-          Tu cliente ve tu tienda
+          Pon tu marca en los enlaces
         </h2>
-        <p className="mt-4 max-w-lg text-lg text-muted-foreground">
-          Con Pro, el enlace del apartado lleva tu logo, tu color y un mensaje
-          tuyo. Tu cliente lo abre sin instalar nada.
+        <p className="mt-4 text-lg text-muted-foreground">
+          Con Pro, tu cliente consulta su saldo en una página con tu logo, tu
+          color y un mensaje tuyo.
         </p>
         <div className="mt-8 grid max-w-sm gap-6">
-          <FieldFrame
-            id="demo-tienda"
-            label="Prueba con el nombre de tu tienda"
-          >
+          <FieldFrame id="demo-tienda" label="Nombre de tu negocio">
             <Input
               id="demo-tienda"
               value={storeName}

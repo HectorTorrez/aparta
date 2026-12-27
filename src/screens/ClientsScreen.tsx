@@ -186,28 +186,30 @@ export function ClientsScreen({
             banner={queryState.banner}
             onRefresh={() => void refetchAll()}
           />
-          <View style={s.search}>
-            <Icon name="search" size={17} color={colors.muted} />
-            <TextInput
-              accessibilityLabel="Buscar clientes"
-              style={s.input}
-              placeholder="Buscar por nombre o teléfono"
-              placeholderTextColor={colors.muted}
-              value={query}
-              onChangeText={setQuery}
-              returnKeyType="search"
-            />
-            {query.length > 0 && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Limpiar búsqueda"
-                hitSlop={12}
-                onPress={() => setQuery("")}
-              >
-                <Icon name="close-circle" size={17} color={colors.muted} />
-              </Pressable>
-            )}
-          </View>
+          {profiles.length > 0 && (
+            <View style={s.search}>
+              <Icon name="search" size={17} color={colors.muted} />
+              <TextInput
+                accessibilityLabel="Buscar clientes"
+                style={s.input}
+                placeholder="Buscar por nombre o teléfono"
+                placeholderTextColor={colors.muted}
+                value={query}
+                onChangeText={setQuery}
+                returnKeyType="search"
+              />
+              {query.length > 0 && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Limpiar búsqueda"
+                  hitSlop={12}
+                  onPress={() => setQuery("")}
+                >
+                  <Icon name="close-circle" size={17} color={colors.muted} />
+                </Pressable>
+              )}
+            </View>
+          )}
         </View>
       }
       ListEmptyComponent={

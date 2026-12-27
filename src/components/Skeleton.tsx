@@ -133,7 +133,7 @@ const createStyles = (C: ThemeColors) =>
     reportsRoot: {
       flex: 1,
       backgroundColor: C.bg,
-      paddingHorizontal: 16,
+      paddingHorizontal: 20,
       paddingTop: 12,
       gap: 28,
     },
