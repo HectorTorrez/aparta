@@ -12,7 +12,6 @@ import {
   createReservation,
   deleteProduct,
   markDelivered,
-  parseStoredStore,
   recordPayment,
   updateClient,
   updateProductStock,
@@ -122,16 +121,6 @@ test("guardar el mismo perfil no produce un negocio nuevo", () => {
     updateProfile(initialStore, { name: "Otra", owner: "Val" }).name,
     "Otra",
   );
-});
-
-test("los datos guardados se validan al cargarlos", () => {
-  assert.deepEqual(
-    parseStoredStore(JSON.stringify(initialStore)),
-    initialStore,
-  );
-  assert.throws(() => parseStoredStore("null"), /inválidos/);
-  assert.throws(() => parseStoredStore('{"name":"x"}'), /inválidos/);
-  assert.throws(() => parseStoredStore("{roto"));
 });
 
 test("actualizar stock y eliminar producto mantienen inmutables los demás", () => {

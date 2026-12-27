@@ -46,7 +46,7 @@ export function reservationsQueryOptions(
       return store.reservations;
     },
     enabled,
-    staleTime: scope.fixture === "real" ? STALE_TIME_MS : Infinity,
+    staleTime: STALE_TIME_MS,
   });
 }
 
@@ -72,12 +72,11 @@ export function useReservationQuery(reservationId: string | undefined) {
 
 export function useCreateReservationMutation() {
   const queryClient = useQueryClient();
-  const { scope, isFixture, withFreshToken } = useStoreScope();
+  const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
 
   return useMutation({
     mutationFn: async (reservation: Reservation) => {
-      if (isFixture) return reservation;
       return withFreshToken((token) =>
         apiCreateReservation(token, reservation),
       );
@@ -151,7 +150,6 @@ export function useCreateReservationMutation() {
       );
     },
     onSettled: () => {
-      if (isFixture) return;
       void invalidateTargets(queryClient, "reservation.create", scope);
     },
   });
@@ -159,12 +157,11 @@ export function useCreateReservationMutation() {
 
 export function useCancelReservationMutation() {
   const queryClient = useQueryClient();
-  const { scope, isFixture, withFreshToken } = useStoreScope();
+  const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
 
   return useMutation({
     mutationFn: async (reservationId: string) => {
-      if (isFixture) return { ok: true };
       return withFreshToken((token) =>
         apiCancelReservation(token, reservationId),
       );
@@ -224,7 +221,6 @@ export function useCancelReservationMutation() {
       );
     },
     onSettled: () => {
-      if (isFixture) return;
       void invalidateTargets(queryClient, "reservation.cancel", scope);
     },
   });
@@ -232,7 +228,7 @@ export function useCancelReservationMutation() {
 
 export function useRecordPaymentMutation() {
   const queryClient = useQueryClient();
-  const { scope, isFixture, withFreshToken } = useStoreScope();
+  const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
 
   return useMutation({
@@ -243,7 +239,6 @@ export function useRecordPaymentMutation() {
       reservationId: string;
       payment: Payment;
     }) => {
-      if (isFixture) return payment;
       return withFreshToken((token) =>
         apiRecordPayment(token, reservationId, payment),
       );
@@ -272,7 +267,6 @@ export function useRecordPaymentMutation() {
       );
     },
     onSettled: () => {
-      if (isFixture) return;
       void invalidateTargets(queryClient, "reservation.recordPayment", scope);
     },
   });
@@ -280,7 +274,7 @@ export function useRecordPaymentMutation() {
 
 export function useMarkDeliveredMutation() {
   const queryClient = useQueryClient();
-  const { scope, isFixture, withFreshToken } = useStoreScope();
+  const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
 
   return useMutation({
@@ -291,7 +285,6 @@ export function useMarkDeliveredMutation() {
       reservationId: string;
       date?: string;
     }) => {
-      if (isFixture) return { ok: true };
       return withFreshToken((token) =>
         apiMarkDelivered(token, reservationId, date),
       );
@@ -320,7 +313,6 @@ export function useMarkDeliveredMutation() {
       );
     },
     onSettled: () => {
-      if (isFixture) return;
       void invalidateTargets(queryClient, "reservation.markDelivered", scope);
     },
   });

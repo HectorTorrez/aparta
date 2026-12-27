@@ -9,24 +9,23 @@ import {
   Text,
   View,
 } from "react-native";
-import { GroupedRow, GroupedSection } from "../components/grouped";
 import {
   QueryErrorState,
   QueryLoadingState,
   QuerySyncBanner,
 } from "../components/QueryState";
 import {
+  Btn,
   Icon,
   IconButton,
   PressableScale,
   type IconName,
 } from "../components/ui";
 import { findClientProfile, type ClientProfile } from "../domain/clients";
-import { buildClientStats } from "../domain/clientStats";
+import { clientPayments } from "../domain/clientPayments";
 import { balance, isOverdue } from "../domain/reservations";
 import type { Product, ProductIndex, Reservation } from "../domain/types";
 import { ClientPaymentHistory } from "../features/clients/ClientPaymentHistory";
-import { ClientStatsSection } from "../features/clients/ClientStatsSection";
 import { walletColor } from "../features/reservations/walletCardLayout";
 import { EMPTY_CLIENTS, useClientsQuery } from "../queries/clientQueries";
 import { useProductIndex } from "../queries/productQueries";
@@ -41,12 +40,11 @@ import { errorFeedback, selectionFeedback } from "../services/feedback";
 import { shareReservationSummary } from "../services/reservationSummary";
 import { apiCreatePublicLink } from "../services/storeApi";
 import { openWhatsAppChat, openWhatsAppReminder } from "../services/whatsapp";
-import { useFixture } from "../state/fixtureMode";
 import { useThemeColors, useThemedStyles } from "../state/ThemeProvider";
 import { useNotify } from "../state/ToastProvider";
 import { TAB_BAR_CLEARANCE, type ThemeColors } from "../theme";
-import { dateLabel, monthLabel, today } from "../utils/dates";
-import { count, firstName, fitFontSize, initials, money } from "../utils/format";
+import { dateLabel, today } from "../utils/dates";
+import { fitFontSize, initials, money } from "../utils/format";
 import { formatStoredPhone, sanitizePhoneForLink } from "../utils/phone";
 import { avatarColor } from "./avatarColor";
 
@@ -70,12 +68,10 @@ function EditHeaderButton({ clientKey }: { clientKey: string }) {
 function ContactButton({
   icon,
   label,
-  disabled,
   onPress,
 }: {
   icon: IconName;
   label: string;
-  disabled?: boolean;
   onPress: () => void;
 }) {
   const colors = useThemeColors();
@@ -84,14 +80,8 @@ function ContactButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        s.contact,
-        pressed && s.pressed,
-        disabled && s.disabled,
-      ]}
+      style={({ pressed }) => [s.contact, pressed && s.pressed]}
     >
       <Icon name={icon} size={22} color={colors.accent} />
       <Text style={s.contactLabel}>{label}</Text>
@@ -111,6 +101,7 @@ const MiniCard = memo(function MiniCard({
   const s = useThemedStyles(createStyles);
   const remaining = balance(item);
   const overdue = isOverdue(item, day);
+  const colors = useThemeColors();
   const detail = item.delivered
     ? "Entregado"
     : overdue
@@ -124,7 +115,7 @@ const MiniCard = memo(function MiniCard({
       accessibilityLabel={`Ver apartado ${item.id}`}
       onPress={() => openDetail(item.id)}
       scale={0.98}
-      style={[s.mini, { backgroundColor: walletColor(item) }]}
+      style={[s.mini, { backgroundColor: walletColor(item, colors) }]}
     >
       <View style={s.miniInfo}>
         <Text style={s.miniProduct} numberOfLines={1}>
@@ -147,59 +138,40 @@ const MiniCard = memo(function MiniCard({
 });
 
 function ClientHero({ profile }: { profile: ClientProfile }) {
+  const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
-  const purchases = profile.reservations.length;
-  const sincePart = profile.since ? `Cliente desde ${monthLabel(profile.since)}` : "";
-  const purchasesPart =
-    purchases > 0
-      ? `${count(purchases)} compra${purchases !== 1 ? "s" : ""}`
-      : "Sin apartados aún";
-  const subtitle = [sincePart, purchasesPart].filter(Boolean).join(" · ");
-
   return (
     <View style={s.hero}>
-      <View style={[s.avatar, { backgroundColor: avatarColor(profile.key) }]}>
+      <View style={[s.avatar, { backgroundColor: avatarColor(profile.key, colors) }]}>
         <Text style={s.initials}>{initials(profile.name)}</Text>
       </View>
       <Text style={s.name}>{profile.name}</Text>
-      <Text style={s.phone}>
-        {profile.phone
-          ? formatStoredPhone(profile.phone)
-          : "Sin teléfono registrado"}
-      </Text>
-      <Text style={s.since}>{subtitle}</Text>
+      {profile.phone ? (
+        <Text style={s.phone}>{formatStoredPhone(profile.phone)}</Text>
+      ) : null}
     </View>
   );
 }
 
 function ClientBalanceCard({ profile }: { profile: ClientProfile }) {
   const s = useThemedStyles(createStyles);
-  const hasReservations = profile.reservations.length > 0;
-  const label =
-    profile.owed > 0
-      ? "Debe en total"
-      : hasReservations
-        ? "Está al corriente"
-        : "Sin apartados activos";
-  const detail =
-    profile.activeCount > 0
-      ? `en ${count(profile.activeCount)} apartado${profile.activeCount !== 1 ? "s" : ""} · ha pagado ${money(profile.paid)}`
-      : hasReservations
-        ? `ha pagado ${money(profile.paid)}`
-        : "Crea un apartado para llevar el control de sus abonos.";
+  if (profile.reservations.length === 0) return null;
+  const owes = profile.owed > 0;
+  const amount = owes ? profile.owed : profile.paid;
   return (
     <View style={s.balance}>
-      <Text style={s.balanceLabel}>{label}</Text>
+      <Text style={s.balanceLabel}>{owes ? "Debe" : "Ha pagado"}</Text>
       <Text
         style={[
           s.balanceAmount,
-          profile.owed === 0 && s.settled,
-          { fontSize: fitFontSize(money(profile.owed), 34, 10, 24) },
+          { fontSize: fitFontSize(money(amount), 34, 10, 24) },
         ]}
       >
-        {money(profile.owed)}
+        {money(amount)}
       </Text>
-      <Text style={s.balanceDetail}>{detail}</Text>
+      {owes && (
+        <Text style={s.balanceDetail}>Ha pagado {money(profile.paid)}</Text>
+      )}
     </View>
   );
 }
@@ -252,14 +224,14 @@ function ClientProfileContent({
   const notify = useNotify();
   const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
-  const { isFixture, withFreshToken } = useStoreScope();
+  const { withFreshToken } = useStoreScope();
   const focus =
     profile.reservations.find((item) => balance(item) > 0 && !item.delivered) ??
     profile.reservations[0];
   const hasPhone = Boolean(profile.phone);
-  const stats = useMemo(
-    () => buildClientStats(profile.reservations, products, day),
-    [profile.reservations, products, day],
+  const payments = useMemo(
+    () => clientPayments(profile.reservations, products),
+    [profile.reservations, products],
   );
   const currentYear =
     Number.parseInt(day.slice(0, 4), 10) || new Date().getFullYear();
@@ -301,14 +273,12 @@ function ClientProfileContent({
       focus,
       products.get(focus.productId),
       notify,
-      isFixture
-        ? undefined
-        : async () => {
-            const link = await withFreshToken((token) =>
-              apiCreatePublicLink(token, focus.id),
-            );
-            return link.url;
-          },
+      async () => {
+        const link = await withFreshToken((token) =>
+          apiCreatePublicLink(token, focus.id),
+        );
+        return link.url;
+      },
     );
   };
 
@@ -344,60 +314,49 @@ function ClientProfileContent({
         <QuerySyncBanner banner={banner} onRefresh={onRefresh} />
         <ClientHero profile={profile} />
 
-        <View style={s.contacts}>
-          <ContactButton
-            icon="logo-whatsapp"
-            label="WhatsApp"
-            disabled={!hasPhone}
-            onPress={() => void whatsapp()}
-          />
-          <ContactButton
-            icon="call"
-            label="Llamar"
-            disabled={!hasPhone}
-            onPress={() => void call()}
-          />
-          <ContactButton
-            icon="share-outline"
-            label="Resumen"
-            disabled={!focus}
-            onPress={share}
-          />
-        </View>
+        {(hasPhone || focus) && (
+          <View style={s.contacts}>
+            {hasPhone && (
+              <ContactButton
+                icon="logo-whatsapp"
+                label="WhatsApp"
+                onPress={() => void whatsapp()}
+              />
+            )}
+            {hasPhone && (
+              <ContactButton
+                icon="call"
+                label="Llamar"
+                onPress={() => void call()}
+              />
+            )}
+            {focus && (
+              <ContactButton
+                icon="share-outline"
+                label="Compartir saldo"
+                onPress={share}
+              />
+            )}
+          </View>
+        )}
 
         <ClientBalanceCard profile={profile} />
-        <ClientStatsSection stats={stats} currentYear={currentYear} />
+        <Btn label="Crear apartado" onPress={newReservation} />
         <ClientReservationsSection
           reservations={profile.reservations}
           products={products}
           day={day}
         />
         <ClientPaymentHistory
-          payments={stats.payments}
-          hasReservations={stats.hasReservations}
+          payments={payments}
           currentYear={currentYear}
         />
-
-        <GroupedSection>
-          <GroupedRow
-            icon="add"
-            label={`Nuevo apartado para ${firstName(profile.name) || profile.name}`}
-            onPress={newReservation}
-            chevron={false}
-          />
-          <GroupedRow
-            icon="create-outline"
-            label="Editar datos del cliente"
-            onPress={() => openEditClient(profile.key)}
-          />
-        </GroupedSection>
       </ScrollView>
     </>
   );
 }
 
 export function ClientProfileScreen({ clientKey }: { clientKey: string }) {
-  const fixture = useFixture();
   const s = useThemedStyles(createStyles);
   const clientsQuery = useClientsQuery();
   const reservationsQuery = useReservationsQuery();
@@ -429,7 +388,6 @@ export function ClientProfileScreen({ clientKey }: { clientKey: string }) {
     hasData,
     isEmpty: !profile,
     fallbackError: "No pudimos cargar el perfil de este cliente.",
-    ignoreStale: fixture !== "real",
   });
 
   if (queryState.view === "loading") {
@@ -477,7 +435,6 @@ const createStyles = (C: ThemeColors) =>
   screen: { backgroundColor: C.bg },
   content: { padding: 16, gap: 20, paddingBottom: TAB_BAR_CLEARANCE },
   pressed: { opacity: 0.55 },
-  disabled: { opacity: 0.4 },
   hero: { alignItems: "center", gap: 4, paddingTop: 4 },
   avatar: {
     width: 84,
@@ -498,10 +455,9 @@ const createStyles = (C: ThemeColors) =>
   phone: {
     fontSize: 15,
     fontWeight: "500",
-    color: C.accent,
+    color: C.secondary,
     fontVariant: ["tabular-nums"],
   },
-  since: { fontSize: 15, color: C.secondary, textAlign: "center" },
   contacts: { flexDirection: "row", gap: 10 },
   contact: {
     flex: 1,
@@ -529,7 +485,6 @@ const createStyles = (C: ThemeColors) =>
     color: C.dark,
     fontVariant: ["tabular-nums"],
   },
-  settled: { color: C.accent },
   balanceDetail: { fontSize: 15, color: C.secondary },
   section: { gap: 10 },
   sectionTitle: {
@@ -556,7 +511,7 @@ const createStyles = (C: ThemeColors) =>
     letterSpacing: -0.4,
     color: "#fff",
   },
-  miniDetail: { fontSize: 13, color: "rgba(255,255,255,0.75)" },
+  miniDetail: { fontSize: 13, color: "rgba(255,255,255,0.85)" },
   miniOverdue: { color: "#FFD9D4" },
   miniAmount: { alignItems: "flex-end", gap: 3, flexShrink: 0 },
   miniOwed: {

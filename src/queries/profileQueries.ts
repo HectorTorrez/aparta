@@ -29,7 +29,7 @@ export function profileQueryOptions(
       return { name: store.name, owner: store.owner };
     },
     enabled,
-    staleTime: scope.fixture === "real" ? STALE_TIME_MS : Infinity,
+    staleTime: STALE_TIME_MS,
   });
 }
 
@@ -40,12 +40,11 @@ export function useProfileQuery() {
 
 export function useUpdateProfileMutation() {
   const queryClient = useQueryClient();
-  const { scope, isFixture, withFreshToken } = useStoreScope();
+  const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
 
   return useMutation({
     mutationFn: async (profile: StoreProfile) => {
-      if (isFixture) return profile;
       return withFreshToken((token) => apiUpdateProfile(token, profile));
     },
     onMutate: async (profile) => {
@@ -68,7 +67,6 @@ export function useUpdateProfileMutation() {
       );
     },
     onSettled: () => {
-      if (isFixture) return;
       void invalidateTargets(queryClient, "profile.update", scope);
     },
   });

@@ -2,7 +2,6 @@ export type CountryCode = {
   code: string;
   dialCode: string;
   name: string;
-  flag: string;
   placeholder: string;
 };
 
@@ -12,31 +11,31 @@ export const PHONE_MAX_DIGITS = 15;
 const MIN_LOCAL_DIGITS = 6;
 
 export const COUNTRY_CODES: readonly CountryCode[] = [
-  { code: "SV", dialCode: "503", name: "El Salvador", flag: "🇸🇻", placeholder: "7000 0000" },
-  { code: "GT", dialCode: "502", name: "Guatemala", flag: "🇬🇹", placeholder: "5555 0000" },
-  { code: "HN", dialCode: "504", name: "Honduras", flag: "🇭🇳", placeholder: "9999 0000" },
-  { code: "NI", dialCode: "505", name: "Nicaragua", flag: "🇳🇮", placeholder: "8888 0000" },
-  { code: "CR", dialCode: "506", name: "Costa Rica", flag: "🇨🇷", placeholder: "8888 0000" },
-  { code: "PA", dialCode: "507", name: "Panamá", flag: "🇵🇦", placeholder: "6000 0000" },
-  { code: "US", dialCode: "1", name: "Estados Unidos / Canadá", flag: "🇺🇸", placeholder: "213 555 0147" },
-  { code: "MX", dialCode: "52", name: "México", flag: "🇲🇽", placeholder: "55 1234 5678" },
-  { code: "CO", dialCode: "57", name: "Colombia", flag: "🇨🇴", placeholder: "300 123 4567" },
-  { code: "ES", dialCode: "34", name: "España", flag: "🇪🇸", placeholder: "612 345 678" },
-  { code: "AR", dialCode: "54", name: "Argentina", flag: "🇦🇷", placeholder: "11 1234 5678" },
-  { code: "CL", dialCode: "56", name: "Chile", flag: "🇨🇱", placeholder: "9 1234 5678" },
-  { code: "PE", dialCode: "51", name: "Perú", flag: "🇵🇪", placeholder: "999 123 456" },
-  { code: "EC", dialCode: "593", name: "Ecuador", flag: "🇪🇨", placeholder: "99 123 4567" },
-  { code: "VE", dialCode: "58", name: "Venezuela", flag: "🇻🇪", placeholder: "412 123 4567" },
-  { code: "DO", dialCode: "1809", name: "República Dominicana", flag: "🇩🇴", placeholder: "555 0100" },
-  { code: "PR", dialCode: "1787", name: "Puerto Rico", flag: "🇵🇷", placeholder: "555 0100" },
-  { code: "BO", dialCode: "591", name: "Bolivia", flag: "🇧🇴", placeholder: "7000 0000" },
-  { code: "PY", dialCode: "595", name: "Paraguay", flag: "🇵🇾", placeholder: "981 123 456" },
-  { code: "UY", dialCode: "598", name: "Uruguay", flag: "🇺🇾", placeholder: "99 123 456" },
-  { code: "BR", dialCode: "55", name: "Brasil", flag: "🇧🇷", placeholder: "11 91234 5678" },
-  { code: "GB", dialCode: "44", name: "Reino Unido", flag: "🇬🇧", placeholder: "7700 900077" },
-  { code: "FR", dialCode: "33", name: "Francia", flag: "🇫🇷", placeholder: "6 12 34 56 78" },
-  { code: "IT", dialCode: "39", name: "Italia", flag: "🇮🇹", placeholder: "312 345 6789" },
-  { code: "DE", dialCode: "49", name: "Alemania", flag: "🇩🇪", placeholder: "151 2345 6789" },
+  { code: "SV", dialCode: "503", name: "El Salvador", placeholder: "7000 0000" },
+  { code: "GT", dialCode: "502", name: "Guatemala", placeholder: "5555 0000" },
+  { code: "HN", dialCode: "504", name: "Honduras", placeholder: "9999 0000" },
+  { code: "NI", dialCode: "505", name: "Nicaragua", placeholder: "8888 0000" },
+  { code: "CR", dialCode: "506", name: "Costa Rica", placeholder: "8888 0000" },
+  { code: "PA", dialCode: "507", name: "Panamá", placeholder: "6000 0000" },
+  { code: "US", dialCode: "1", name: "Estados Unidos / Canadá", placeholder: "213 555 0147" },
+  { code: "MX", dialCode: "52", name: "México", placeholder: "55 1234 5678" },
+  { code: "CO", dialCode: "57", name: "Colombia", placeholder: "300 123 4567" },
+  { code: "ES", dialCode: "34", name: "España", placeholder: "612 345 678" },
+  { code: "AR", dialCode: "54", name: "Argentina", placeholder: "11 1234 5678" },
+  { code: "CL", dialCode: "56", name: "Chile", placeholder: "9 1234 5678" },
+  { code: "PE", dialCode: "51", name: "Perú", placeholder: "999 123 456" },
+  { code: "EC", dialCode: "593", name: "Ecuador", placeholder: "99 123 4567" },
+  { code: "VE", dialCode: "58", name: "Venezuela", placeholder: "412 123 4567" },
+  { code: "DO", dialCode: "1809", name: "República Dominicana", placeholder: "555 0100" },
+  { code: "PR", dialCode: "1787", name: "Puerto Rico", placeholder: "555 0100" },
+  { code: "BO", dialCode: "591", name: "Bolivia", placeholder: "7000 0000" },
+  { code: "PY", dialCode: "595", name: "Paraguay", placeholder: "981 123 456" },
+  { code: "UY", dialCode: "598", name: "Uruguay", placeholder: "99 123 456" },
+  { code: "BR", dialCode: "55", name: "Brasil", placeholder: "11 91234 5678" },
+  { code: "GB", dialCode: "44", name: "Reino Unido", placeholder: "7700 900077" },
+  { code: "FR", dialCode: "33", name: "Francia", placeholder: "6 12 34 56 78" },
+  { code: "IT", dialCode: "39", name: "Italia", placeholder: "312 345 6789" },
+  { code: "DE", dialCode: "49", name: "Alemania", placeholder: "151 2345 6789" },
 ];
 
 const COUNTRIES_BY_DIAL_DESC = [...COUNTRY_CODES].sort(

@@ -625,20 +625,25 @@ func (r *PostgresRepository) GetOrCreatePublicToken(ctx context.Context, userID,
 func (r *PostgresRepository) GetPublicSnapshot(ctx context.Context, token string) (PublicSnapshotDTO, error) {
 	var userID string
 	var storeName string
+	var brand PublicBrandDTO
 	var res PublicReservationDTO
 	res.Payments = []PaymentDTO{}
 
 	err := r.pool.QueryRow(
 		ctx,
-		`SELECT l.user_id, u.store_name, r.id, r.client, r.product_id, r.total::float8, r.date, r.due, r.delivered, r.delivered_at
+		`SELECT l.user_id, u.store_name, r.id, r.client, r.product_id, r.total::float8, r.date, r.due, r.delivered, r.delivered_at,
+		        COALESCE(b.logo_url, ''), COALESCE(b.color, ''), COALESCE(b.message, '')
 		 FROM reservation_public_links l
 		 JOIN users u ON u.id = l.user_id
 		 JOIN reservations r ON r.user_id = l.user_id AND r.id = l.reservation_id
+		 LEFT JOIN subscriptions s ON s.user_id = l.user_id AND s.pro_until > NOW()
+		 LEFT JOIN store_brands b ON b.user_id = s.user_id
 		 WHERE l.token = $1`,
 		token,
 	).Scan(
 		&userID, &storeName, &res.ID, &res.Client, &res.ProductID,
 		&res.Total, &res.Date, &res.Due, &res.Delivered, &res.DeliveredAt,
+		&brand.LogoURL, &brand.Color, &brand.Message,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -695,7 +700,12 @@ func (r *PostgresRepository) GetPublicSnapshot(ctx context.Context, token string
 		return PublicSnapshotDTO{}, err
 	}
 
+	var activeBrand *PublicBrandDTO
+	if brand != (PublicBrandDTO{}) {
+		activeBrand = &brand
+	}
 	return PublicSnapshotDTO{
+		Brand:       activeBrand,
 		Store:       storeName,
 		Generated:   time.Now().UTC().Format(time.RFC3339),
 		Reservation: res,

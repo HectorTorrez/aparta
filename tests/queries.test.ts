@@ -27,9 +27,9 @@ import {
 import { createCoalescedLoader } from "../src/queries/storeLoader.ts";
 import type { Product, Reservation } from "../src/domain/types.ts";
 
-const scopeA: QueryScope = { userId: "user-1", fixture: "real" };
-const scopeB: QueryScope = { userId: "user-2", fixture: "real" };
-const fixtureScope: QueryScope = { userId: null, fixture: "demo" };
+const scopeA: QueryScope = { userId: "user-1" };
+const scopeB: QueryScope = { userId: "user-2" };
+const anonymousScope: QueryScope = { userId: null };
 
 const baseProduct: Product = {
   id: "p1",
@@ -81,25 +81,22 @@ const baseQuery = (overrides: Partial<QuerySnapshot> = {}): QuerySnapshot => ({
   ...overrides,
 });
 
-test("las query keys son jerárquicas por dominio y aíslan usuario y fixture", () => {
-  assert.deepEqual(queryKeys.scope(scopeA), ["aparta", "real", "user-1"]);
+test("las query keys son jerárquicas por dominio y aíslan a cada usuario", () => {
+  assert.deepEqual(queryKeys.scope(scopeA), ["aparta", "user-1"]);
   assert.deepEqual(queryKeys.profile.detail(scopeA), [
     "aparta",
-    "real",
     "user-1",
     "profile",
     "detail",
   ]);
   assert.deepEqual(queryKeys.products.list(scopeA), [
     "aparta",
-    "real",
     "user-1",
     "products",
     "list",
   ]);
   assert.deepEqual(queryKeys.reservations.payments(scopeA, "AP-1"), [
     "aparta",
-    "real",
     "user-1",
     "reservations",
     "detail",
@@ -112,7 +109,7 @@ test("las query keys son jerárquicas por dominio y aíslan usuario y fixture", 
   );
   assert.notDeepEqual(
     queryKeys.products.list(scopeA),
-    queryKeys.products.list(fixtureScope),
+    queryKeys.products.list(anonymousScope),
   );
 });
 
@@ -195,12 +192,6 @@ test("classifyQueryState cubre loading, error, empty, background-refetch, stale-
     kind: "stale-data",
     dataUpdatedAt: 12345,
   });
-
-  const staleIgnored = classifyQueryState(
-    baseQuery({ isStale: true, dataUpdatedAt: 12345 }),
-    { hasData: true, isEmpty: false, ignoreStale: true },
-  );
-  assert.deepEqual(staleIgnored.banner, { kind: "none" });
 
   const staleError = classifyQueryState(
     baseQuery({ isError: true, error: new Error("Timeout"), isStale: true }),

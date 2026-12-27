@@ -18,10 +18,10 @@ export function planDeposit(price: number, amountInput: string): DepositPlan {
   const parsed = parseAmount(amountInput);
   const deposit = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
   const remaining = Math.max(0, roundCents(price - deposit));
-  const choices = SHARES.map(({ label, share }) => {
-    const value = roundCents(price * share);
-    return { label: `${label} · ${money(value)}`, input: formatAmountInput(value) };
-  });
+  const choices = SHARES.map(({ label, share }) => ({
+    label,
+    input: formatAmountInput(roundCents(price * share)),
+  }));
   choices.push({ label: "Pago total", input: formatAmountInput(price) });
   return {
     remaining,

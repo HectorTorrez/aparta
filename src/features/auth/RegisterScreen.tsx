@@ -1,6 +1,6 @@
 import * as AppleAuthentication from "expo-apple-authentication";
 import { PasswordField } from "@/components/inputs/PasswordField";
-import { Btn, Field, Icon } from "@/components/ui";
+import { Btn, Field } from "@/components/ui";
 import {
   hasAuthErrors,
   normalizeEmail,
@@ -20,10 +20,9 @@ import {
   successFeedback,
 } from "@/services/feedback";
 import { useAuthActions } from "@/state/AuthProvider";
-import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
+import { useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
 import type { ThemeColors } from "@/theme";
-import { initials } from "@/utils/format";
 import { router } from "expo-router";
 import {
   useCallback,
@@ -51,7 +50,6 @@ type TouchedFields = {
 export function RegisterScreen() {
   const auth = useAuthActions();
   const notify = useNotify();
-  const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
   const storeNameRef = useRef<ComponentRef<typeof TextInput>>(null);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -166,36 +164,9 @@ export function RegisterScreen() {
     }
   };
 
-  const previewStore = storeName.trim() || "Tu negocio";
-  const previewOwner = owner.trim() || "Tu nombre";
-
   if (step === "business") {
     return (
-      <AuthShell
-        eyebrow="Paso 1 de 2"
-        stepProgress={0.5}
-        title="Cuéntanos de tu negocio"
-        subtitle="Así aparecerá tu tienda en los comprobantes que compartas con tus clientes."
-      >
-        <View style={s.previewBanner}>
-          <View style={s.previewAvatar}>
-            <Text style={s.previewAvatarText}>
-              {initials(storeName.trim() || owner.trim() || "AP")}
-            </Text>
-          </View>
-          <View style={s.flex}>
-            <Text
-              style={[s.previewStore, !storeName.trim() && s.previewMuted]}
-              numberOfLines={1}
-            >
-              {previewStore}
-            </Text>
-            <Text style={s.previewOwner} numberOfLines={1}>
-              {previewOwner}
-            </Text>
-          </View>
-        </View>
-
+      <AuthShell stepProgress={0.5} title="Datos de tu negocio">
         <View style={s.card}>
           <Field
             label="Tu nombre"
@@ -228,8 +199,6 @@ export function RegisterScreen() {
           />
           <Btn
             label="Continuar"
-            icon="arrow-forward"
-            tone="accent"
             disabled={busy}
             onPress={continueToCredentials}
           />
@@ -257,36 +226,7 @@ export function RegisterScreen() {
   }
 
   return (
-    <AuthShell
-      eyebrow="Paso 2 de 2"
-      stepProgress={1}
-      title="Protege tu cuenta"
-      subtitle="Usa tu correo y una contraseña para guardar y sincronizar tus apartados."
-    >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Editar datos del negocio"
-        onPress={backToBusiness}
-        style={({ pressed }) => [s.summaryRow, pressed && s.pressed]}
-      >
-        <View style={s.summaryAvatar}>
-          <Text style={s.summaryAvatarText}>
-            {initials(storeName.trim() || owner.trim())}
-          </Text>
-        </View>
-        <View style={s.flex}>
-          <Text style={s.summaryStore} numberOfLines={1}>
-            {storeName.trim()}
-          </Text>
-          <Text style={s.summaryOwner} numberOfLines={1}>
-            {owner.trim()}
-          </Text>
-        </View>
-        <View style={s.editBadge}>
-          <Icon name="create-outline" size={18} color={colors.secondary} />
-        </View>
-      </Pressable>
-
+    <AuthShell stepProgress={1} title="Crea tu cuenta">
       <View style={s.card}>
         <Field
           label="Correo electrónico"
@@ -336,12 +276,11 @@ export function RegisterScreen() {
         />
         <Btn
           label={busy ? "Creando cuenta…" : "Crear cuenta"}
-          tone="accent"
           disabled={busy}
           onPress={() => void submit()}
         />
         <Btn
-          label="Volver al paso anterior"
+          label="Editar datos del negocio"
           secondary
           small
           disabled={busy}
@@ -354,83 +293,6 @@ export function RegisterScreen() {
 
 const createStyles = (C: ThemeColors) =>
   StyleSheet.create({
-  flex: { flex: 1, minWidth: 0 },
-  previewBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: C.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.borderSubtle,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  previewAvatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: C.accentSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  previewAvatarText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: C.accent,
-  },
-  previewStore: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: C.dark,
-  },
-  previewMuted: {
-    color: C.muted,
-  },
-  previewOwner: {
-    fontSize: 13,
-    color: C.secondary,
-    marginTop: 1,
-  },
-  summaryRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: C.surface,
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  summaryAvatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: C.greenSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  summaryAvatarText: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: C.green,
-  },
-  summaryStore: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: C.dark,
-  },
-  summaryOwner: {
-    fontSize: 12,
-    color: C.secondary,
-  },
-  editBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: C.wash,
-  },
   card: {
     backgroundColor: C.surface,
     borderRadius: 14,

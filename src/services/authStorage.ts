@@ -1,6 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
-import { Platform } from "react-native";
 import { parseStoredSession, type AuthSession } from "../domain/auth";
 
 const LEGACY_SESSION_KEY = "aparta-auth-session-v1";
@@ -14,31 +13,18 @@ const SECURE_OPTIONS: SecureStore.SecureStoreOptions = {
   keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
 };
 
-const useSecureStore = () => Platform.OS !== "web";
-
 const biometricItemKey = (userId: string) =>
   `${BIOMETRIC_ITEM_PREFIX}${userId.replace(/[^A-Za-z0-9._-]/g, "_")}`;
 
 async function getSecureItem(key: string): Promise<string | null> {
-  if (!useSecureStore()) {
-    return AsyncStorage.getItem(key);
-  }
   return SecureStore.getItemAsync(key, SECURE_OPTIONS);
 }
 
 async function setSecureItem(key: string, value: string): Promise<void> {
-  if (!useSecureStore()) {
-    await AsyncStorage.setItem(key, value);
-    return;
-  }
   await SecureStore.setItemAsync(key, value, SECURE_OPTIONS);
 }
 
 async function deleteSecureItem(key: string): Promise<void> {
-  if (!useSecureStore()) {
-    await AsyncStorage.removeItem(key);
-    return;
-  }
   await SecureStore.deleteItemAsync(key, SECURE_OPTIONS);
 }
 

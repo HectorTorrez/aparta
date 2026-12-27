@@ -1,5 +1,5 @@
 import { Icon, ProgressFill } from "@/components/ui";
-import { router } from "expo-router";
+import { router, useNavigation } from "expo-router";
 import type { ReactNode } from "react";
 import {
   KeyboardAvoidingView,
@@ -11,11 +11,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import {
-  useCommonStyles,
-  useThemeColors,
-  useThemedStyles,
-} from "../../state/ThemeProvider";
+import { useThemeColors, useThemedStyles } from "../../state/ThemeProvider";
 import type { ThemeColors } from "../../theme";
 
 const goBack = () => router.back();
@@ -23,26 +19,24 @@ const goBack = () => router.back();
 export function AuthShell({
   title,
   subtitle,
-  eyebrow,
   stepProgress,
   showBrand = false,
   footer,
   children,
 }: {
   title: string;
-  subtitle: string;
-  eyebrow?: string;
+  subtitle?: string;
   stepProgress?: number;
   showBrand?: boolean;
   footer?: ReactNode;
   children: ReactNode;
 }) {
   const colors = useThemeColors();
-  const commonStyles = useCommonStyles();
   const s = useThemedStyles(createStyles);
+  const navigation = useNavigation();
   return (
     <SafeAreaView edges={["top", "bottom"]} style={s.root}>
-      {!showBrand && router.canGoBack() && (
+      {!showBrand && navigation.canGoBack() && (
         <View style={s.topBar}>
           <Pressable
             accessibilityRole="button"
@@ -71,15 +65,22 @@ export function AuthShell({
         >
           <View style={s.container}>
             {typeof stepProgress === "number" && (
-              <View style={s.progressTrack}>
+              <View
+                style={s.progressTrack}
+                accessibilityRole="progressbar"
+                accessibilityValue={{
+                  min: 0,
+                  max: 100,
+                  now: Math.round(stepProgress * 100),
+                }}
+              >
                 <ProgressFill ratio={stepProgress} color={colors.accent} />
               </View>
             )}
             <View style={s.header}>
               {showBrand && <Text style={s.brand}>aparta</Text>}
-              {eyebrow && <Text style={commonStyles.eyebrow}>{eyebrow}</Text>}
               <Text style={s.title}>{title}</Text>
-              <Text style={s.subtitle}>{subtitle}</Text>
+              {subtitle && <Text style={s.subtitle}>{subtitle}</Text>}
             </View>
             {children}
           </View>

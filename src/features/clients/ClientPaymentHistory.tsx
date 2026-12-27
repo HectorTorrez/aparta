@@ -2,11 +2,11 @@ import { router } from "expo-router";
 import { memo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Icon } from "../../components/ui";
-import type { ClientPaymentEntry } from "../../domain/clientStats";
+import type { ClientPaymentEntry } from "../../domain/clientPayments";
 import { useThemeColors, useThemedStyles } from "../../state/ThemeProvider";
-import type { ThemeColors } from "../../theme";
+import { cardElevation, type ThemeColors } from "../../theme";
 import { dateLabel, isIsoDate } from "../../utils/dates";
-import { count, money } from "../../utils/format";
+import { money } from "../../utils/format";
 
 const INITIAL_VISIBLE = 5;
 
@@ -25,7 +25,6 @@ const PaymentRow = memo(function PaymentRow({
   const formattedDate = isIsoDate(entry.date)
     ? dateLabel(entry.date, currentYear)
     : "Sin fecha";
-  const amountLabel = `+${money(entry.amount)}`;
 
   return (
     <Pressable
@@ -42,7 +41,7 @@ const PaymentRow = memo(function PaymentRow({
           {formattedDate}
         </Text>
       </View>
-      <Text style={s.amount}>{amountLabel}</Text>
+      <Text style={s.amount}>{money(entry.amount)}</Text>
       <Icon name="chevron-forward" size={16} color={colors.tertiary} />
     </Pressable>
   );
@@ -50,113 +49,73 @@ const PaymentRow = memo(function PaymentRow({
 
 export function ClientPaymentHistory({
   payments,
-  hasReservations,
   currentYear,
 }: {
   payments: readonly ClientPaymentEntry[];
-  hasReservations: boolean;
   currentYear: number;
 }) {
   const s = useThemedStyles(createStyles);
   const [expanded, setExpanded] = useState(false);
 
-  if (!hasReservations) return null;
+  if (payments.length === 0) return null;
 
   const hasOverflow = payments.length > INITIAL_VISIBLE;
   const visible =
     expanded || !hasOverflow ? payments : payments.slice(0, INITIAL_VISIBLE);
-  const meta =
-    payments.length > 0
-      ? `${count(payments.length)} abono${payments.length !== 1 ? "s" : ""}`
-      : "Sin abonos";
 
   return (
     <View style={s.section}>
-      <View style={s.sectionHead}>
-        <Text style={s.sectionTitle} accessibilityRole="header">
-          Historial de pagos
-        </Text>
-        <Text style={s.sectionMeta}>{meta}</Text>
-      </View>
+      <Text style={s.sectionTitle} accessibilityRole="header">
+        Abonos
+      </Text>
 
-      {payments.length === 0 ? (
-        <View style={s.emptyCard}>
-          <Text style={s.emptyText}>
-            Todavía no hay abonos registrados para este cliente.
-          </Text>
-        </View>
-      ) : (
-        <View style={s.card}>
-          {visible.map((entry, index) => (
-            <View key={entry.id}>
-              {index > 0 && <View style={s.separator} />}
-              <PaymentRow entry={entry} currentYear={currentYear} />
-            </View>
-          ))}
-          {hasOverflow && (
-            <>
-              <View style={s.separatorFull} />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  expanded
-                    ? "Mostrar menos pagos"
-                    : `Ver los ${payments.length} pagos`
-                }
-                onPress={() => setExpanded((current) => !current)}
-                style={({ pressed }) => [s.toggle, pressed && s.pressed]}
-              >
-                <Text style={s.toggleText}>
-                  {expanded
-                    ? "Mostrar menos"
-                    : `Ver todos (${count(payments.length)})`}
-                </Text>
-              </Pressable>
-            </>
-          )}
-        </View>
-      )}
+      <View style={s.card}>
+        {visible.map((entry, index) => (
+          <View key={entry.id}>
+            {index > 0 && <View style={s.separator} />}
+            <PaymentRow entry={entry} currentYear={currentYear} />
+          </View>
+        ))}
+        {hasOverflow && (
+          <>
+            <View style={s.separatorFull} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                expanded
+                  ? "Ver menos abonos"
+                  : "Ver todos los abonos"
+              }
+              onPress={() => setExpanded((current) => !current)}
+              style={({ pressed }) => [s.toggle, pressed && s.pressed]}
+            >
+              <Text style={s.toggleText}>
+                {expanded ? "Ver menos" : "Ver todos"}
+              </Text>
+            </Pressable>
+          </>
+        )}
+      </View>
     </View>
   );
 }
 
-const createStyles = (C: ThemeColors) =>
+const createStyles = (C: ThemeColors, isDark: boolean) =>
   StyleSheet.create({
   section: { gap: 10 },
-  sectionHead: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-    paddingHorizontal: 4,
-    gap: 12,
-  },
   sectionTitle: {
     fontSize: 22,
     fontWeight: "700",
     letterSpacing: -0.6,
     color: C.dark,
-  },
-  sectionMeta: {
-    fontSize: 14,
-    fontWeight: "500",
-    color: C.secondary,
-    fontVariant: ["tabular-nums"],
+    paddingHorizontal: 4,
   },
   card: {
     backgroundColor: C.surface,
     borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.borderSubtle,
     overflow: "hidden",
+    ...(isDark ? {} : cardElevation),
   },
-  emptyCard: {
-    backgroundColor: C.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.borderSubtle,
-    padding: 16,
-  },
-  emptyText: { fontSize: 14, color: C.secondary },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -179,7 +138,7 @@ const createStyles = (C: ThemeColors) =>
     fontSize: 16,
     fontWeight: "600",
     letterSpacing: -0.3,
-    color: C.accent,
+    color: C.dark,
     fontVariant: ["tabular-nums"],
   },
   separator: {

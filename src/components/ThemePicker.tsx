@@ -5,9 +5,9 @@ import {
   type ThemePreference,
 } from "../domain/theme";
 import { selectionFeedback } from "../services/feedback";
-import { useThemeColors, useThemedStyles } from "../state/ThemeProvider";
+import { useThemedStyles } from "../state/ThemeProvider";
 import { DARK_COLORS, LIGHT_COLORS, type ThemeColors } from "../theme";
-import { Icon, PressableScale } from "./ui";
+import { PressableScale } from "./ui";
 
 function MiniSurface({
   palette,
@@ -40,7 +40,9 @@ function MiniSurface({
       <View
         style={[s.miniHero, { backgroundColor: palette.accentSolid }]}
       >
-        <View style={s.miniHeroLine} />
+        <View
+          style={[s.miniHeroLine, { backgroundColor: palette.accentInk }]}
+        />
       </View>
       <View style={s.miniRows}>
         <View
@@ -72,7 +74,6 @@ export function ThemePicker({
   value: ThemePreference;
   onChange: (next: ThemePreference) => void;
 }) {
-  const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
 
   return (
@@ -98,23 +99,12 @@ export function ThemePicker({
             <View style={[s.frame, selected && s.frameSelected]}>
               <ThemePreview option={option} />
             </View>
-            <View style={s.labelRow}>
-              <View style={[s.radio, selected && s.radioSelected]}>
-                {selected && (
-                  <Icon
-                    name="checkmark"
-                    size={10}
-                    color={colors.appleText}
-                  />
-                )}
-              </View>
-              <Text
-                style={[s.label, selected && s.labelSelected]}
-                numberOfLines={1}
-              >
-                {label}
-              </Text>
-            </View>
+            <Text
+              style={[s.label, selected && s.labelSelected]}
+              numberOfLines={1}
+            >
+              {label}
+            </Text>
           </PressableScale>
         );
       })}
@@ -186,7 +176,7 @@ const createStyles = (C: ThemeColors) =>
       height: 3,
       width: "65%",
       borderRadius: 2,
-      backgroundColor: "rgba(255, 255, 255, 0.75)",
+      opacity: 0.75,
     },
     miniRows: {
       gap: 4,
@@ -201,31 +191,10 @@ const createStyles = (C: ThemeColors) =>
       width: "62%",
       borderRadius: 3,
     },
-    labelRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 5,
-    },
-    radio: {
-      width: 16,
-      height: 16,
-      borderRadius: 8,
-      borderWidth: 1.5,
-      borderColor: C.tertiary,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    radioSelected: {
-      backgroundColor: C.accent,
-      borderColor: C.accent,
-    },
     label: {
       fontSize: 13,
       fontWeight: "500",
       color: C.secondary,
     },
-    labelSelected: {
-      fontWeight: "700",
-      color: C.dark,
-    },
+    labelSelected: { color: C.dark },
   });

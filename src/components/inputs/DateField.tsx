@@ -56,7 +56,7 @@ const cursorFor = (iso: string): Cursor => {
 
 function displayLabel(value: string, currentDay: string) {
   if (!value) return "";
-  if (value === currentDay) return `Hoy · ${longDateLabel(value)}`;
+  if (value === currentDay) return "Hoy";
   return longDateLabel(value);
 }
 
@@ -244,9 +244,8 @@ function CalendarSheet({
 
       <View style={s.sheetHeader}>
         <View style={s.flex}>
-          <Text style={s.sheetEyebrow}>FECHA DE ENTREGA</Text>
           <Text style={s.sheetTitle} numberOfLines={1}>
-            {value ? longDateLabel(value) : "Selecciona un día"}
+            {value ? longDateLabel(value) : "Fecha de entrega"}
           </Text>
         </View>
         <IconButton
@@ -422,15 +421,8 @@ export function DateField({
           onPress={openCalendar}
           style={({ pressed }) => [s.controlTrigger, pressed && s.pressed]}
         >
-          <View style={s.calendarBadge}>
-            <Icon
-              name="calendar-outline"
-              size={18}
-              color={hasError ? colors.danger : colors.accent}
-            />
-          </View>
           <Text style={[s.value, !value && s.placeholder]} numberOfLines={1}>
-            {label || "Elegir fecha en el calendario"}
+            {label || "Elegir fecha"}
           </Text>
           {!value && (
             <Icon name="chevron-forward" size={16} color={colors.muted} />
@@ -499,14 +491,6 @@ const createStyles = (C: ThemeColors) =>
     minHeight: 50,
     minWidth: 0,
   },
-  calendarBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: C.accentSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   value: { flex: 1, fontSize: 16, fontWeight: "500", color: C.dark },
   placeholder: { color: C.muted, fontWeight: "400" },
   clearIcon: { padding: 4 },
@@ -518,15 +502,12 @@ const createStyles = (C: ThemeColors) =>
     borderRadius: 24,
     padding: 20,
     gap: 16,
-    borderWidth: 1,
-    borderColor: C.border,
-    boxShadow: "0 16px 40px rgba(25, 28, 22, 0.22)",
+    boxShadow: "0 16px 40px rgba(11, 11, 13, 0.22)",
   },
   sheetBottom: {
     maxWidth: "100%",
     borderBottomLeftRadius: 0,
     borderBottomRightRadius: 0,
-    borderBottomWidth: 0,
     paddingTop: 12,
   },
   grabber: {
@@ -541,12 +522,6 @@ const createStyles = (C: ThemeColors) =>
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-  },
-  sheetEyebrow: {
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1,
-    color: C.accent,
   },
   sheetTitle: { fontSize: 18, fontWeight: "700", color: C.dark },
   monthBar: {
@@ -564,8 +539,6 @@ const createStyles = (C: ThemeColors) =>
     backgroundColor: C.surface,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
-    borderColor: C.borderSubtle,
   },
   monthLabel: {
     fontSize: 15,
@@ -624,7 +597,7 @@ const createStyles = (C: ThemeColors) =>
     fontWeight: "700",
   },
   daySelectedText: {
-    color: "#fff",
+    color: C.accentInk,
     fontWeight: "700",
   },
   sheetFooter: {

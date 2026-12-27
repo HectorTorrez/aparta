@@ -3,7 +3,6 @@ import test from "node:test";
 import {
   ALL_CATEGORIES,
   availableProducts,
-  countByAvailability,
   filterByAvailability,
   filterProducts,
   isCategorySelected,
@@ -13,7 +12,6 @@ import {
   stockLabel,
   toggleCategorySelection,
 } from "../src/domain/products.ts";
-import { countReservationsByFilter } from "../src/domain/reservations.ts";
 import { initialStore } from "../src/domain/seed.ts";
 
 test("productCategories devuelve categorías únicas en orden", () => {
@@ -37,15 +35,6 @@ test("filterProducts filtra por búsqueda sin acentos y por categoría", () => {
     ALL_CATEGORIES,
   );
   assert.ok(byName.some((item) => item.id === first.id));
-});
-
-test("countReservationsByFilter suma correctamente todos los estados", () => {
-  const counts = countReservationsByFilter(initialStore.reservations);
-  assert.equal(
-    counts["En curso"] + counts.Pagados + counts.Entregados,
-    counts.Todos,
-  );
-  assert.equal(counts.Todos, initialStore.reservations.length);
 });
 
 test("availableProducts oculta productos agotados y stockLabel describe disponibilidad", () => {
@@ -75,11 +64,6 @@ test("el catálogo separa productos disponibles y agotados", () => {
     ["b"],
   );
   assert.equal(filterByAvailability(products, "Todos").length, 3);
-  assert.deepEqual(countByAvailability(products), {
-    Todos: 3,
-    Disponibles: 2,
-    Agotados: 1,
-  });
 });
 
 test("productImages deduplica y respeta el máximo de 3 fotos", () => {

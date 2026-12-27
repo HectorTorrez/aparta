@@ -30,7 +30,6 @@ import {
   successFeedback,
 } from "@/services/feedback";
 import {
-  persistProductPhotos,
   pickProductPhotos,
 } from "@/services/productPhoto";
 import { apiUploadProductPhoto } from "@/services/storeApi";
@@ -49,12 +48,12 @@ import { useMemo, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 const STOCK_MODES = ["single", "multi"] as const;
-const STOCK_LABELS = { single: "Pieza única", multi: "Con stock" };
+const STOCK_LABELS = { single: "Pieza única", multi: "Varias" };
 
 export function ProductForm({ onComplete }: { onComplete: () => void }) {
   const { data: products = EMPTY_PRODUCTS } = useProductsQuery();
   const createProductMutation = useCreateProductMutation();
-  const { isFixture, withFreshToken } = useStoreScope();
+  const { withFreshToken } = useStoreScope();
   const notify = useNotify();
   const colors = useThemeColors();
   const groupedStyles = useGroupedStyles();
@@ -141,13 +140,11 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
     const sourceImages = product.images ?? [product.image];
     setSaving(true);
     try {
-      const savedImages = isFixture
-        ? persistProductPhotos(sourceImages, product.id)
-        : await Promise.all(
-            sourceImages.map((uri) =>
-              withFreshToken((token) => apiUploadProductPhoto(token, uri)),
-            ),
-          );
+      const savedImages = await Promise.all(
+        sourceImages.map((uri) =>
+          withFreshToken((token) => apiUploadProductPhoto(token, uri)),
+        ),
+      );
       createProductMutation.mutate({
         ...product,
         image: savedImages[0],
@@ -203,7 +200,7 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
                   style={s.thumbImage}
                   resizeMode="cover"
                 />
-                {index === 0 ? (
+                {index === 0 && images.length > 1 ? (
                   <View style={s.primaryBadge}>
                     <Text style={s.primaryBadgeText}>Principal</Text>
                   </View>
@@ -238,38 +235,31 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
             ) : null}
           </View>
         )}
-        <View style={s.photoLinks}>
-          <Pressable
-            accessibilityRole="button"
-            disabled={picking || remainingSlots <= 0}
-            hitSlop={8}
-            onPress={() => void choosePhoto("gallery")}
-          >
-            <Text style={[s.link, remainingSlots <= 0 && s.disabled]}>
-              {picking
-                ? "Optimizando…"
-                : images.length > 0
-                  ? "Agregar fotos"
-                  : "Elegir fotos"}
-            </Text>
-          </Pressable>
-          <Text style={s.dot}>·</Text>
-          <Pressable
-            accessibilityRole="button"
-            disabled={picking || remainingSlots <= 0}
-            hitSlop={8}
-            onPress={() => void choosePhoto("camera")}
-          >
-            <Text style={[s.link, remainingSlots <= 0 && s.disabled]}>
-              Tomar foto
-            </Text>
-          </Pressable>
-        </View>
-        <Text style={s.photoHint}>
-          Fotos
-          <RequiredMark /> · {images.length}/{PRODUCT_IMAGES_MAX} · se optimizan
-          automáticamente
-        </Text>
+        {remainingSlots > 0 && (
+          <View style={s.photoLinks}>
+            {images.length === 0 && (
+              <Pressable
+                accessibilityRole="button"
+                disabled={picking}
+                hitSlop={8}
+                onPress={() => void choosePhoto("gallery")}
+              >
+                <Text style={s.link}>
+                  {picking ? "Cargando…" : "Elegir fotos"}
+                  <RequiredMark />
+                </Text>
+              </Pressable>
+            )}
+            <Pressable
+              accessibilityRole="button"
+              disabled={picking}
+              hitSlop={8}
+              onPress={() => void choosePhoto("camera")}
+            >
+              <Text style={s.link}>Tomar foto</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
 
       <View style={s.section}>
@@ -326,16 +316,9 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
       </View>
 
       <View style={s.section}>
-        <GroupedSection
-          header="Inventario"
-          footer={
-            multiStock
-              ? "Al apartarlo se descuenta una pieza. En 0 ya no aparece al crear apartados."
-              : "Al apartarse se marcará automáticamente como agotado."
-          }
-        >
+        <GroupedSection>
           <GroupedRow
-            label="Tipo"
+            label="Cantidad"
             right={
               <Segmented
                 compact
@@ -348,7 +331,7 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
           />
           {multiStock && (
             <GroupedRow
-              label="Existencias"
+              label="Disponibles"
               right={
                 <View style={s.stepper}>
                   <Text style={s.stepValue}>{count(stockCount)}</Text>
@@ -463,10 +446,8 @@ const createStyles = (C: ThemeColors) =>
     alignItems: "center",
     justifyContent: "center",
   },
-  photoLinks: { flexDirection: "row", alignItems: "center", gap: 8 },
-  photoHint: { fontSize: 12, color: C.secondary },
+  photoLinks: { flexDirection: "row", alignItems: "center", gap: 24 },
   link: { fontSize: 15, fontWeight: "500", color: C.accent },
-  dot: { fontSize: 15, color: C.tertiary },
   pressed: { opacity: 0.55 },
   disabled: { opacity: 0.35 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 4 },

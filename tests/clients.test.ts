@@ -196,7 +196,7 @@ test("la línea de estado prioriza vencidos, luego entregas y luego compras", ()
   );
   assert.deepEqual(lines.Bea, { text: "1 apartado vencido", overdue: true });
   assert.equal(lines.Ana.overdue, false);
-  assert.match(lines.Ana.text, /^1 apartado · entrega 20 dic/);
+  assert.match(lines.Ana.text, /^Entrega 20 dic/);
   assert.deepEqual(lines.Cris, { text: "1 compra", overdue: false });
 });
 

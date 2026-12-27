@@ -1,6 +1,7 @@
 import { GroupedRow, GroupedSection } from "@/components/grouped";
 import { ImageViewerModal } from "@/components/ImageViewerModal";
 import {
+  Btn,
   Icon,
   IconButton,
   PressableScale,
@@ -37,7 +38,6 @@ import {
   useReservationQuery,
 } from "@/queries/reservationQueries";
 import { useStoreScope } from "@/queries/useStoreScope";
-import { useFixture } from "@/state/fixtureMode";
 import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
 import type { ThemeColors } from "@/theme";
@@ -47,7 +47,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import {
   Alert,
-  Platform,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -59,6 +59,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ReceiptCard } from "./ReceiptCard";
 import { reservationColor } from "./walletCardLayout";
 
 const HERO_HEIGHT = 380;
@@ -69,10 +70,6 @@ const glassBlur = {
 } as unknown as ViewStyle;
 
 function confirmDestructive(title: string, message: string, onConfirm: () => void) {
-  if (Platform.OS === "web") {
-    if (typeof window !== "undefined" && window.confirm(message)) onConfirm();
-    return;
-  }
   Alert.alert(title, message, [
     { text: "Volver", style: "cancel" },
     { text: "Cancelar apartado", style: "destructive", onPress: onConfirm },
@@ -157,7 +154,6 @@ function DetailHero({
           <Icon name="bag-handle-outline" size={64} color="rgba(255,255,255,0.6)" />
         </View>
       )}
-      <View style={s.heroShade} pointerEvents="none" />
     </View>
   );
 }
@@ -174,13 +170,13 @@ function DetailTitle({
     <View style={s.titleBlock}>
       <View style={s.titleRow}>
         <Text style={s.client}>{client}</Text>
-        <View style={[s.pill, view.overdue && s.pillDanger]}>
-          <Text style={[s.pillText, view.overdue && s.danger]}>
-            {view.statusLabel}
-          </Text>
-        </View>
+        {view.overdue && (
+          <View style={s.overduePill}>
+            <Text style={s.overdueText}>{view.statusLabel}</Text>
+          </View>
+        )}
       </View>
-      <Text style={s.product}>{view.productLine}</Text>
+      <Text style={s.product}>{view.productName}</Text>
     </View>
   );
 }
@@ -257,7 +253,7 @@ function useReservationHandlers(
   product: Product | undefined,
 ) {
   const { data: profile } = useProfileQuery();
-  const { isFixture, withFreshToken } = useStoreScope();
+  const { withFreshToken } = useStoreScope();
   const markDeliveredMutation = useMarkDeliveredMutation();
   const cancelReservationMutation = useCancelReservationMutation();
   const notify = useNotify();
@@ -289,20 +285,18 @@ function useReservationHandlers(
       item,
       product,
       notify,
-      isFixture
-        ? undefined
-        : async () => {
-            const link = await withFreshToken((token) =>
-              apiCreatePublicLink(token, item.id),
-            );
-            return link.url;
-          },
+      async () => {
+        const link = await withFreshToken((token) =>
+          apiCreatePublicLink(token, item.id),
+        );
+        return link.url;
+      },
     );
 
   const confirmCancel = () => {
     const message = item.delivered
       ? "Este apartado se eliminará del historial."
-      : "Se eliminará este apartado y se devolverá 1 unidad al stock del producto.";
+      : "Se eliminará este apartado y el producto volverá a estar disponible.";
     confirmDestructive("¿Cancelar apartado?", message, () => {
       cancelReservationMutation.mutate(item.id);
       destructiveFeedback();
@@ -312,6 +306,7 @@ function useReservationHandlers(
   };
 
   return {
+    storeName,
     openPayment,
     deliver,
     sendWhatsApp: () => void sendWhatsApp(),
@@ -335,6 +330,7 @@ function ReservationDetailContent({
   const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
   const [viewerUri, setViewerUri] = useState<string | null>(null);
+  const [receiptOpen, setReceiptOpen] = useState(false);
   const view = describeReservationDetail(item, product, today());
   const handlers = useReservationHandlers(item, product);
   const images = productImages(product);
@@ -367,22 +363,20 @@ function ReservationDetailContent({
             <GroupedRow label="Entrega" value={view.deliveryLabel} />
             <GroupedRow label="WhatsApp" value={view.phoneLabel} />
             <GroupedRow label="Folio" value={item.id} />
-            <GroupedRow label="Apartado el" value={view.createdLabel} />
           </GroupedSection>
 
           <PaymentHistory item={item} />
 
           <GroupedSection background={colors.wash}>
             <GroupedRow
-              label="Compartir resumen"
-              icon="share-outline"
-              onPress={handlers.share}
-              chevron={false}
+              label="Ver comprobante"
+              onPress={() => {
+                selectionFeedback();
+                setReceiptOpen(true);
+              }}
             />
             <GroupedRow
               label="Cancelar apartado"
-              icon="trash-outline"
-              iconColor={colors.danger}
               danger
               onPress={handlers.confirmCancel}
               chevron={false}
@@ -398,6 +392,55 @@ function ReservationDetailContent({
       </View>
 
       <ImageViewerModal uri={viewerUri} onClose={() => setViewerUri(null)} />
+
+      <Modal
+        visible={receiptOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setReceiptOpen(false)}
+      >
+        <View style={s.receiptBackdrop}>
+          <Pressable
+            accessibilityLabel="Cerrar comprobante"
+            style={StyleSheet.absoluteFill}
+            onPress={() => setReceiptOpen(false)}
+          />
+          <View style={s.receiptSheet}>
+            <ReceiptCard
+              storeName={handlers.storeName}
+              reservation={item}
+              product={product}
+              latestPayment={item.payments[item.payments.length - 1]}
+            />
+            <View style={s.receiptActions}>
+              {view.canMessage ? (
+                <Btn
+                  label="Enviar por WhatsApp"
+                  icon="logo-whatsapp"
+                  onPress={() => {
+                    setReceiptOpen(false);
+                    handlers.sendWhatsApp();
+                  }}
+                />
+              ) : (
+                <Btn
+                  label="Compartir resumen"
+                  icon="share-outline"
+                  onPress={() => {
+                    setReceiptOpen(false);
+                    handlers.share();
+                  }}
+                />
+              )}
+              <Btn
+                label="Cerrar"
+                secondary
+                onPress={() => setReceiptOpen(false)}
+              />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -407,7 +450,6 @@ export function ReservationDetail({
 }: {
   reservationId: string;
 }) {
-  const fixture = useFixture();
   const reservationQuery = useReservationQuery(reservationId);
   const products = useProductIndex();
   const item = reservationQuery.data;
@@ -415,7 +457,6 @@ export function ReservationDetail({
     hasData: item !== undefined,
     isEmpty: item === undefined,
     fallbackError: "No pudimos cargar este apartado.",
-    ignoreStale: fixture !== "real",
   });
 
   if (state.view === "loading") {
@@ -495,15 +536,6 @@ const createStyles = (C: ThemeColors) =>
     width: 18,
     backgroundColor: "#fff",
   },
-  heroShade: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 140,
-    experimental_backgroundImage:
-      "linear-gradient(180deg, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0) 100%)",
-  },
   body: {
     marginTop: -40,
     borderTopLeftRadius: 28,
@@ -528,17 +560,15 @@ const createStyles = (C: ThemeColors) =>
     letterSpacing: -0.7,
     color: C.dark,
   },
-  pill: {
+  overduePill: {
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: C.accentSoft,
+    backgroundColor: C.dangerSoft,
     flexShrink: 0,
     marginTop: 4,
   },
-  pillDanger: { backgroundColor: C.dangerSoft },
-  pillText: { fontSize: 13, fontWeight: "600", color: C.accent },
-  danger: { color: C.danger },
+  overdueText: { fontSize: 13, fontWeight: "600", color: C.danger },
   product: { fontSize: 15, lineHeight: 20, color: C.secondary },
   balance: { gap: 10 },
   balanceRow: {
@@ -585,7 +615,7 @@ const createStyles = (C: ThemeColors) =>
     fontSize: 17,
     fontWeight: "600",
     letterSpacing: -0.4,
-    color: "#fff",
+    color: C.accentInk,
   },
   topBar: {
     position: "absolute",
@@ -598,11 +628,24 @@ const createStyles = (C: ThemeColors) =>
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.25)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.35)",
+    backgroundColor: "rgba(0,0,0,0.5)",
     alignItems: "center",
     justifyContent: "center",
   },
   glassPressed: { opacity: 0.7, transform: [{ scale: 0.95 }] },
+  receiptBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.58)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 20,
+  },
+  receiptSheet: {
+    width: "100%",
+    maxWidth: 420,
+    gap: 14,
+  },
+  receiptActions: {
+    gap: 10,
+  },
   });

@@ -1,8 +1,12 @@
 import { memo, useState } from "react";
 import { ImageBackground, StyleSheet, Text, View } from "react-native";
-import { PressableScale, ProgressFill } from "../../components/ui";
+import { TiltCard3D } from "../../components/TiltCard3D";
+import { ProgressFill } from "../../components/ui";
 import { describeWalletCard } from "../../domain/walletCard";
 import type { Product, Reservation } from "../../domain/types";
+import { selectionFeedback } from "../../services/feedback";
+import { useThemeColors } from "../../state/ThemeProvider";
+import { FONTS, PHOTO_SCRIM } from "../../theme";
 import { fitFontSize } from "../../utils/format";
 import {
   WALLET_CARD_HEIGHT,
@@ -23,15 +27,21 @@ export const WalletCard = memo(function WalletCard({
   stacked: boolean;
   onSelect: (id: string) => void;
 }) {
+  const colors = useThemeColors();
   const view = describeWalletCard(item, product, today);
-  const color = walletColor(item);
+  const color = walletColor(item, colors);
   const photo = stacked ? undefined : product?.image;
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const showPhoto = Boolean(photo) && failedPhoto !== photo;
 
+  const handlePress = () => {
+    selectionFeedback();
+    onSelect(item.id);
+  };
+
   const body = (
     <>
-      {showPhoto ? <View style={s.shade} /> : null}
+      {showPhoto && <View style={s.shade} />}
       <View style={s.top}>
         <View style={s.titles}>
           <Text style={s.client} numberOfLines={1}>
@@ -41,39 +51,42 @@ export const WalletCard = memo(function WalletCard({
             {view.productLine}
           </Text>
         </View>
-        <Text style={s.owed}>{view.owedLabel}</Text>
+        {(stacked || !view.pending) && (
+          <Text style={s.owed}>{view.owedLabel}</Text>
+        )}
       </View>
-      <View style={s.bottom}>
-        <Text style={s.label}>{view.amountCaption}</Text>
-        <View style={s.amountRow}>
-          <Text
-            style={[
-              s.amount,
-              { fontSize: fitFontSize(view.amountLabel, 34, 9, 22) },
-            ]}
-          >
-            {view.amountLabel}
-          </Text>
-          {view.totalLabel ? <Text style={s.of}>{view.totalLabel}</Text> : null}
+      {!stacked && (
+        <View style={s.bottom}>
+          <Text style={s.label}>{view.amountCaption}</Text>
+          <View style={s.amountRow}>
+            <Text
+              style={[
+                s.amount,
+                { fontSize: fitFontSize(view.amountLabel, 34, 9, 22) },
+              ]}
+            >
+              {view.amountLabel}
+            </Text>
+            {view.totalLabel ? <Text style={s.of}>{view.totalLabel}</Text> : null}
+          </View>
+          <View style={s.track}>
+            <ProgressFill ratio={view.progress} color="#fff" />
+          </View>
+          {view.dueLabel ? <Text style={s.due}>{view.dueLabel}</Text> : null}
         </View>
-        <View style={s.track}>
-          <ProgressFill ratio={view.progress} color="#fff" />
-        </View>
-        {view.dueLabel ? <Text style={s.due}>{view.dueLabel}</Text> : null}
-      </View>
+      )}
     </>
   );
 
   return (
-    <PressableScale
+    <TiltCard3D
       accessibilityLabel={view.accessibilityLabel}
-      onPress={() => onSelect(item.id)}
-      scale={0.985}
-      style={[
-        s.card,
-        { backgroundColor: color },
-        stacked && s.stacked,
-      ]}
+      onPress={handlePress}
+      maxTilt={10}
+      liftY={stacked ? -10 : 0}
+      interactiveDrag={!stacked}
+      containerStyle={stacked ? s.stacked : undefined}
+      style={[s.card, { backgroundColor: color }]}
     >
       {showPhoto && photo ? (
         <ImageBackground
@@ -87,7 +100,7 @@ export const WalletCard = memo(function WalletCard({
       ) : (
         <View style={s.fill}>{body}</View>
       )}
-    </PressableScale>
+    </TiltCard3D>
   );
 });
 
@@ -96,9 +109,7 @@ const s = StyleSheet.create({
     height: WALLET_CARD_HEIGHT,
     borderRadius: 20,
     overflow: "hidden",
-    borderTopWidth: 1,
-    borderTopColor: "rgba(255, 255, 255, 0.16)",
-    boxShadow: "0 -2px 12px rgba(0, 0, 0, 0.16)",
+    boxShadow: "0 -3px 16px rgba(15, 23, 42, 0.22)",
   },
   stacked: { marginBottom: WALLET_CARD_PEEK - WALLET_CARD_HEIGHT },
   fill: {
@@ -110,8 +121,7 @@ const s = StyleSheet.create({
   image: { borderRadius: 20 },
   shade: {
     ...StyleSheet.absoluteFill,
-    experimental_backgroundImage:
-      "linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.85) 80%)",
+    backgroundColor: PHOTO_SCRIM,
   },
   top: {
     flexDirection: "row",
@@ -122,11 +132,12 @@ const s = StyleSheet.create({
   titles: { flex: 1, minWidth: 0, gap: 1 },
   client: {
     fontSize: 17,
+    fontFamily: FONTS.semibold,
     fontWeight: "600",
     letterSpacing: -0.4,
     color: "#fff",
   },
-  product: { fontSize: 13, fontWeight: "500", color: "rgba(255,255,255,0.75)" },
+  product: { fontSize: 13, fontWeight: "500", color: "rgba(255,255,255,0.85)" },
   overdue: { color: "#FFD9D4" },
   owed: {
     fontSize: 17,
@@ -137,7 +148,7 @@ const s = StyleSheet.create({
     flexShrink: 0,
   },
   bottom: { gap: 2 },
-  label: { fontSize: 13, fontWeight: "500", color: "rgba(255,255,255,0.7)" },
+  label: { fontSize: 13, fontWeight: "500", color: "rgba(255,255,255,0.85)" },
   amountRow: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -147,6 +158,7 @@ const s = StyleSheet.create({
   },
   amount: {
     flexShrink: 1,
+    fontFamily: FONTS.bold,
     fontWeight: "700",
     letterSpacing: -1.2,
     color: "#fff",
@@ -155,7 +167,7 @@ const s = StyleSheet.create({
   of: {
     fontSize: 15,
     fontWeight: "500",
-    color: "rgba(255,255,255,0.7)",
+    color: "rgba(255,255,255,0.85)",
     paddingBottom: 5,
     flexShrink: 0,
     fontVariant: ["tabular-nums"],
@@ -171,6 +183,6 @@ const s = StyleSheet.create({
     marginTop: 8,
     fontSize: 13,
     fontWeight: "500",
-    color: "rgba(255,255,255,0.75)",
+    color: "rgba(255,255,255,0.85)",
   },
 });

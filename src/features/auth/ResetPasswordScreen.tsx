@@ -1,10 +1,10 @@
 import { PasswordField } from "@/components/inputs/PasswordField";
-import { Btn, Icon } from "@/components/ui";
+import { Btn } from "@/components/ui";
 import { hasAuthErrors, validateResetPasswordFields } from "@/domain/auth";
 import { PASSWORD_MAX } from "@/domain/limits";
 import { errorFeedback, successFeedback } from "@/services/feedback";
 import { useAuthActions } from "@/state/AuthProvider";
-import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
+import { useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
 import type { ThemeColors } from "@/theme";
 import { router, useLocalSearchParams } from "expo-router";
@@ -20,7 +20,6 @@ export function ResetPasswordScreen() {
   const token = typeof rawToken === "string" ? rawToken : "";
   const auth = useAuthActions();
   const notify = useNotify();
-  const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -46,7 +45,6 @@ export function ResetPasswordScreen() {
       await auth.resetPassword(token, password);
       successFeedback();
       setDone(true);
-      notify("Contraseña actualizada.");
     } catch (cause) {
       errorFeedback();
       notify(
@@ -65,10 +63,10 @@ export function ResetPasswordScreen() {
       <AuthShell
         showBrand={false}
         title="Enlace no válido"
-        subtitle="Este enlace de recuperación está incompleto o ya venció. Solicita uno nuevo."
+        subtitle="Está incompleto o ya venció."
       >
         <View style={s.card}>
-          <Btn label="Solicitar otro enlace" tone="accent" onPress={goToForgot} />
+          <Btn label="Solicitar otro enlace" onPress={goToForgot} />
         </View>
       </AuthShell>
     );
@@ -79,13 +77,9 @@ export function ResetPasswordScreen() {
       <AuthShell
         showBrand={false}
         title="Contraseña actualizada"
-        subtitle="Ya puedes iniciar sesión con tu nueva contraseña."
       >
         <View style={s.card}>
-          <View style={s.successIcon}>
-            <Icon name="checkmark-circle-outline" size={28} color={colors.green} />
-          </View>
-          <Btn label="Iniciar sesión" tone="accent" onPress={goToLogin} />
+          <Btn label="Iniciar sesión" onPress={goToLogin} />
         </View>
       </AuthShell>
     );
@@ -95,7 +89,7 @@ export function ResetPasswordScreen() {
     <AuthShell
       showBrand={false}
       title="Crea una nueva contraseña"
-      subtitle="Usa al menos 8 caracteres. Después podrás iniciar sesión con ella."
+      subtitle="Usa al menos 8 caracteres."
     >
       <View style={s.card}>
         {errors.token ? <Text style={s.error}>{errors.token}</Text> : null}
@@ -125,7 +119,6 @@ export function ResetPasswordScreen() {
         />
         <Btn
           label={busy ? "Guardando…" : "Guardar contraseña"}
-          tone="accent"
           disabled={busy}
           onPress={() => void submit()}
         />
@@ -141,15 +134,6 @@ const createStyles = (C: ThemeColors) =>
       borderRadius: 14,
       padding: 20,
       gap: 16,
-    },
-    successIcon: {
-      width: 56,
-      height: 56,
-      borderRadius: 16,
-      backgroundColor: C.greenSoft,
-      alignItems: "center",
-      justifyContent: "center",
-      alignSelf: "center",
     },
     error: {
       fontSize: 14,

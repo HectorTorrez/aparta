@@ -28,11 +28,10 @@ import {
   EMPTY_RESERVATIONS,
   useReservationsQuery,
 } from "../queries/reservationQueries";
-import { useFixture } from "../state/fixtureMode";
 import { useThemeColors, useThemedStyles } from "../state/ThemeProvider";
 import { TAB_BAR_CLEARANCE, type ThemeColors } from "../theme";
 import { today } from "../utils/dates";
-import { count, initials, money } from "../utils/format";
+import { initials, money } from "../utils/format";
 import { avatarColor } from "./avatarColor";
 
 const keyExtractor = (profile: ClientProfile) => profile.key;
@@ -48,13 +47,6 @@ const ClientRow = memo(function ClientRow({
   const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
   const line = clientStatusLine(profile);
-  const settled = profile.owed === 0;
-  const hasReservations = profile.reservations.length > 0;
-  const amountLabel = settled
-    ? hasReservations
-      ? "Pagado"
-      : "Sin saldo"
-    : money(profile.owed);
   return (
     <Pressable
       accessibilityRole="button"
@@ -62,7 +54,7 @@ const ClientRow = memo(function ClientRow({
       onPress={() => onSelect(profile.key)}
       style={({ pressed }) => [s.row, pressed && s.pressed]}
     >
-      <View style={[s.avatar, { backgroundColor: avatarColor(profile.key) }]}>
+      <View style={[s.avatar, { backgroundColor: avatarColor(profile.key, colors) }]}>
         <Text style={s.initials}>{initials(profile.name)}</Text>
       </View>
       <View style={s.info}>
@@ -76,14 +68,9 @@ const ClientRow = memo(function ClientRow({
           {line.text}
         </Text>
       </View>
-      <Text
-        style={[
-          s.owed,
-          settled && (hasReservations ? s.paid : s.noBalance),
-        ]}
-      >
-        {amountLabel}
-      </Text>
+      {profile.owed > 0 && (
+        <Text style={s.owed}>{money(profile.owed)}</Text>
+      )}
       <Icon name="chevron-forward" size={16} color={colors.tertiary} />
     </Pressable>
   );
@@ -99,7 +86,6 @@ export function ClientsScreen({
 }: {
   onSelect: (key: string) => void;
 }) {
-  const fixture = useFixture();
   const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
   const clientsQuery = useClientsQuery();
@@ -128,7 +114,6 @@ export function ClientsScreen({
     () => clientProfiles(reservations, day, clients),
     [reservations, day, clients],
   );
-  const groups = useMemo(() => splitByBalance(profiles), [profiles]);
   const sections = useMemo(() => {
     const { withBalance, settled } = splitByBalance(
       filterProfiles(profiles, deferredQuery),
@@ -153,7 +138,6 @@ export function ClientsScreen({
     hasData,
     isEmpty: sections.length === 0,
     fallbackError: "No pudimos cargar tus clientes.",
-    ignoreStale: fixture !== "real",
   });
 
   if (queryState.view === "loading") {
@@ -202,10 +186,6 @@ export function ClientsScreen({
             banner={queryState.banner}
             onRefresh={() => void refetchAll()}
           />
-          <Text style={s.summary}>
-            {count(profiles.length)} cliente{profiles.length !== 1 ? "s" : ""}{" "}
-            · {count(groups.withBalance.length)} con saldo pendiente
-          </Text>
           <View style={s.search}>
             <Icon name="search" size={17} color={colors.muted} />
             <TextInput
@@ -232,13 +212,12 @@ export function ClientsScreen({
       }
       ListEmptyComponent={
         <View style={s.empty}>
-          <Icon name="people-outline" size={40} color={colors.tertiary} />
           <Text style={s.emptyTitle}>
             {profiles.length === 0 ? "Aún no tienes clientes" : "Sin resultados"}
           </Text>
           <Text style={s.emptyText}>
             {profiles.length === 0
-              ? "Agrega tu primer cliente o crea un apartado para verlo aquí."
+              ? "Guarda sus datos una vez y consulta cuánto te debe cada quien."
               : "Prueba con otro nombre o teléfono."}
           </Text>
           {profiles.length === 0 && (
@@ -254,23 +233,19 @@ export function ClientsScreen({
 
 const createStyles = (C: ThemeColors) =>
   StyleSheet.create({
-  screen: { backgroundColor: C.surface },
-  content: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: TAB_BAR_CLEARANCE },
+  screen: { backgroundColor: C.bg },
+  content: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: TAB_BAR_CLEARANCE },
   header: { gap: 12, paddingBottom: 4 },
-  summary: {
-    fontSize: 15,
-    fontWeight: "500",
-    letterSpacing: -0.2,
-    color: C.secondary,
-  },
   search: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    backgroundColor: C.fill,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    minHeight: 38,
+    gap: 8,
+    backgroundColor: C.surface,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    minHeight: 42,
   },
   input: {
     flex: 1,
@@ -325,8 +300,6 @@ const createStyles = (C: ThemeColors) =>
     color: C.dark,
     fontVariant: ["tabular-nums"],
   },
-  paid: { color: C.accent },
-  noBalance: { color: C.secondary, fontWeight: "500", fontSize: 14 },
   empty: { paddingVertical: 56, gap: 8, alignItems: "center" },
   emptyTitle: {
     fontSize: 22,

@@ -14,7 +14,6 @@ const UNAVAILABLE: BiometricCapability = {
 };
 
 export async function getBiometricCapability(): Promise<BiometricCapability> {
-  if (Platform.OS === "web") return UNAVAILABLE;
   try {
     const [hasHardware, isEnrolled, types] = await Promise.all([
       LocalAuthentication.hasHardwareAsync(),
@@ -55,12 +54,6 @@ export async function getBiometricCapability(): Promise<BiometricCapability> {
 export async function authenticateWithBiometrics(
   promptMessage: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  if (Platform.OS === "web") {
-    return {
-      ok: false,
-      error: "La biometría no está disponible en el navegador.",
-    };
-  }
   try {
     const result = await LocalAuthentication.authenticateAsync({
       promptMessage,

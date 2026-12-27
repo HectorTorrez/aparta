@@ -8,7 +8,6 @@ import {
 import {
   Alert,
   FlatList,
-  Platform,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -37,7 +36,6 @@ import {
 import { STOCK_MAX } from "../../domain/limits";
 import {
   AVAILABILITY_FILTERS,
-  countByAvailability,
   filterByAvailability,
   filterProducts,
   productImages,
@@ -53,12 +51,7 @@ import {
   useUpdateProductStockMutation,
 } from "../../queries/productQueries";
 import { classifyQueryState } from "../../queries/queryState";
-import {
-  EMPTY_RESERVATIONS,
-  useReservationsQuery,
-} from "../../queries/reservationQueries";
 import { destructiveFeedback, selectionFeedback } from "../../services/feedback";
-import { useFixture } from "../../state/fixtureMode";
 import { useThemeColors, useThemedStyles } from "../../state/ThemeProvider";
 import { useNotify } from "../../state/ToastProvider";
 import { TAB_BAR_CLEARANCE, type ThemeColors } from "../../theme";
@@ -100,9 +93,7 @@ const ProductTile = memo(function ProductTile({
           <Text style={s.price}>{money(product.price)}</Text>
           {!soldOut && (
             <Text style={s.stock} numberOfLines={1}>
-              {product.stock === 1
-                ? "Pieza única"
-                : `${count(product.stock)} en stock`}
+              {stockLabel(product.stock)}
             </Text>
           )}
         </View>
@@ -112,19 +103,20 @@ const ProductTile = memo(function ProductTile({
 });
 
 export function ProductCatalog({
+  availability,
+  onAvailabilityChange,
   openNew,
   openProductForm,
 }: {
+  availability: AvailabilityFilter;
+  onAvailabilityChange: (availability: AvailabilityFilter) => void;
   openNew: (id: string) => void;
   openProductForm: () => void;
 }) {
-  const fixture = useFixture();
   const productsQuery = useProductsQuery();
-  const reservationsQuery = useReservationsQuery();
   const updateStockMutation = useUpdateProductStockMutation();
   const deleteProductMutation = useDeleteProductMutation();
   const products = productsQuery.data ?? EMPTY_PRODUCTS;
-  const reservations = reservationsQuery.data ?? EMPTY_RESERVATIONS;
   const productIndex = useProductIndex();
   const notify = useNotify();
   const colors = useThemeColors();
@@ -133,7 +125,6 @@ export function ProductCatalog({
   const { width } = useWindowDimensions();
   const single = width < 340;
   const [query, setQuery] = useState("");
-  const [availability, setAvailability] = useState<AvailabilityFilter>("Todos");
   const [refreshing, setRefreshing] = useState(false);
   const [managingId, setManagingId] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -145,11 +136,6 @@ export function ProductCatalog({
     () => (managing ? productImages(managing) : []),
     [managing],
   );
-  const counts = useMemo(() => countByAvailability(products), [products]);
-  const activeReservations = useMemo(
-    () => reservations.filter((item) => !item.delivered).length,
-    [reservations],
-  );
   const filtered = useMemo(
     () =>
       filterByAvailability(filterProducts(products, deferredQuery), availability),
@@ -159,14 +145,11 @@ export function ProductCatalog({
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await Promise.all([
-        productsQuery.refetch(),
-        reservationsQuery.refetch(),
-      ]);
+      await productsQuery.refetch();
     } finally {
       setRefreshing(false);
     }
-  }, [productsQuery, reservationsQuery]);
+  }, [productsQuery]);
 
   const openManage = useCallback((product: Product) => {
     selectionFeedback();
@@ -200,15 +183,6 @@ export function ProductCatalog({
       destructiveFeedback();
       notify("Producto eliminado del catálogo.");
     };
-    if (Platform.OS === "web") {
-      if (
-        typeof window !== "undefined" &&
-        window.confirm(`¿Eliminar "${target.name}" del catálogo?`)
-      ) {
-        perform();
-      }
-      return;
-    }
     Alert.alert(
       "¿Eliminar producto?",
       `"${target.name}" se quitará de tu catálogo. Los apartados ya creados se conservarán.`,
@@ -223,7 +197,6 @@ export function ProductCatalog({
     hasData: productsQuery.data !== undefined,
     isEmpty: filtered.length === 0,
     fallbackError: "No pudimos cargar tu catálogo de productos.",
-    ignoreStale: fixture !== "real",
   });
 
   if (queryState.view === "loading") {
@@ -272,23 +245,12 @@ export function ProductCatalog({
               banner={queryState.banner}
               onRefresh={() => void productsQuery.refetch()}
             />
-            <Text style={s.summary}>
-              {count(products.length)} producto{products.length !== 1 ? "s" : ""}
-              {" · "}
-              {count(activeReservations)} apartado
-              {activeReservations !== 1 ? "s" : ""}
-            </Text>
             {products.length > 0 && (
               <>
                 <Segmented
                   options={AVAILABILITY_FILTERS}
                   value={availability}
-                  onChange={setAvailability}
-                  labels={{
-                    Todos: "Todos",
-                    Disponibles: `Disponibles ${count(counts.Disponibles)}`,
-                    Agotados: `Agotados ${count(counts.Agotados)}`,
-                  }}
+                  onChange={onAvailabilityChange}
                 />
                 <View style={s.search}>
                   <Icon name="search" size={17} color={colors.muted} />
@@ -322,22 +284,15 @@ export function ProductCatalog({
         }
         ListEmptyComponent={
           <View style={s.empty}>
-            <View style={s.emptyIcon}>
-              <Icon
-                name="bag-handle-outline"
-                size={28}
-                color={colors.accent}
-              />
-            </View>
             <Text style={s.emptyTitle}>
               {products.length === 0
                 ? "Tu catálogo está vacío"
-                : "Sin productos que coincidan"}
+                : "Sin resultados"}
             </Text>
             <Text style={s.emptyText}>
               {products.length === 0
-                ? "Agrega tu primer producto con foto y precio para empezar a apartar."
-                : "Prueba con otra búsqueda o cambia el filtro."}
+                ? "Agrega productos con foto y precio para poder apartarlos."
+                : "Prueba otro filtro u otra búsqueda."}
             </Text>
             {products.length === 0 && (
               <View style={s.emptyButton}>
@@ -349,7 +304,7 @@ export function ProductCatalog({
       />
 
       <BottomSheet
-        visible={sheetOpen && managing !== null}
+        visible={sheetOpen && managing !== null && viewerUri === null}
         onClose={closeManage}
         closeLabel="Cerrar producto"
         style={[s.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}
@@ -361,8 +316,10 @@ export function ProductCatalog({
               <IconButton
                 icon="close"
                 label="Cerrar producto"
+                size={34}
+                iconSize={18}
                 onPress={closeManage}
-                style={s.sheetClose}
+                containerStyle={s.sheetClose}
               />
             </View>
             <View style={s.sheetHead}>
@@ -391,16 +348,13 @@ export function ProductCatalog({
                 {managing.name}
               </Text>
               <Text style={s.sheetMeta}>
-                {money(managing.price)} · {stockLabel(managing.stock)}
+                {money(managing.price)}
               </Text>
             </View>
 
-            <GroupedSection
-              header="Inventario"
-              footer="Al apartarlo se descuenta una pieza. En 0 ya no aparece al crear apartados."
-            >
+            <GroupedSection>
               <GroupedRow
-                label="Existencias"
+                label="Disponibles"
                 right={
                   <View style={s.stepper}>
                     <Text style={s.stepValue}>{count(managing.stock)}</Text>
@@ -454,8 +408,6 @@ export function ProductCatalog({
             )}
             <GroupedSection>
               <GroupedRow
-                icon="trash-outline"
-                iconColor={colors.danger}
                 label="Eliminar producto"
                 danger
                 onPress={confirmDelete}
@@ -473,28 +425,24 @@ export function ProductCatalog({
 
 const createStyles = (C: ThemeColors) =>
   StyleSheet.create({
-  screen: { backgroundColor: C.surface },
+  screen: { backgroundColor: C.bg },
   content: {
     paddingHorizontal: 20,
-    paddingTop: 4,
+    paddingTop: 10,
     paddingBottom: TAB_BAR_CLEARANCE,
-    gap: 20,
+    gap: 22,
   },
-  header: { gap: 12 },
-  summary: {
-    fontSize: 15,
-    fontWeight: "500",
-    letterSpacing: -0.2,
-    color: C.secondary,
-  },
+  header: { gap: 14 },
   search: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    backgroundColor: C.fill,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    minHeight: 38,
+    gap: 8,
+    backgroundColor: C.surface,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    minHeight: 42,
   },
   input: {
     flex: 1,
@@ -504,29 +452,38 @@ const createStyles = (C: ThemeColors) =>
     paddingVertical: 8,
     outlineWidth: 0,
   },
-  rowWrap: { gap: 14 },
+  rowWrap: { gap: 16 },
   full: { width: "100%" },
   half: { flex: 1, minWidth: 0 },
-  tile: { gap: 8 },
-  photoWrap: { borderRadius: 16, overflow: "hidden" },
+  tile: { gap: 9 },
+  photoWrap: {
+    borderRadius: 16,
+    overflow: "hidden",
+    backgroundColor: C.wash,
+  },
   photo: { width: "100%", aspectRatio: 0.82, backgroundColor: C.wash },
   badge: {
     position: "absolute",
     top: 10,
     left: 10,
-    paddingHorizontal: 9,
+    paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    backgroundColor: "rgba(23, 23, 26, 0.74)",
   },
-  badgeText: { fontSize: 12, fontWeight: "600", color: "#fff" },
+  badgeText: {
+    fontSize: 11,
+    fontWeight: "600",
+    letterSpacing: 0.2,
+    color: "#F5F5F7",
+  },
   name: {
     fontSize: 15,
-    fontWeight: "500",
+    fontWeight: "600",
     letterSpacing: -0.2,
     color: C.dark,
   },
-  meta: { gap: 1, marginTop: -4 },
+  meta: { gap: 2, marginTop: -3 },
   price: {
     fontSize: 15,
     fontWeight: "600",
@@ -534,16 +491,8 @@ const createStyles = (C: ThemeColors) =>
     color: C.dark,
     fontVariant: ["tabular-nums"],
   },
-  stock: { fontSize: 13, color: C.secondary, fontVariant: ["tabular-nums"] },
+  stock: { fontSize: 12, color: C.muted, fontVariant: ["tabular-nums"] },
   empty: { alignItems: "center", gap: 10, paddingTop: 32 },
-  emptyIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: C.accentSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   emptyTitle: {
     fontSize: 22,
     fontWeight: "700",
@@ -568,12 +517,12 @@ const createStyles = (C: ThemeColors) =>
   sheetTop: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 28,
+    minHeight: 34,
   },
   sheetClose: {
     position: "absolute",
     right: 0,
-    top: -4,
+    top: 0,
   },
   grabber: {
     alignSelf: "center",

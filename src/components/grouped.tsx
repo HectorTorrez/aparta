@@ -1,8 +1,15 @@
 import { Children, Fragment, isValidElement, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  createCSSAnimatedComponent,
+  useReducedMotion,
+} from "react-native-reanimated";
 import { useThemeColors, useThemedStyles } from "../state/ThemeProvider";
-import type { ThemeColors } from "../theme";
-import { Icon, RequiredMark, type IconName } from "./ui";
+import { cardElevation, FONTS, type ThemeColors } from "../theme";
+import { EASE_OUT_CSS, PRESS_DURATION } from "./motion";
+import { Icon, RequiredMark } from "./ui";
+
+const RowSurface = createCSSAnimatedComponent(View);
 
 export function GroupedSection({
   header,
@@ -24,7 +31,7 @@ export function GroupedSection({
     <View style={s.section}>
       {header && (
         <Text style={s.header}>
-          {header.toUpperCase()}
+          {header}
           {required ? <RequiredMark /> : null}
         </Text>
       )}
@@ -44,8 +51,6 @@ export function GroupedSection({
 export function GroupedRow({
   label,
   value,
-  icon,
-  iconColor,
   onPress,
   chevron = !!onPress,
   danger = false,
@@ -55,8 +60,6 @@ export function GroupedRow({
 }: {
   label: string;
   value?: string;
-  icon?: IconName;
-  iconColor?: string;
   onPress?: () => void;
   chevron?: boolean;
   danger?: boolean;
@@ -66,14 +69,9 @@ export function GroupedRow({
 }) {
   const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
-  const resolvedIconColor = iconColor ?? colors.accentSolid;
+  const reduced = useReducedMotion();
   const content = (
     <>
-      {icon && (
-        <View style={[s.iconBox, { backgroundColor: resolvedIconColor }]}>
-          <Icon name={icon} size={17} color="#fff" />
-        </View>
-      )}
       <Text
         style={[s.label, danger && s.danger, centered && s.centered]}
         numberOfLines={1}
@@ -93,9 +91,22 @@ export function GroupedRow({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
-      style={({ pressed }) => [s.row, pressed && s.pressed]}
     >
-      {content}
+      {({ pressed }) => (
+        <RowSurface
+          style={[
+            s.row,
+            pressed && s.pressed,
+            {
+              transitionProperty: "backgroundColor",
+              transitionDuration: reduced ? "0ms" : PRESS_DURATION,
+              transitionTimingFunction: EASE_OUT_CSS,
+            },
+          ]}
+        >
+          {content}
+        </RowSurface>
+      )}
     </Pressable>
   );
 }
@@ -121,11 +132,12 @@ export function GroupedField({
   );
 }
 
-const createStyles = (C: ThemeColors) =>
+const createStyles = (C: ThemeColors, isDark: boolean) =>
   StyleSheet.create({
     section: { gap: 6 },
     header: {
-      fontSize: 13,
+      fontSize: 14,
+      fontFamily: FONTS.semibold,
       color: C.secondary,
       paddingHorizontal: 16,
     },
@@ -137,36 +149,30 @@ const createStyles = (C: ThemeColors) =>
     },
     card: {
       backgroundColor: C.surface,
-      borderRadius: 14,
+      borderRadius: 16,
       overflow: "hidden",
+      ...(isDark ? {} : cardElevation),
     },
     separator: {
       height: StyleSheet.hairlineWidth,
-      backgroundColor: C.border,
+      backgroundColor: C.borderSubtle,
       marginLeft: 16,
     },
     row: {
-      minHeight: 48,
+      minHeight: 50,
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
       paddingHorizontal: 16,
-      paddingVertical: 10,
+      paddingVertical: 11,
     },
-    pressed: { backgroundColor: C.border },
-    iconBox: {
-      width: 30,
-      height: 30,
-      borderRadius: 8,
-      alignItems: "center",
-      justifyContent: "center",
-      flexShrink: 0,
-    },
+    pressed: { backgroundColor: C.wash },
     label: {
       flex: 1,
       minWidth: 0,
-      fontSize: 17,
-      letterSpacing: -0.4,
+      fontSize: 16,
+      fontFamily: FONTS.medium,
+      letterSpacing: -0.2,
       color: C.dark,
     },
     centered: { textAlign: "center" },

@@ -22,7 +22,6 @@ import type {
   Client,
   Product,
   ProductIndex,
-  Reservation,
   Store,
 } from "./types.ts";
 
@@ -36,6 +35,9 @@ export const REPORT_PERIOD_LABELS: Record<ReportPeriod, string> = {
   "90d": "90 días",
   all: "Todo",
 };
+
+export const reportPeriodFrom = (value: string | undefined): ReportPeriod =>
+  REPORT_PERIODS.find((period) => period === value) ?? "30d";
 
 export const LOW_STOCK_THRESHOLD = 2;
 
@@ -670,29 +672,26 @@ export function buildReportSummary(
     report.period === "all"
       ? "Histórico"
       : `Últimos ${report.periodLabel}`;
-  const ratePercent = Math.round(report.portfolio.collectionRate * 100);
   const lines = [
-    `Reporte de ${title} (${periodTitle}) · ${dateLabel(today, yearOf(today))}`,
+    `Reporte de ${title} (${periodTitle}), ${dateLabel(today, yearOf(today))}`,
     "",
     `Cobrado: ${money(report.periodSummary.collected)} (${count(report.periodSummary.paymentCount)} abono${report.periodSummary.paymentCount !== 1 ? "s" : ""})`,
     `Vendido: ${money(report.periodSummary.soldTotal)} (${count(report.periodSummary.reservationsCreated)} apartado${report.periodSummary.reservationsCreated !== 1 ? "s" : ""})`,
     "",
-    "Cartera actual:",
-    `• Por cobrar: ${money(report.portfolio.totalPending)} (${count(report.portfolio.activeCount)} activo${report.portfolio.activeCount !== 1 ? "s" : ""})`,
-    `• Tasa de cobro: ${ratePercent}%`,
-    `• Listos para entregar: ${count(report.portfolio.readyCount)}`,
-    `• Entregados: ${count(report.portfolio.deliveredCount)}`,
+    "Pendiente hoy:",
+    `- Por cobrar: ${money(report.portfolio.totalPending)} (${count(report.portfolio.activeCount)} activo${report.portfolio.activeCount !== 1 ? "s" : ""})`,
+    `- Para entregar: ${count(report.portfolio.readyCount)}`,
   ];
   if (report.portfolio.overdueCount > 0) {
     lines.push(
-      `• Vencidos: ${count(report.portfolio.overdueCount)} (${money(report.portfolio.overduePending)})`,
+      `- Vencidos: ${count(report.portfolio.overdueCount)} (${money(report.portfolio.overduePending)})`,
     );
   }
   if (report.topProducts.length > 0) {
     const top = report.topProducts[0];
     lines.push(
       "",
-      `Producto líder: ${top.name} (${count(top.reservationsCount)} · ${money(top.totalSold)})`,
+      `Producto más apartado: ${top.name} (${money(top.totalSold)})`,
     );
   }
   return lines.join("\n");

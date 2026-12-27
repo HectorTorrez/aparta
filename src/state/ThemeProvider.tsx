@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Appearance, Platform, useColorScheme } from "react-native";
+import { Appearance, useColorScheme } from "react-native";
 import {
   resolveColorScheme,
   type ColorScheme,
@@ -15,7 +15,6 @@ import {
 } from "../domain/theme";
 import {
   loadThemePreference,
-  readInitialThemePreference,
   saveThemePreference,
 } from "../services/themeStorage";
 import {
@@ -37,24 +36,7 @@ const CommonStylesContext = createContext<CommonStyles>(
   createCommonStyles(LIGHT_COLORS),
 );
 
-function syncPlatformAppearance(
-  preference: ThemePreference,
-  scheme: ColorScheme,
-  colors: ThemeColors,
-) {
-  if (Platform.OS === "web") {
-    if (typeof document === "undefined") return;
-    document.documentElement.style.colorScheme = scheme;
-    document.documentElement.style.backgroundColor = colors.bg;
-    if (document.body) {
-      document.body.style.backgroundColor = colors.bg;
-    }
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) {
-      meta.setAttribute("content", colors.bg);
-    }
-    return;
-  }
+function syncPlatformAppearance(preference: ThemePreference) {
   if (typeof Appearance.setColorScheme === "function") {
     Appearance.setColorScheme(
       preference === "system" ? "unspecified" : preference,
@@ -64,9 +46,7 @@ function syncPlatformAppearance(
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();
-  const [preference, setPreferenceState] = useState<ThemePreference>(
-    readInitialThemePreference,
-  );
+  const [preference, setPreferenceState] = useState<ThemePreference>("system");
 
   useEffect(() => {
     let active = true;
@@ -88,8 +68,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const common = useMemo(() => createCommonStyles(colors), [colors]);
 
   useEffect(() => {
-    syncPlatformAppearance(preference, scheme, colors);
-  }, [preference, scheme, colors]);
+    syncPlatformAppearance(preference);
+  }, [preference]);
 
   return (
     <ThemePreferenceContext.Provider value={preference}>

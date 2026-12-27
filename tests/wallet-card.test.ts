@@ -51,7 +51,7 @@ test("describeReservationDetail elige la acción principal según el saldo", () 
   const pending = describeReservationDetail(reservation({}), product, "2026-12-05");
   assert.equal(pending.primaryAction, "pay");
   assert.equal(pending.statusLabel, "Al corriente");
-  assert.equal(pending.paidLine, "pagado $10.00 de $40.00");
+  assert.equal(pending.paidLine, "Ha pagado $10.00 de $40.00");
 
   const paidOff = describeReservationDetail(
     reservation({ payments: [{ id: "pay-1", amount: 40, date: "2026-12-01" }] }),
@@ -64,6 +64,10 @@ test("describeReservationDetail elige la acción principal según el saldo", () 
   const overdue = describeReservationDetail(reservation({}), product, "2026-12-25");
   assert.equal(overdue.statusLabel, "Vencido");
   assert.equal(overdue.overdue, true);
+
+  const overdueCard = describeWalletCard(reservation({}), product, "2026-12-25");
+  assert.match(overdueCard.productLine, /^Bolso de cuero, venció el 20 dic/);
+  assert.equal(overdueCard.dueLabel, "");
 
   const delivered = describeReservationDetail(
     reservation({ delivered: true, phone: "70001234" }),

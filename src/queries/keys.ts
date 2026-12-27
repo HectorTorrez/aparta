@@ -1,8 +1,5 @@
-import type { FixtureName } from "../domain/fixtures.ts";
-
 export type QueryScope = {
   userId: string | null;
-  fixture: FixtureName;
 };
 
 export type MutationKind =
@@ -18,7 +15,7 @@ export type MutationKind =
   | "reservation.markDelivered";
 
 const scopeKey = (scope: QueryScope) =>
-  ["aparta", scope.fixture, scope.userId ?? "anonymous"] as const;
+  ["aparta", scope.userId ?? "anonymous"] as const;
 
 export const queryKeys = {
   all: ["aparta"] as const,

@@ -22,7 +22,13 @@ import {
   useState,
   type ComponentRef,
 } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { AuthShell } from "./AuthShell";
 import { BiometricQuickAccess } from "./BiometricQuickAccess";
 import { SocialAuthButtons } from "./SocialAuthButtons";
@@ -99,7 +105,6 @@ export function LoginScreen() {
   return (
     <AuthShell
       title="Inicia sesión"
-      subtitle="Accede a tus apartados, clientes y pagos sincronizados."
       footer={
         <Btn
           label={busy ? "Ingresando…" : "Iniciar sesión"}
@@ -111,7 +116,7 @@ export function LoginScreen() {
       <BiometricQuickAccess busy={busy} onBusyChange={setBusy} />
 
       <View style={s.section}>
-        <GroupedSection header="O con tu correo">
+        <GroupedSection>
           <GroupedField label="Correo" required>
             <TextInput
               accessibilityLabel="Correo electrónico"
@@ -137,8 +142,6 @@ export function LoginScreen() {
               value={password}
               onChangeText={setPassword}
               maxLength={PASSWORD_MAX}
-              placeholder="Requerida"
-              placeholderTextColor={colors.tertiary}
               secureTextEntry={!showPassword}
               autoCapitalize="none"
               autoComplete="current-password"

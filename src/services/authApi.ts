@@ -44,10 +44,7 @@ export const apiBaseUrl = () => {
     .replace(/\/+$/, "");
   if (__DEV__) {
     const devBase = configured || `http://localhost:${DEFAULT_API_PORT}`;
-    if (
-      Platform.OS !== "web" &&
-      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(devBase)
-    ) {
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(devBase)) {
       const metroHost = resolveMetroHost();
       if (metroHost) {
         return devBase.replace(/localhost|127\.0\.0\.1/i, metroHost);

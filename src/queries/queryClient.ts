@@ -1,5 +1,5 @@
 import { QueryClient, focusManager } from "@tanstack/react-query";
-import { AppState, Platform, type AppStateStatus } from "react-native";
+import { AppState, type AppStateStatus } from "react-native";
 import { shouldRetryQuery } from "./queryState";
 
 export const STALE_TIME_MS = 30_000;
@@ -23,7 +23,6 @@ export function createAppQueryClient(): QueryClient {
 }
 
 export function setupAppFocusManager(): () => void {
-  if (Platform.OS === "web") return () => {};
   const subscription = AppState.addEventListener(
     "change",
     (status: AppStateStatus) => {

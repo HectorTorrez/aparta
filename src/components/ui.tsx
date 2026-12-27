@@ -1,5 +1,6 @@
 import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
-import { createCommonStyles, type ThemeColors } from "@/theme";
+import { createCommonStyles, FONTS, type ThemeColors } from "@/theme";
+import { splitMoneyParts } from "@/utils/format";
 import { sanitizeDecimalInput } from "@/utils/numbers";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import React, { useState } from "react";
@@ -15,6 +16,7 @@ import {
   type ImageStyle,
   type StyleProp,
   type TextInputProps,
+  type TextStyle,
   type ViewStyle,
 } from "react-native";
 import {
@@ -24,6 +26,56 @@ import {
 import { EASE_OUT_CSS, PRESS_DURATION, STATE_DURATION } from "./motion";
 
 const ButtonSurface = createCSSAnimatedComponent(View);
+
+export function MoneyAmount({
+  value,
+  size,
+  color = "#fff",
+  fractionOpacity = 0.68,
+  style,
+  numberOfLines = 1,
+}: {
+  value: number;
+  size: number;
+  color?: string;
+  fractionOpacity?: number;
+  style?: StyleProp<TextStyle>;
+  numberOfLines?: number;
+}) {
+  const { whole, fraction } = splitMoneyParts(value);
+  const fractionSize = Math.max(14, Math.round(size * 0.68));
+  return (
+    <Text
+      numberOfLines={numberOfLines}
+      style={[
+        {
+          fontSize: size,
+          fontFamily: FONTS.bold,
+          fontWeight: "700",
+          letterSpacing: -Math.max(0.6, size * 0.038),
+          color,
+          fontVariant: ["tabular-nums"],
+        },
+        style,
+      ]}
+    >
+      {whole}
+      {fraction ? (
+        <Text
+          style={{
+            fontSize: fractionSize,
+            fontFamily: FONTS.semibold,
+            fontWeight: "600",
+            letterSpacing: -0.4,
+            opacity: fractionOpacity,
+          }}
+        >
+          {fraction}
+        </Text>
+      ) : null}
+    </Text>
+  );
+}
 
 export function ProductImage({
   uri,
@@ -86,7 +138,7 @@ export function PressableScale({
   onPress,
   style,
   containerStyle,
-  scale = 0.98,
+  scale = 0.97,
   disabled = false,
   hitSlop = 4,
   accessibilityRole = "button",
@@ -125,8 +177,13 @@ export function PressableScale({
           {
             transform: [{ scale: pressed && !reduced ? scale : 1 }],
             opacity: disabled ? 0.45 : pressed ? 0.9 : 1,
-            transitionProperty: ["transform", "opacity"],
-            transitionDuration: PRESS_DURATION,
+            transitionProperty: [
+              "transform",
+              "opacity",
+              "backgroundColor",
+              "borderColor",
+            ],
+            transitionDuration: reduced ? "0ms" : PRESS_DURATION,
             transitionTimingFunction: EASE_OUT_CSS,
           },
         ]}
@@ -161,6 +218,7 @@ export function IconButton({
   iconSize = 20,
   disabled = false,
   style,
+  containerStyle,
 }: {
   icon: IconName;
   label: string;
@@ -170,6 +228,7 @@ export function IconButton({
   iconSize?: number;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
+  containerStyle?: StyleProp<ViewStyle>;
 }) {
   const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
@@ -192,6 +251,7 @@ export function IconButton({
       onPress={onPress}
       scale={0.92}
       hitSlop={6}
+      containerStyle={containerStyle}
       style={[
         s.iconBtn,
         {
@@ -225,43 +285,6 @@ export function FieldError({ message }: { message?: string }) {
   );
 }
 
-export function StatusPill({
-  label,
-  tone = "neutral",
-}: {
-  label: string;
-  tone?: "neutral" | "accent" | "green";
-}) {
-  const colors = useThemeColors();
-  const s = useThemedStyles(createStyles);
-  return (
-    <View
-      style={[
-        s.pill,
-        tone === "accent" && s.pillAccent,
-        tone === "green" && s.pillGreen,
-      ]}
-    >
-      <View
-        style={[
-          s.pillDot,
-          tone === "accent" && { backgroundColor: colors.accent },
-          tone === "green" && { backgroundColor: colors.green },
-        ]}
-      />
-      <Text
-        style={[
-          s.pillText,
-          tone === "accent" && { color: colors.accent },
-          tone === "green" && { color: colors.green },
-        ]}
-      >
-        {label}
-      </Text>
-    </View>
-  );
-}
-
 export function Chip({
   label,
   selected = false,
@@ -288,7 +311,7 @@ export function Chip({
         <Icon
           name={icon}
           size={14}
-          color={selected ? "#fff" : colors.secondary}
+          color={selected ? colors.accentInk : colors.secondary}
         />
       )}
       <Text style={[s.chipText, selected && s.chipTextSelected]}>{label}</Text>
@@ -303,7 +326,6 @@ export function Btn({
   secondary = false,
   small = false,
   disabled = false,
-  tone = "dark",
 }: {
   label: string;
   onPress: () => void;
@@ -311,12 +333,12 @@ export function Btn({
   secondary?: boolean;
   small?: boolean;
   disabled?: boolean;
-  tone?: "dark" | "accent";
 }) {
   const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
   const [pressed, setPressed] = useState(false);
   const reduced = useReducedMotion();
+  const contentColor = secondary ? colors.dark : colors.accentInk;
   return (
     <Pressable
       accessibilityRole="button"
@@ -331,7 +353,6 @@ export function Btn({
       <ButtonSurface
         style={[
           s.button,
-          tone === "accent" && !secondary && s.accentButton,
           secondary && s.secondary,
           small && s.smallButton,
           {
@@ -347,14 +368,14 @@ export function Btn({
           <Icon
             name={icon}
             size={small ? 16 : 18}
-            color={secondary ? colors.accent : "#fff"}
+            color={contentColor}
           />
         )}
         <Text
           style={[
             s.buttonText,
             small && s.smallButtonText,
-            secondary && { color: colors.accent },
+            { color: contentColor },
           ]}
         >
           {label}
@@ -372,7 +393,6 @@ export function Field({
   numeric = false,
   prefix,
   error,
-  helper,
   optional = false,
   required = false,
   onBlur,
@@ -393,7 +413,6 @@ export function Field({
   numeric?: boolean;
   prefix?: string;
   error?: string;
-  helper?: string;
   optional?: boolean;
   required?: boolean;
   onBlur?: () => void;
@@ -409,6 +428,7 @@ export function Field({
 }) {
   const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
+  const reduced = useReducedMotion();
   const [focused, setFocused] = useState(false);
   const handleChange = (text: string) => {
     set(numeric ? sanitizeDecimalInput(text) : text);
@@ -422,11 +442,16 @@ export function Field({
         </Text>
         {optional && <Text style={s.optionalTag}>Opcional</Text>}
       </View>
-      <View
+      <ButtonSurface
         style={[
           s.fieldControl,
           focused && s.fieldFocused,
           !!error && s.fieldError,
+          {
+            transitionProperty: ["borderColor", "backgroundColor"],
+            transitionDuration: reduced ? "0ms" : "150ms",
+            transitionTimingFunction: EASE_OUT_CSS,
+          },
         ]}
       >
         {prefix && <Text style={s.prefix}>{prefix}</Text>}
@@ -465,12 +490,8 @@ export function Field({
             </Pressable>
           )}
         </View>
-      </View>
-      {error ? (
-        <FieldError message={error} />
-      ) : helper ? (
-        <Text style={s.smallLabel}>{helper}</Text>
-      ) : null}
+      </ButtonSurface>
+      <FieldError message={error} />
     </View>
   );
 }
@@ -505,13 +526,17 @@ const createStyles = (C: ThemeColors) =>
       paddingVertical: 14,
       paddingHorizontal: 18,
     },
-    accentButton: { backgroundColor: C.accentSolid },
-    secondary: { backgroundColor: C.fill },
+    secondary: {
+      backgroundColor: C.surface,
+      borderWidth: 1,
+      borderColor: C.border,
+    },
     buttonText: {
-      color: "#fff",
-      fontSize: 17,
+      color: C.accentInk,
+      fontSize: 16,
+      fontFamily: FONTS.semibold,
       fontWeight: "600",
-      letterSpacing: -0.4,
+      letterSpacing: -0.3,
     },
     fieldControl: {
       flexDirection: "row",
@@ -561,45 +586,30 @@ const createStyles = (C: ThemeColors) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 5,
-      paddingHorizontal: 12,
+      paddingHorizontal: 13,
       minHeight: 36,
       borderRadius: 999,
-      backgroundColor: C.fill,
+      backgroundColor: C.surface,
+      borderWidth: 1,
+      borderColor: C.border,
       justifyContent: "center",
     },
-    chipSelected: { backgroundColor: C.accentSolid },
+    chipSelected: {
+      backgroundColor: C.accentSolid,
+      borderColor: C.accentSolid,
+    },
     chipPressed: { opacity: 0.72 },
     chipText: {
       fontSize: 13,
+      fontFamily: FONTS.semibold,
       fontWeight: "600",
       color: C.dark,
       fontVariant: ["tabular-nums"],
     },
-    chipTextSelected: { color: "#fff" },
-    pill: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 5,
-      paddingHorizontal: 9,
-      paddingVertical: 4,
-      borderRadius: 999,
-      backgroundColor: C.wash,
-      alignSelf: "flex-start",
-    },
-    pillAccent: { backgroundColor: C.accentSoft },
-    pillGreen: { backgroundColor: C.greenSoft },
-    pillDot: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
-      backgroundColor: C.secondary,
-    },
-    pillText: { fontSize: 11, fontWeight: "600", color: C.secondary },
+    chipTextSelected: { color: C.accentInk },
     iconBtn: {
       alignItems: "center",
       justifyContent: "center",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.border,
     },
     imageFallback: {
       alignItems: "center",

@@ -40,20 +40,12 @@ import { initials } from "@/utils/format";
 import { useEffect, useState } from "react";
 import {
   Alert,
-  Platform,
   StyleSheet,
   Switch,
   Text,
   TextInput,
   View,
 } from "react-native";
-
-const PROVIDER_LABELS = { google: "Google", apple: "Apple" } as const;
-
-const providerLabel = (provider: string) =>
-  provider in PROVIDER_LABELS
-    ? PROVIDER_LABELS[provider as keyof typeof PROVIDER_LABELS]
-    : "Correo";
 
 export function ProfileForm({
   onComplete,
@@ -155,12 +147,6 @@ export function ProfileForm({
     if (deletingAccount || signingOut) return;
     const message =
       "Se eliminarán permanentemente tu cuenta, tus productos, clientes, apartados y abonos. Esta acción no se puede deshacer.";
-    if (Platform.OS === "web") {
-      if (typeof window !== "undefined" && window.confirm(message)) {
-        void executeDeleteAccount();
-      }
-      return;
-    }
     Alert.alert("¿Eliminar cuenta?", message, [
       { text: "Cancelar", style: "cancel" },
       {
@@ -209,15 +195,11 @@ export function ProfileForm({
           {displayName}
         </Text>
         {session && <Text style={s.email}>{session.user.email}</Text>}
-        {session && (
-          <Text style={s.provider}>
-            Cuenta activa · {providerLabel(session.user.provider)}
-          </Text>
-        )}
       </View>
 
+
       <View style={s.section}>
-        <GroupedSection header="Negocio">
+        <GroupedSection>
           <GroupedField label="Negocio" required>
             <TextInput
               accessibilityLabel="Nombre de tu negocio"
@@ -245,51 +227,37 @@ export function ProfileForm({
         {dirty && <Btn label="Guardar cambios" onPress={saveProfile} />}
       </View>
 
-      <GroupedSection
-        header="Apariencia"
-        footer="Elige tema claro, oscuro o sigue la configuración del sistema."
-      >
+      <GroupedSection header="Apariencia">
         <ThemePicker
           value={themePreference}
           onChange={setThemePreference}
         />
       </GroupedSection>
 
-      {session && (
-        <GroupedSection
-          header="Seguridad"
-          footer="Tus apartados se respaldan en la nube automáticamente."
-        >
-          {biometrics.capability.available && (
-            <GroupedRow
-              icon={biometrics.capability.icon}
-              label={`Entrar con ${biometrics.capability.label}`}
-              right={
-                <Switch
-                  accessibilityLabel={`Entrar con ${biometrics.capability.label}`}
-                  value={biometrics.enabled}
-                  disabled={togglingBio}
-                  onValueChange={(val) => void handleToggleBiometrics(val)}
-                  trackColor={{ false: colors.fill, true: colors.accent }}
-                  thumbColor="#fff"
-                />
-              }
-            />
-          )}
-          <GroupedRow icon="cloud-done" label="Respaldo en la nube" value="Activo" />
+      {session && biometrics.capability.available && (
+        <GroupedSection>
+          <GroupedRow
+            label={`Entrar con ${biometrics.capability.label}`}
+            right={
+              <Switch
+                accessibilityLabel={`Entrar con ${biometrics.capability.label}`}
+                value={biometrics.enabled}
+                disabled={togglingBio}
+                onValueChange={(val) => void handleToggleBiometrics(val)}
+                trackColor={{ false: colors.fill, true: colors.green }}
+                thumbColor="#fff"
+              />
+            }
+          />
         </GroupedSection>
       )}
 
-      <GroupedSection header="Soporte">
+      <GroupedSection>
         <GroupedRow
-          icon="help-buoy"
-          iconColor={colors.secondary}
           label="Ayuda"
           onPress={onHelp}
         />
         <GroupedRow
-          icon="shield-checkmark-outline"
-          iconColor={colors.secondary}
           label="Política de privacidad"
           onPress={onPrivacyPolicy}
         />
@@ -298,8 +266,6 @@ export function ProfileForm({
       {session && (
         <GroupedSection>
           <GroupedRow
-            icon="log-out-outline"
-            iconColor={colors.danger}
             label={signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
             danger
             chevron={false}
@@ -310,8 +276,6 @@ export function ProfileForm({
             }
           />
           <GroupedRow
-            icon="trash-outline"
-            iconColor={colors.danger}
             label={deletingAccount ? "Eliminando cuenta…" : "Eliminar cuenta"}
             danger
             chevron={false}
@@ -338,7 +302,7 @@ const createStyles = (C: ThemeColors) =>
       justifyContent: "center",
       marginBottom: 10,
     },
-    initials: { fontSize: 30, fontWeight: "600", color: "#fff" },
+    initials: { fontSize: 30, fontWeight: "600", color: C.accentInk },
     name: {
       fontSize: 22,
       fontWeight: "700",
@@ -351,5 +315,4 @@ const createStyles = (C: ThemeColors) =>
       color: C.secondary,
       textAlign: "center",
     },
-    provider: { fontSize: 13, color: C.muted, paddingTop: 2 },
   });

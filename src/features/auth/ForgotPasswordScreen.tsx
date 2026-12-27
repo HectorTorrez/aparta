@@ -1,9 +1,9 @@
-import { Btn, Field, Icon } from "@/components/ui";
+import { Btn, Field } from "@/components/ui";
 import { validateForgotPasswordEmail } from "@/domain/auth";
 import { EMAIL_MAX } from "@/domain/limits";
 import { errorFeedback, successFeedback } from "@/services/feedback";
 import { useAuthActions } from "@/state/AuthProvider";
-import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
+import { useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
 import type { ThemeColors } from "@/theme";
 import { router } from "expo-router";
@@ -16,7 +16,6 @@ const backToLogin = () => router.back();
 export function ForgotPasswordScreen() {
   const auth = useAuthActions();
   const notify = useNotify();
-  const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
   const [email, setEmail] = useState("");
   const [touched, setTouched] = useState(false);
@@ -56,16 +55,12 @@ export function ForgotPasswordScreen() {
       <AuthShell
         showBrand={false}
         title="Correo enviado"
-        subtitle="Si existe una cuenta con ese correo, recibirás instrucciones para restablecer tu contraseña."
+        subtitle="Si hay una cuenta con este correo, recibirás un enlace para crear una nueva contraseña."
       >
         <View style={s.successCard}>
-          <View style={s.successIcon}>
-            <Icon name="mail-open-outline" size={28} color={colors.green} />
-          </View>
           <Text style={s.sentEmail}>{email.trim().toLowerCase()}</Text>
           <Btn
             label="Volver a iniciar sesión"
-            tone="accent"
             onPress={backToLogin}
           />
           <Btn
@@ -82,8 +77,8 @@ export function ForgotPasswordScreen() {
   return (
     <AuthShell
       showBrand={false}
-      title="Recupera tu acceso"
-      subtitle="Ingresa el correo con el que te registraste y te enviaremos un enlace para crear una nueva contraseña."
+      title="Recupera tu contraseña"
+      subtitle="Te enviaremos un enlace para crear una nueva."
     >
       <View style={s.card}>
         <Field
@@ -104,8 +99,7 @@ export function ForgotPasswordScreen() {
           onBlur={() => setTouched(true)}
         />
         <Btn
-          label={busy ? "Enviando…" : "Enviar instrucciones"}
-          tone="accent"
+          label={busy ? "Enviando…" : "Enviar enlace"}
           disabled={busy}
           onPress={() => void submit()}
         />
@@ -127,15 +121,6 @@ const createStyles = (C: ThemeColors) =>
     borderRadius: 14,
     padding: 24,
     gap: 14,
-  },
-  successIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: C.greenSoft,
-    alignItems: "center",
-    justifyContent: "center",
-    alignSelf: "center",
   },
   sentEmail: {
     fontSize: 15,

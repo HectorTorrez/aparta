@@ -1,0 +1,285 @@
+import { buildReport, buildReportSummary, REPORT_PERIOD_LABELS, REPORT_PERIODS, type ClientStat, type Report } from "@domain/reports";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { today } from "@utils/dates";
+import { count, money } from "@utils/format";
+import { Copy } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { Button, ButtonLink, Card, cx, DetailRow, EmptyState, MoneyAmount, PageHeader, ProductThumb, SectionTitle, Segmented } from "@/components/ui";
+import { CollectionChart } from "@/features/reports/CollectionChart";
+import { copyText } from "@/lib/browser";
+import { reportSearch } from "@/lib/search";
+import { useProductIndex, useStoreData } from "@/queries/store";
+
+export const Route = createFileRoute("/_panel/reportes")({
+  validateSearch: reportSearch,
+  head: () => ({ meta: [{ title: "Reportes · Aparta" }] }),
+  component: Reports,
+});
+
+function deltaText(delta: number) {
+  if (delta > 0) return `${count(delta)}% más que el periodo anterior`;
+  if (delta < 0) return `${count(-delta)}% menos que el periodo anterior`;
+  return "Igual que el periodo anterior";
+}
+
+const reservationsText = (value: number) =>
+  `${count(value)} ${value === 1 ? "apartado" : "apartados"}`;
+
+function Reports() {
+  const store = useStoreData();
+  const products = useProductIndex();
+  const { periodo = "30d" } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const day = today();
+  const report = useMemo(
+    () => buildReport(store, day, periodo, products),
+    [store, day, periodo, products],
+  );
+
+  if (!report.hasAnyData)
+    return (
+      <>
+        <PageHeader title="Reportes" />
+        <EmptyState
+          title="Aún no hay ventas que reportar"
+          body="Aquí verás cuánto cobras, qué productos se apartan más y quién te debe."
+        >
+          {store.products.length > 0 ? (
+            <ButtonLink to="/apartados/nuevo">Crear apartado</ButtonLink>
+          ) : (
+            <ButtonLink to="/productos/nuevo">Agregar producto</ButtonLink>
+          )}
+        </EmptyState>
+      </>
+    );
+
+  const { periodSummary: summary } = report;
+  const delta = summary.collectedDeltaPercent;
+  return (
+    <>
+      <PageHeader title="Reportes">
+        <Segmented
+          label="Periodo"
+          options={REPORT_PERIODS}
+          value={periodo}
+          labels={REPORT_PERIOD_LABELS}
+          onChange={(next) =>
+            void navigate({ search: { periodo: next }, replace: true })
+          }
+        />
+      </PageHeader>
+      <div className="grid gap-6">
+        <Card className="sm:p-8">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="font-medium text-ink-soft">Cobrado</p>
+              <MoneyAmount
+                value={summary.collected}
+                className="mt-1 block text-5xl"
+              />
+            </div>
+            <Button
+              variant="secondary"
+              onClick={() =>
+                void copyText(
+                  buildReportSummary(store.name, report, day),
+                  "Reporte copiado.",
+                )
+              }
+            >
+              <Copy size={18} aria-hidden /> Copiar
+            </Button>
+          </div>
+          <div className="mt-3 mb-6 text-[0.9375rem] text-ink-soft">
+            {delta !== null && (
+              <p className={cx(delta > 0 && "text-good", delta < 0 && "text-bad")}>
+                {deltaText(delta)}
+              </p>
+            )}
+            {summary.reservationsCreated > 0 && (
+              <p>
+                Vendiste {money(summary.soldTotal)} en{" "}
+                {reservationsText(summary.reservationsCreated)}
+              </p>
+            )}
+          </div>
+          {summary.collected > 0 ? (
+            <CollectionChart series={report.series} />
+          ) : (
+            <p className="rounded-xl bg-page p-6 text-center text-ink-soft">
+              No hay abonos en este periodo.
+            </p>
+          )}
+        </Card>
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <Portfolio report={report} />
+          <Inventory report={report} />
+          <TopProducts report={report} />
+          <Categories report={report} />
+          <ClientRanking report={report} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ReportCard({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <Card>
+      <SectionTitle>{title}</SectionTitle>
+      <div className="mt-2">{children}</div>
+    </Card>
+  );
+}
+
+function Portfolio({ report: { portfolio } }: { report: Report }) {
+  if (portfolio.totalPending <= 0 && portfolio.readyCount === 0) return null;
+  return (
+    <ReportCard title="Pendiente hoy">
+      <dl>
+        <DetailRow label="Por cobrar">{money(portfolio.totalPending)}</DetailRow>
+        {portfolio.overdueCount > 0 && (
+          <DetailRow label="Vencido">
+            <span className="text-bad">{money(portfolio.overduePending)}</span>
+          </DetailRow>
+        )}
+        {portfolio.readyCount > 0 && (
+          <DetailRow label="Para entregar">
+            <Link
+              to="/apartados"
+              search={{ filtro: "Pagados" }}
+              className="underline underline-offset-4"
+            >
+              {reservationsText(portfolio.readyCount)}
+            </Link>
+          </DetailRow>
+        )}
+      </dl>
+    </ReportCard>
+  );
+}
+
+function Inventory({ report: { inventory } }: { report: Report }) {
+  if (inventory.productCount === 0) return null;
+  return (
+    <ReportCard title="Catálogo">
+      <dl>
+        <DetailRow label="Valor de tus productos">
+          {money(inventory.estimatedValue)}
+        </DetailRow>
+        {inventory.outOfStockCount > 0 && (
+          <DetailRow label="Agotados">
+            <Link
+              to="/productos"
+              search={{ disponibilidad: "Agotados" }}
+              className="underline underline-offset-4"
+            >
+              {count(inventory.outOfStockCount)}
+            </Link>
+          </DetailRow>
+        )}
+        {inventory.lowStockCount > 0 && (
+          <DetailRow label="Por agotarse">
+            {count(inventory.lowStockCount)}
+          </DetailRow>
+        )}
+      </dl>
+    </ReportCard>
+  );
+}
+
+function TopProducts({ report: { topProducts } }: { report: Report }) {
+  if (topProducts.length === 0) return null;
+  return (
+    <ReportCard title="Productos más apartados">
+      <ul>
+        {topProducts.map((product) => (
+          <li
+            key={product.productId}
+            className="flex items-center gap-3 border-t border-line py-3 first:border-t-0"
+          >
+            <ProductThumb src={product.image} />
+            <div className="min-w-0 grow">
+              <p className="truncate font-medium">{product.name}</p>
+              <p className="text-sm text-ink-soft">
+                {reservationsText(product.reservationsCount)}
+              </p>
+            </div>
+            <p className="font-semibold tabular-nums">
+              {money(product.totalSold)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </ReportCard>
+  );
+}
+
+function Categories({ report: { categories } }: { report: Report }) {
+  if (categories.length === 0) return null;
+  return (
+    <ReportCard title="Ventas por categoría">
+      <dl>
+        {categories.map((item) => (
+          <DetailRow key={item.category} label={item.category}>
+            {money(item.totalSold)}
+          </DetailRow>
+        ))}
+      </dl>
+    </ReportCard>
+  );
+}
+
+const CLIENT_TABS = ["Más abonan", "Con saldo"] as const;
+type ClientTab = (typeof CLIENT_TABS)[number];
+
+function ClientRanking({ report }: { report: Report }) {
+  const [tab, setTab] = useState<ClientTab>("Más abonan");
+  if (report.topClients.length === 0 && report.topDebtors.length === 0)
+    return null;
+  const paying = tab === "Más abonan";
+  const rows: ClientStat[] = paying ? report.topClients : report.topDebtors;
+  return (
+    <ReportCard title="Clientes">
+      <Segmented
+        label="Orden de clientes"
+        options={CLIENT_TABS}
+        value={tab}
+        onChange={setTab}
+      />
+      {rows.length === 0 ? (
+        <p className="py-6 text-center text-ink-soft">
+          {paying
+            ? "Sin actividad de clientes en este periodo."
+            : "Todos tus clientes están al corriente."}
+        </p>
+      ) : (
+        <ul className="mt-2">
+          {rows.map((client) => (
+            <li
+              key={client.key}
+              className="flex items-center justify-between gap-4 border-t border-line py-3 first:border-t-0"
+            >
+              <Link
+                to="/clientes/$key"
+                params={{ key: client.key }}
+                className="min-w-0 truncate font-medium hover:underline"
+              >
+                {client.name}
+              </Link>
+              <span className="font-semibold tabular-nums">
+                {money(paying ? client.paid : client.pending)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </ReportCard>
+  );
+}

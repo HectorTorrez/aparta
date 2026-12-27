@@ -1,20 +1,17 @@
-import { GroupedRow, GroupedSection } from "@/components/grouped";
+import { SPRING_PULSE } from "@/components/motion";
+import { SuccessBadge } from "@/components/SuccessBadge";
+import { QueryErrorState, QueryLoadingState } from "@/components/QueryState";
 import {
   Btn,
   Chip,
   FieldError,
+  Icon,
+  PressableScale,
   ProductImage,
-  RequiredMark,
 } from "@/components/ui";
 import { balance, createPayment } from "@/domain/reservations";
+import type { Payment, Reservation } from "@/domain/types";
 import { validatePayment, validatePaymentField } from "@/domain/validation";
-import {
-  errorFeedback,
-  selectionFeedback,
-  successFeedback,
-} from "@/services/feedback";
-import { openWhatsAppReminder } from "@/services/whatsapp";
-import { QueryErrorState, QueryLoadingState } from "@/components/QueryState";
 import { useProductIndex } from "@/queries/productQueries";
 import { EMPTY_PROFILE, useProfileQuery } from "@/queries/profileQueries";
 import { extractErrorMessage } from "@/queries/queryState";
@@ -22,33 +19,47 @@ import {
   useRecordPaymentMutation,
   useReservationQuery,
 } from "@/queries/reservationQueries";
+import {
+  errorFeedback,
+  selectionFeedback,
+  successFeedback,
+} from "@/services/feedback";
+import { shareReservationSummary } from "@/services/reservationSummary";
+import { openWhatsAppReminder } from "@/services/whatsapp";
 import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
-import type { ThemeColors } from "@/theme";
-import { dateLabel, today } from "@/utils/dates";
+import { FONTS, type ThemeColors } from "@/theme";
+import { today } from "@/utils/dates";
 import { fitFontSize, money } from "@/utils/format";
 import {
+  applyKeypadKey,
   formatAmountInput,
   parseAmount,
   quickPaymentAmounts,
   roundCents,
-  sanitizeDecimalInput,
 } from "@/utils/numbers";
 import { router } from "expo-router";
 import { useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ReceiptCard } from "./ReceiptCard";
 
 const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
+
+const KEYPAD_ROWS = [
+  ["1", "2", "3"],
+  ["4", "5", "6"],
+  ["7", "8", "9"],
+  [".", "0", "backspace"],
+] as const;
 
 export function PaymentSheet({ reservationId }: { reservationId: string }) {
   const reservationQuery = useReservationQuery(reservationId);
@@ -58,11 +69,25 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
   const notify = useNotify();
   const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
+  const reduced = useReducedMotion();
   const insets = useSafeAreaInsets();
+  const amountScale = useSharedValue(1);
+  const amountShake = useSharedValue(0);
+  const amountMotion = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: amountShake.get() },
+      { scale: amountScale.get() },
+    ],
+  }));
   const [amount, setAmount] = useState("");
   const [touched, setTouched] = useState(false);
   const [sendReceipt, setSendReceipt] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [confirmed, setConfirmed] = useState<{
+    reservation: Reservation;
+    payment: Payment;
+    settled: boolean;
+  } | null>(null);
 
   const store = profile ?? EMPTY_PROFILE;
   const r = reservationQuery.data;
@@ -92,10 +117,48 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
   const error = touched ? validatePaymentField(amount, r) : undefined;
   const choices = [...quickPaymentAmounts(remaining)];
 
+  const triggerPulse = () => {
+    if (reduced) return;
+    amountScale.set(1.045);
+    amountScale.set(withSpring(1, SPRING_PULSE));
+  };
+
+  const triggerShake = () => {
+    if (reduced) return;
+    amountShake.set(
+      withSequence(
+        withTiming(-8, { duration: 45 }),
+        withTiming(7, { duration: 45 }),
+        withTiming(-4, { duration: 40 }),
+        withTiming(0, { duration: 40 }),
+      ),
+    );
+  };
+
   const pick = (value: number) => {
     selectionFeedback();
+    triggerPulse();
     setAmount(formatAmountInput(value));
     setTouched(true);
+  };
+
+  const pressKey = (key: string) => {
+    const next = applyKeypadKey(amount, key);
+    if (next === amount) {
+      errorFeedback();
+      triggerShake();
+      return;
+    }
+    const nextValue = parseAmount(next);
+    if (Number.isFinite(nextValue) && nextValue > remaining) {
+      errorFeedback();
+      triggerShake();
+    } else {
+      selectionFeedback();
+      triggerPulse();
+    }
+    setAmount(next);
+    if (key !== "backspace") setTouched(true);
   };
 
   const submit = async () => {
@@ -104,6 +167,7 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
     const result = validatePayment(amount, r);
     if (!result.ok) {
       errorFeedback();
+      triggerShake();
       return;
     }
     const payment = createPayment(result.value, today(), Date.now());
@@ -114,18 +178,23 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
       setSubmitting(false);
       return;
     }
+    const updatedReservation: Reservation = {
+      ...r,
+      payments: [...r.payments, payment],
+    };
+    const settled = result.value >= remaining;
     successFeedback();
-    notify(
-      result.value >= remaining
-        ? "Apartado liquidado por completo."
-        : "Abono registrado.",
-    );
-    close();
+    setSubmitting(false);
+    setConfirmed({
+      reservation: updatedReservation,
+      payment,
+      settled,
+    });
     if (sendReceipt && r.phone) {
       try {
         await openWhatsAppReminder(
           store.name || "Mi negocio",
-          { ...r, payments: [...r.payments, payment] },
+          updatedReservation,
           product,
         );
       } catch {
@@ -134,26 +203,94 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
     }
   };
 
+  if (confirmed) {
+    const handleSendWhatsApp = async () => {
+      selectionFeedback();
+      try {
+        const opened = await openWhatsAppReminder(
+          store.name || "Mi negocio",
+          confirmed.reservation,
+          product,
+        );
+        if (!opened) {
+          notify("Este apartado no tiene WhatsApp registrado.", "error");
+        }
+      } catch {
+        notify("No pudimos abrir WhatsApp en este dispositivo.", "error");
+      }
+    };
+
+    const handleShareReceipt = () => {
+      selectionFeedback();
+      void shareReservationSummary(
+        store.name || "Mi negocio",
+        confirmed.reservation,
+        product,
+        notify,
+      );
+    };
+
+    return (
+      <View style={s.root}>
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={s.confirmContent}
+        >
+          <View style={s.confirmHead}>
+            <SuccessBadge />
+            <Text style={s.confirmTitle}>
+              {confirmed.settled ? "Apartado liquidado" : "Abono registrado"}
+            </Text>
+          </View>
+
+          <ReceiptCard
+            storeName={store.name || "Mi negocio"}
+            reservation={confirmed.reservation}
+            product={product}
+            latestPayment={confirmed.payment}
+          />
+        </ScrollView>
+
+        <View
+          style={[
+            s.confirmFooter,
+            { paddingBottom: Math.max(insets.bottom, 16) },
+          ]}
+        >
+          {confirmed.reservation.phone ? (
+            <Btn
+              label="Enviar comprobante por WhatsApp"
+              icon="logo-whatsapp"
+              onPress={() => void handleSendWhatsApp()}
+            />
+          ) : (
+            <Btn
+              label="Compartir comprobante"
+              icon="share-outline"
+              onPress={handleShareReceipt}
+            />
+          )}
+          <Btn label="Listo" secondary onPress={close} />
+        </View>
+      </View>
+    );
+  }
+
   if (remaining <= 0) {
     return (
       <View style={s.settledBox}>
         <Text style={s.settledTitle}>Este apartado ya está liquidado</Text>
-        <Text style={s.missing}>No tiene saldo pendiente por cobrar.</Text>
         <Btn label="Volver" secondary onPress={close} />
       </View>
     );
   }
 
+  const displayText = `$${amount || "0"}`;
+  const amountSize = fitFontSize(displayText, 60, 7, 36);
+
   return (
-    <KeyboardAvoidingView
-      style={s.root}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={s.content}
-      >
+    <View style={s.root}>
+      <View style={s.topSection}>
         <View style={s.reservation}>
           <ProductImage uri={product?.image} style={s.photo} />
           <View style={s.reservationText}>
@@ -163,47 +300,34 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
             <Text style={s.meta} numberOfLines={1}>
               {product?.name || "Producto no disponible"}
             </Text>
-            <Text style={s.metaBalance}>Resta {money(remaining)}</Text>
           </View>
+          <Text style={s.balance}>Resta {money(remaining)}</Text>
         </View>
 
         <View style={s.amountBlock}>
-          <Text style={s.amountLabel}>
-            Monto del abono
-            <RequiredMark />
-          </Text>
-          <View style={s.amountRow}>
+          <Animated.View style={[s.amountRow, amountMotion]}>
             <Text
               style={[
                 s.amountText,
-                { fontSize: fitFontSize(`$${amount || "0"}`, 64, 6, 36) },
+                { fontSize: amountSize },
                 !amount && s.placeholder,
               ]}
+              numberOfLines={1}
             >
-              $
+              {displayText}
             </Text>
-            <TextInput
-              accessibilityLabel="Monto del abono"
-              value={amount}
-              onChangeText={(text) => setAmount(sanitizeDecimalInput(text))}
-              onBlur={() => amount.trim() && setTouched(true)}
-              placeholder="0"
-              placeholderTextColor={colors.tertiary}
-              keyboardType="decimal-pad"
-              autoFocus
-              style={[
-                s.amountText,
-                s.amountInput,
-                { fontSize: fitFontSize(`$${amount || "0"}`, 64, 6, 36) },
-              ]}
-            />
-          </View>
+          </Animated.View>
           {error ? (
             <FieldError message={error} />
           ) : (
-            <Text style={s.result}>
+            <Text
+              style={[
+                s.result,
+                after === 0 && s.resultSettled,
+              ]}
+            >
               {after === null
-                ? `Máximo ${money(remaining)}`
+                ? ""
                 : after === 0
                   ? "Queda liquidado"
                   : `Quedará debiendo ${money(after)}`}
@@ -226,84 +350,216 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
             onPress={() => pick(remaining)}
           />
         </View>
-
-        <GroupedSection>
-          <GroupedRow label="Fecha" value={`Hoy, ${dateLabel(today())}`} />
-          {!!r.phone && (
-            <GroupedRow
-              label="Enviar recibo por WhatsApp"
-              right={
-                <Switch
-                  accessibilityLabel="Enviar recibo por WhatsApp"
-                  value={sendReceipt}
-                  onValueChange={setSendReceipt}
-                  trackColor={{ true: "#34C759", false: colors.border }}
-                />
-              }
-            />
-          )}
-        </GroupedSection>
-      </ScrollView>
-      <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <Btn
-          label={
-            submitting || recordPaymentMutation.isPending
-              ? "Registrando…"
-              : valid
-                ? `Registrar ${money(typed)}`
-                : "Registrar abono"
-          }
-          disabled={!valid || submitting || recordPaymentMutation.isPending}
-          onPress={() => void submit()}
-        />
       </View>
-    </KeyboardAvoidingView>
+
+      <View style={s.keypadSection}>
+        {!!r.phone && (
+          <View style={s.receiptRow}>
+              <Text style={s.receiptLabel}>Enviar comprobante por WhatsApp</Text>
+            <Switch
+              accessibilityLabel="Enviar comprobante por WhatsApp"
+              value={sendReceipt}
+              onValueChange={setSendReceipt}
+              trackColor={{ true: colors.green, false: colors.border }}
+            />
+          </View>
+        )}
+
+        <View style={s.keypad}>
+          {KEYPAD_ROWS.map((row, rowIndex) => (
+            <View key={rowIndex} style={s.keypadRow}>
+              {row.map((key) => (
+                <PressableScale
+                  key={key}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    key === "backspace"
+                      ? "Borrar último dígito"
+                      : key === "."
+                        ? "Punto decimal"
+                        : key
+                  }
+                  onPress={() => pressKey(key)}
+                  scale={0.88}
+                  containerStyle={s.keySlot}
+                  style={s.key}
+                >
+                  {key === "backspace" ? (
+                    <Icon name="backspace-outline" size={24} color={colors.dark} />
+                  ) : (
+                    <Text style={s.keyText}>{key}</Text>
+                  )}
+                </PressableScale>
+              ))}
+            </View>
+          ))}
+        </View>
+
+        <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 14) }]}>
+          <Btn
+            label={
+              submitting || recordPaymentMutation.isPending
+                ? "Registrando…"
+                : valid
+                  ? `Registrar ${money(typed)}`
+                  : "Registrar abono"
+            }
+            disabled={!valid || submitting || recordPaymentMutation.isPending}
+            onPress={() => void submit()}
+          />
+        </View>
+      </View>
+    </View>
   );
 }
 
 const createStyles = (C: ThemeColors) =>
   StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.bg },
-  settledBox: {
-    flex: 1,
-    backgroundColor: C.bg,
-    padding: 24,
-    justifyContent: "center",
-    gap: 12,
-  },
-  settledTitle: { fontSize: 22, fontWeight: "700", color: C.dark },
-  missing: { padding: 24, fontSize: 17, color: C.secondary },
-  content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 20 },
-  reservation: { flexDirection: "row", alignItems: "center", gap: 12 },
-  photo: { width: 48, height: 48, borderRadius: 12, backgroundColor: C.wash },
-  reservationText: { flex: 1, minWidth: 0 },
-  client: { fontSize: 17, fontWeight: "600", letterSpacing: -0.4, color: C.dark },
-  meta: { fontSize: 13, color: C.secondary },
-  metaBalance: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: C.accent,
-    fontVariant: ["tabular-nums"],
-  },
-  amountBlock: { alignItems: "center", gap: 6, paddingVertical: 12 },
-  amountLabel: { fontSize: 13, fontWeight: "600", color: C.secondary },
-  amountRow: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
-  amountText: {
-    fontSize: 64,
-    fontWeight: "600",
-    letterSpacing: -2.4,
-    color: C.dark,
-    fontVariant: ["tabular-nums"],
-  },
-  placeholder: { color: C.tertiary },
-  amountInput: {
-    minWidth: 60,
-    maxWidth: 300,
-    padding: 0,
-    textAlign: "left",
-    outlineWidth: 0,
-  },
-  result: { fontSize: 15, fontWeight: "500", color: C.secondary },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, justifyContent: "center" },
-  footer: { paddingHorizontal: 16, paddingTop: 8, backgroundColor: C.bg },
+    root: {
+      flex: 1,
+      backgroundColor: C.bg,
+      justifyContent: "space-between",
+    },
+    topSection: {
+      flex: 1,
+      paddingHorizontal: 16,
+      paddingTop: 12,
+      justifyContent: "space-between",
+      gap: 12,
+    },
+    settledBox: {
+      flex: 1,
+      backgroundColor: C.bg,
+      padding: 24,
+      justifyContent: "center",
+      gap: 12,
+    },
+    settledTitle: {
+      fontSize: 22,
+      fontFamily: FONTS.bold,
+      color: C.dark,
+    },
+    missing: { padding: 24, fontSize: 17, color: C.secondary },
+    reservation: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    photo: { width: 42, height: 42, borderRadius: 10, backgroundColor: C.wash },
+    reservationText: { flex: 1, minWidth: 0, gap: 1 },
+    client: {
+      fontSize: 15,
+      fontFamily: FONTS.semibold,
+      letterSpacing: -0.3,
+      color: C.dark,
+    },
+    meta: { fontSize: 13, color: C.secondary },
+    balance: {
+      fontSize: 15,
+      fontFamily: FONTS.semibold,
+      color: C.dark,
+      fontVariant: ["tabular-nums"],
+    },
+    amountBlock: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+    },
+    amountRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    amountText: {
+      fontFamily: FONTS.bold,
+      fontWeight: "700",
+      letterSpacing: -2.2,
+      color: C.dark,
+      fontVariant: ["tabular-nums"],
+    },
+    placeholder: { color: C.tertiary },
+    result: {
+      minHeight: 20,
+      fontSize: 14,
+      fontFamily: FONTS.medium,
+      color: C.secondary,
+    },
+    resultSettled: { color: C.green },
+    chips: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+      justifyContent: "center",
+      paddingBottom: 6,
+    },
+    keypadSection: {
+      backgroundColor: C.surface,
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
+      paddingTop: 10,
+      paddingHorizontal: 16,
+      gap: 6,
+    },
+    receiptRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 4,
+      paddingBottom: 4,
+    },
+    receiptLabel: {
+      fontSize: 14,
+      fontFamily: FONTS.medium,
+      color: C.secondary,
+    },
+    keypad: {
+      gap: 4,
+    },
+    keypadRow: {
+      flexDirection: "row",
+      gap: 8,
+    },
+    keySlot: {
+      flex: 1,
+    },
+    key: {
+      height: 54,
+      borderRadius: 14,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    keyText: {
+      fontSize: 26,
+      fontFamily: FONTS.semibold,
+      color: C.dark,
+      fontVariant: ["tabular-nums"],
+    },
+    footer: {
+      paddingTop: 6,
+    },
+    confirmContent: {
+      paddingHorizontal: 16,
+      paddingTop: 20,
+      paddingBottom: 24,
+      gap: 20,
+    },
+    confirmHead: {
+      alignItems: "center",
+      gap: 8,
+    },
+    confirmTitle: {
+      fontSize: 24,
+      fontFamily: FONTS.bold,
+      fontWeight: "700",
+      letterSpacing: -0.6,
+      color: C.dark,
+      textAlign: "center",
+    },
+    confirmFooter: {
+      paddingHorizontal: 16,
+      paddingTop: 10,
+      gap: 10,
+      backgroundColor: C.bg,
+    },
   });

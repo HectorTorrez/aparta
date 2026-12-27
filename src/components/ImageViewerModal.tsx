@@ -1,6 +1,18 @@
-import { Icon } from "@/components/ui";
-import { Image, Modal, Pressable, StyleSheet, View } from "react-native";
+import { Icon, PressableScale } from "@/components/ui";
+import {
+  Image,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const closeBlur = {
+  backdropFilter: "blur(16px)",
+} as unknown as ViewStyle;
 
 export function ImageViewerModal({
   uri,
@@ -10,9 +22,14 @@ export function ImageViewerModal({
   onClose: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const topInset =
+    insets.top > 0 ? insets.top : Platform.OS === "ios" ? 52 : 16;
+
+  if (uri === null) return null;
+
   return (
     <Modal
-      visible={uri !== null}
+      visible
       transparent
       animationType="fade"
       statusBarTranslucent
@@ -25,28 +42,29 @@ export function ImageViewerModal({
           onPress={onClose}
           style={s.stage}
         >
-          {uri ? (
-            <Image
-              source={{ uri }}
-              style={s.image}
-              resizeMode="contain"
-              accessibilityLabel="Imagen del producto en pantalla completa"
-            />
-          ) : null}
+          <Image
+            source={{ uri }}
+            style={s.image}
+            resizeMode="contain"
+            accessibilityLabel="Imagen del producto en pantalla completa"
+          />
         </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Cerrar"
-          hitSlop={10}
-          onPress={onClose}
-          style={({ pressed }) => [
-            s.close,
-            { top: insets.top + 12 },
-            pressed && s.closePressed,
-          ]}
+
+        <View
+          pointerEvents="box-none"
+          style={[s.topBar, { paddingTop: topInset + 10 }]}
         >
-          <Icon name="close" size={22} color="#fff" />
-        </Pressable>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar"
+            hitSlop={10}
+            scale={0.92}
+            onPress={onClose}
+            style={[s.close, closeBlur]}
+          >
+            <Icon name="close" size={20} color="#fff" />
+          </PressableScale>
+        </View>
       </View>
     </Modal>
   );
@@ -55,7 +73,7 @@ export function ImageViewerModal({
 const s = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: "#000",
+    backgroundColor: "#0B0B0D",
   },
   stage: {
     flex: 1,
@@ -66,20 +84,21 @@ const s = StyleSheet.create({
     width: "100%",
     height: "100%",
   },
-  close: {
+  topBar: {
     position: "absolute",
-    right: 16,
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(255,255,255,0.22)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.32)",
+    top: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 16,
+    paddingBottom: 20,
+    alignItems: "flex-end",
+  },
+  close: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "rgba(25, 25, 28, 0.72)",
     alignItems: "center",
     justifyContent: "center",
-  },
-  closePressed: {
-    opacity: 0.7,
-    transform: [{ scale: 0.95 }],
   },
 });

@@ -651,3 +651,29 @@ func TestPublicLinkAndPhotoUpload(t *testing.T) {
 		t.Fatalf("expected 404 for invalid upload filename, got %d", travRec.Code)
 	}
 }
+
+type brandedRepo struct {
+	*fakeStoreRepo
+}
+
+func (b brandedRepo) GetPublicSnapshot(context.Context, string) (PublicSnapshotDTO, error) {
+	return PublicSnapshotDTO{
+		Store:       "Tienda Aurora",
+		Brand:       &PublicBrandDTO{LogoURL: "https://api.aparta.app/uploads/logo.jpg", Color: "#2C3E50", Message: "Gracias por tu compra"},
+		Reservation: PublicReservationDTO{ID: "AP-1", Client: "Ana", Total: 10},
+		Product:     PublicProductDTO{Name: "Bolso"},
+	}, nil
+}
+
+func TestPublicReceiptShowsActiveBrand(t *testing.T) {
+	mux := http.NewServeMux()
+	NewHandler(NewService(brandedRepo{newFakeStoreRepo()}), stubTokenVerifier{userID: "u1"}, nil).RegisterRoutes(mux)
+	recorder := httptest.NewRecorder()
+	mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/public/apartados/token", nil))
+	html := recorder.Body.String()
+	for _, expected := range []string{`src="https://api.aparta.app/uploads/logo.jpg"`, `style="background:#2C3E50"`, "Gracias por tu compra"} {
+		if !strings.Contains(html, expected) {
+			t.Fatalf("receipt is missing %q", expected)
+		}
+	}
+}

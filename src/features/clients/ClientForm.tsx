@@ -27,38 +27,23 @@ import {
   EMPTY_RESERVATIONS,
   useReservationsQuery,
 } from "@/queries/reservationQueries";
-import { avatarColor } from "@/screens/avatarColor";
 import { errorFeedback, successFeedback } from "@/services/feedback";
-import { useFixture } from "@/state/fixtureMode";
 import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
 import type { ThemeColors } from "@/theme";
 import { today } from "@/utils/dates";
-import { cleanName, count, initials } from "@/utils/format";
+import { cleanName, count } from "@/utils/format";
 import { storedPhone } from "@/utils/phone";
 import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 
-function clientFormFooter(profile: ClientProfile | undefined): string {
-  if (!profile) {
-    return "El número de teléfono identifica a cada cliente para que no se repitan registros.";
-  }
-  const reservationCount = profile.reservations.length;
-  if (reservationCount === 0) {
-    return "El número de teléfono identifica a cada cliente para evitar duplicados.";
-  }
-  const plural = reservationCount !== 1 ? "s" : "";
-  return `El número de teléfono identifica al cliente para evitar duplicados. Los cambios también se actualizarán en sus ${count(reservationCount)} apartado${plural}.`;
-}
-
-function resolveHeroKey(
-  name: string,
-  phone: string,
+function clientFormFooter(
   profile: ClientProfile | undefined,
-): string {
-  const normalizedPhone = storedPhone(phone);
-  if (normalizedPhone) return phoneClientKey(normalizedPhone);
-  return profile?.key ?? (cleanName(name) || "new-client");
+): string | undefined {
+  const reservationCount = profile?.reservations.length ?? 0;
+  if (reservationCount === 0) return undefined;
+  if (reservationCount === 1) return "El cambio también se verá en su apartado.";
+  return `El cambio también se verá en sus ${count(reservationCount)} apartados.`;
 }
 
 function isFormDirty(
@@ -71,28 +56,6 @@ function isFormDirty(
   }
   return (
     cleanName(name) !== profile.name || storedPhone(phone) !== profile.phone
-  );
-}
-
-function ClientFormHero({
-  name,
-  colorKey,
-}: {
-  name: string;
-  colorKey: string;
-}) {
-  const s = useThemedStyles(createStyles);
-  const cleaned = cleanName(name);
-  const label = cleaned || "Nuevo cliente";
-  return (
-    <View style={s.hero}>
-      <View style={[s.avatar, { backgroundColor: avatarColor(colorKey) }]}>
-        <Text style={s.initials}>{initials(label) || "?"}</Text>
-      </View>
-      <Text style={s.heroName} numberOfLines={1}>
-        {label}
-      </Text>
-    </View>
   );
 }
 
@@ -110,7 +73,6 @@ function ClientFormFields({
   const notify = useNotify();
   const colors = useThemeColors();
   const groupedStyles = useGroupedStyles();
-  const s = useThemedStyles(createStyles);
 
   const [name, setName] = useState(profile?.name ?? "");
   const [phone, setPhone] = useState(() =>
@@ -163,34 +125,29 @@ function ClientFormFields({
   };
 
   const footerText = clientFormFooter(profile);
-  const heroKey = resolveHeroKey(name, phone, profile);
 
   return (
     <>
-      <ClientFormHero name={name} colorKey={heroKey} />
-
-      <View style={s.section}>
-        <GroupedSection header="Datos del cliente" footer={footerText}>
-          <GroupedField label="Nombre" required>
-            <TextInput
-              accessibilityLabel="Nombre del cliente"
-              value={name}
-              onChangeText={setName}
-              maxLength={PERSON_NAME_MAX}
-              placeholder="María López"
-              placeholderTextColor={colors.tertiary}
-              autoCapitalize="words"
-              style={[groupedStyles.input, groupedStyles.inputLeft]}
-            />
-          </GroupedField>
-          <PhoneField
-            variant="row"
-            required
-            value={phone}
-            onChange={setPhone}
+      <GroupedSection footer={footerText}>
+        <GroupedField label="Nombre" required>
+          <TextInput
+            accessibilityLabel="Nombre del cliente"
+            value={name}
+            onChangeText={setName}
+            maxLength={PERSON_NAME_MAX}
+            placeholder="María López"
+            placeholderTextColor={colors.tertiary}
+            autoCapitalize="words"
+            style={[groupedStyles.input, groupedStyles.inputLeft]}
           />
-        </GroupedSection>
-      </View>
+        </GroupedField>
+        <PhoneField
+          variant="row"
+          required
+          value={phone}
+          onChange={setPhone}
+        />
+      </GroupedSection>
 
       <Btn
         label={isEditing ? "Guardar cambios" : "Guardar cliente"}
@@ -208,7 +165,6 @@ export function ClientForm({
   clientKey?: string;
   onComplete: (nextKey: string) => void;
 }) {
-  const fixture = useFixture();
   const s = useThemedStyles(createStyles);
   const clientsQuery = useClientsQuery();
   const reservationsQuery = useReservationsQuery();
@@ -236,7 +192,6 @@ export function ClientForm({
     hasData,
     isEmpty: false,
     fallbackError: "No pudimos cargar los datos del cliente.",
-    ignoreStale: fixture !== "real",
   });
 
   const handleRetry = useCallback(() => {
@@ -281,23 +236,6 @@ export function ClientForm({
 
 const createStyles = (C: ThemeColors) =>
   StyleSheet.create({
-  section: { gap: 8 },
-  hero: { alignItems: "center", gap: 8, paddingTop: 4 },
-  avatar: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  initials: { fontSize: 28, fontWeight: "600", color: "#fff" },
-  heroName: {
-    fontSize: 22,
-    fontWeight: "700",
-    letterSpacing: -0.6,
-    color: C.dark,
-    textAlign: "center",
-  },
   missing: {
     alignItems: "center",
     justifyContent: "center",
