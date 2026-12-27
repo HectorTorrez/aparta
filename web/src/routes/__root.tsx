@@ -10,8 +10,9 @@ import {
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { useEffect, type ReactNode } from "react";
-import { Toaster } from "@/components/Toaster";
+import { Toaster } from "@/components/ui/sonner";
 import { followSystemTheme, themeScript } from "@/features/theme/theme";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import styles from "@/styles.css?url";
 
 const DEVTOOLS = [
@@ -40,10 +41,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 function Root() {
   useEffect(followSystemTheme, []);
   return (
-    <>
+    <TooltipProvider delayDuration={200}>
       <Outlet />
-      <Toaster />
-    </>
+      <Toaster mobileOffset={{ bottom: 96 }} />
+    </TooltipProvider>
   );
 }
 

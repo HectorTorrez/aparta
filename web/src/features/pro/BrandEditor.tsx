@@ -1,7 +1,14 @@
-import { BRAND_COLORS, BRAND_MESSAGE_MAX, isSameBrand, receiptColor, type StoreBrand } from "@domain/billing";
+import {
+  BRAND_MESSAGE_MAX,
+  isSameBrand,
+  type StoreBrand,
+} from "@domain/billing";
 import { useState } from "react";
 import { FieldFrame } from "@/components/form";
-import { Button } from "@/components/ui";
+import { cn } from "cn";
+import { ColorSwatches } from "./ColorSwatches";
+import { Textarea } from "@/components/ui/textarea";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { errorMessage } from "@/lib/errors";
 import { notify } from "@/lib/toast";
 import { usePhotoUpload, useSaveBrand } from "@/queries/billing";
@@ -35,7 +42,12 @@ export function BrandEditor({
     <div className="grid gap-8 md:grid-cols-2">
       <div className="grid content-start gap-5">
         <div className="flex flex-wrap gap-2">
-          <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-wash px-4 text-[0.9375rem] font-semibold hover:bg-line has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
+          <label
+            className={cn(
+              buttonVariants({ variant: "secondary" }),
+              "cursor-pointer has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+            )}
+          >
             {uploading
               ? "Subiendo…"
               : draft.logoUrl
@@ -53,50 +65,28 @@ export function BrandEditor({
             />
           </label>
           {draft.logoUrl && (
-            <Button variant="quiet" onClick={() => update({ logoUrl: "" })}>
+            <Button variant="ghost" onClick={() => update({ logoUrl: "" })}>
               Quitar logo
             </Button>
           )}
         </div>
-        <fieldset>
-          <legend className="mb-2 text-sm font-semibold">Color</legend>
-          <div className="flex flex-wrap gap-1">
-            {BRAND_COLORS.map((color) => (
-              <label
-                key={color.label}
-                title={color.label}
-                className="cursor-pointer rounded-full border-2 border-transparent p-1 has-checked:border-ink has-focus-visible:outline-2"
-              >
-                <input
-                  type="radio"
-                  name="color"
-                  aria-label={color.label}
-                  className="sr-only"
-                  checked={color.value === draft.color}
-                  onChange={() => update({ color: color.value })}
-                />
-                <span
-                  className="block size-9 rounded-full border border-white/20"
-                  style={{ backgroundColor: receiptColor(color.value) }}
-                />
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <ColorSwatches
+          value={draft.color}
+          onChange={(color) => update({ color })}
+        />
         <FieldFrame
           id="mensaje"
           label="Mensaje para tu cliente"
           optional
           hint={`${draft.message.length} de ${BRAND_MESSAGE_MAX}`}
         >
-          <textarea
+          <Textarea
             id="mensaje"
             rows={3}
             maxLength={BRAND_MESSAGE_MAX}
             value={draft.message}
             placeholder="Entregamos de lunes a sábado"
             onChange={(event) => update({ message: event.target.value })}
-            className="w-full rounded-xl border border-control bg-surface px-3.5 py-2.5 text-base placeholder:text-ink-muted"
           />
         </FieldFrame>
         <Button

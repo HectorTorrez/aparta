@@ -1,7 +1,8 @@
 import { validateLoginFields } from "@domain/auth";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { fieldErrors, Form, revalidateAfterSubmit, useAppForm } from "@/components/form";
+import { ButtonLink } from "@/components/ButtonLink";
 import { AuthHeading } from "@/features/AuthHeading";
 import { errorMessage } from "@/lib/errors";
 import { safeReturnPath } from "@/lib/returnPath";
@@ -64,13 +65,13 @@ function Login() {
         </form.AppForm>
       </Form>
       <div className="mt-6 grid justify-items-center gap-1 text-[0.9375rem]">
-        <Link to="/forgot-password" className="p-2.5 font-semibold hover:underline">
+        <ButtonLink to="/forgot-password" variant="link">
           ¿Olvidaste tu contraseña?
-        </Link>
-        <Link to="/register" className="p-2.5 font-semibold hover:underline">
+        </ButtonLink>
+        <ButtonLink to="/register" variant="link">
           Crear cuenta gratis
-        </Link>
-        <p className="mt-3 text-center text-sm text-ink-soft">
+        </ButtonLink>
+        <p className="mt-3 text-center text-sm text-muted-foreground">
           Si creaste tu cuenta con Apple, usa «¿Olvidaste tu contraseña?» con el
           correo que ves en Cuenta para entrar aquí.
         </p>

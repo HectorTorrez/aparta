@@ -27,3 +27,12 @@ export function resolveColorScheme(
   if (preference === "light" || preference === "dark") return preference;
   return systemScheme === "dark" ? "dark" : "light";
 }
+
+export const RESERVATION_CARDS = [
+  "#2B4C9B",
+  "#8E3B5E",
+  "#1F6B52",
+  "#5B4391",
+  "#8A4B2A",
+  "#1F6480",
+] as const;

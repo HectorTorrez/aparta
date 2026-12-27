@@ -2,6 +2,11 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { useDebouncedCallback } from "@tanstack/react-pacer";
 import { Search } from "lucide-react";
 import { useRef } from "react";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 
 const SEARCH_WAIT_MS = 200;
 
@@ -21,22 +26,19 @@ export function SearchField({
   );
   useHotkey("/", () => input.current?.focus());
   return (
-    <label className="relative block min-w-0 grow basis-64">
-      <span className="sr-only">{label}</span>
-      <Search
-        size={18}
-        aria-hidden
-        className="absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-muted"
-      />
-      <input
+    <InputGroup className="w-auto min-w-0 grow basis-64">
+      <InputGroupAddon>
+        <Search aria-hidden />
+      </InputGroupAddon>
+      <InputGroupInput
         ref={input}
         type="search"
+        aria-label={label}
         defaultValue={value}
         placeholder={label}
         aria-keyshortcuts="/"
         onChange={(event) => search(event.target.value)}
-        className="h-11 w-full rounded-xl border border-control bg-surface pr-3 pl-10 text-base placeholder:text-ink-muted"
       />
-    </label>
+    </InputGroup>
   );
 }

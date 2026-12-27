@@ -1,6 +1,6 @@
 # Aparta web
 
-Landing y panel del negocio con TanStack Start y Tailwind CSS. Usa la misma API y las mismas reglas (`../src/domain`, `../src/utils`) que la app móvil.
+Landing y panel del negocio con TanStack Start, Tailwind CSS y shadcn/ui. Usa la misma API y las mismas reglas (`../src/domain`, `../src/utils`) que la app móvil.
 
 ```sh
 pnpm install
@@ -26,6 +26,10 @@ En el API, `WEB_APP_URL` y `PASSWORD_RESET_URL` deben apuntar a esta web. Si `AP
 - `src/routes/`: páginas. `_auth` es para visitantes y `_panel` exige sesión.
 - `src/server/`: funciones de servidor. Son lo único que habla con el API; los tokens viven en una cookie cifrada `httpOnly` y nunca llegan al navegador.
 - `src/queries/`: consultas por dominio (perfil, productos, clientes, apartados) y mutaciones optimistas de TanStack Query. Las claves y la invalidación se comparten con la app desde `../src/queries`.
-- `src/features/`, `src/components/`, `src/lib/`: interfaz y utilidades.
+- `src/components/ui/`: componentes de shadcn/ui (estilo `radix-nova`), adaptados con tamaños táctiles y textos en español. Agrega más con `pnpm dlx shadcn@latest add <componente>` y quita los comentarios que traiga.
+- `src/components/`: piezas propias armadas sobre `ui/` (`ButtonLink`, `Modal`, `DataTable`, `Segmented`, formularios).
+- `src/features/panel/`: navegación, menú de la cuenta, buscador (`⌘K` / `Ctrl+K`) y acciones globales. Desde cualquier pantalla, `usePanelActions()` abre un abono, comparte un apartado o registra una entrega sin cambiar de página.
+- `src/styles.css`: tokens de shadcn (`background`, `card`, `primary`, `muted-foreground`…). Las clases `dark` y `light` fijan un tema en una sección.
+- `src/features/`, `src/lib/`: interfaz por dominio y utilidades.
 
 `pnpm run check` corre tipos y pruebas; `pnpm run build` genera `.output/`.

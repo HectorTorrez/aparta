@@ -70,6 +70,16 @@ export function matchesFilter(
   }
 }
 
+export function countByFilter(
+  reservations: readonly Reservation[],
+): Record<ReservationFilter, number> {
+  const counts = { Todos: 0, "En curso": 0, Pagados: 0, Entregados: 0 };
+  for (const reservation of reservations)
+    for (const filter of RESERVATION_FILTERS)
+      if (matchesFilter(reservation, filter)) counts[filter]++;
+  return counts;
+}
+
 const searchKeys = new WeakMap<
   Reservation,
   { product: Product | undefined; key: string }

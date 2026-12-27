@@ -38,3 +38,6 @@ export function takeProIntent(): boolean {
   sessionStorage.removeItem(PRO_INTENT_KEY);
   return wanted;
 }
+
+export const readSidebarOpen = () =>
+  !document.cookie.split("; ").includes("sidebar_state=false");

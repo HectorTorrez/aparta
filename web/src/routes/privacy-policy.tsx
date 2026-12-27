@@ -44,7 +44,7 @@ function PrivacyPolicy() {
       {SECTIONS.map((section) => (
         <section key={section.title} className="mt-8">
           <h2 className="text-lg font-semibold">{section.title}</h2>
-          <p className="mt-1.5 text-ink-soft">{section.body}</p>
+          <p className="mt-1.5 text-muted-foreground">{section.body}</p>
         </section>
       ))}
     </main>

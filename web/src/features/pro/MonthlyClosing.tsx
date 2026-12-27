@@ -3,7 +3,9 @@ import { today } from "@utils/dates";
 import { count, money } from "@utils/format";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Button, MoneyAmount } from "@/components/ui";
+import { MoneyAmount } from "@/components/display";
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { downloadCsv } from "@/lib/browser";
 import { useProductIndex } from "@/queries/products";
 import { useReservations } from "@/queries/reservations";
@@ -31,11 +33,11 @@ export function MonthlyClosing() {
         <Button
           variant="secondary"
           aria-label="Mes anterior"
-          className="px-3"
+          size="icon"
           disabled={month <= oldestClosingMonth(day)}
           onClick={() => setMonth(shiftMonth(month, -1))}
         >
-          <ChevronLeft size={18} />
+          <ChevronLeft />
         </Button>
         <p aria-live="polite" className="min-w-40 text-center font-semibold">
           {closing.label}
@@ -43,50 +45,50 @@ export function MonthlyClosing() {
         <Button
           variant="secondary"
           aria-label="Mes siguiente"
-          className="px-3"
+          size="icon"
           disabled={month >= currentMonth}
           onClick={() => setMonth(shiftMonth(month, 1))}
         >
-          <ChevronRight size={18} />
+          <ChevronRight />
         </Button>
       </div>
       <div>
-        <p className="text-ink-soft">Cobrado</p>
+        <p className="text-muted-foreground">Cobrado</p>
         <MoneyAmount value={closing.current.collected} className="text-4xl" />
       </div>
-      <table className="w-full text-right tabular-nums">
-        <thead>
-          <tr className="text-sm text-ink-soft">
-            <td />
-            <th scope="col" className="pb-2 font-medium">
+      <Table className="text-right tabular-nums">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableCell />
+            <TableHead scope="col" className="text-right">
               {closing.label}
-            </th>
-            <th scope="col" className="pb-2 pl-3 font-medium">
+            </TableHead>
+            <TableHead scope="col" className="pr-0 text-right">
               {closing.previousLabel}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr className="border-t border-line">
-            <th scope="row" className="py-3 text-left font-normal">
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow>
+            <TableHead scope="row" className="pl-0 font-normal text-foreground">
               Cobrado
-            </th>
-            <td className="font-semibold">{money(closing.current.collected)}</td>
-            <td className="pl-3 text-ink-soft">
+            </TableHead>
+            <TableCell className="font-semibold">{money(closing.current.collected)}</TableCell>
+            <TableCell className="pr-0 text-muted-foreground">
               {money(closing.previous.collected)}
-            </td>
-          </tr>
+            </TableCell>
+          </TableRow>
           {ROWS.map((row) => (
-            <tr key={row.label} className="border-t border-line">
-              <th scope="row" className="py-3 text-left font-normal">
+            <TableRow key={row.label}>
+              <TableHead scope="row" className="pl-0 font-normal text-foreground">
                 {row.label}
-              </th>
-              <td className="font-semibold">{row.value(closing.current)}</td>
-              <td className="pl-3 text-ink-soft">{row.value(closing.previous)}</td>
-            </tr>
+              </TableHead>
+              <TableCell className="font-semibold">{row.value(closing.current)}</TableCell>
+              <TableCell className="pr-0 text-muted-foreground">{row.value(closing.previous)}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
       <div className="flex flex-wrap gap-2">
         <Button
           variant="secondary"
@@ -98,7 +100,7 @@ export function MonthlyClosing() {
             )
           }
         >
-          <Download size={18} aria-hidden /> Abonos del mes
+          <Download aria-hidden /> Abonos del mes
         </Button>
         <Button
           variant="secondary"
@@ -110,7 +112,7 @@ export function MonthlyClosing() {
             )
           }
         >
-          <Download size={18} aria-hidden /> Todos los apartados
+          <Download aria-hidden /> Todos los apartados
         </Button>
       </div>
     </div>

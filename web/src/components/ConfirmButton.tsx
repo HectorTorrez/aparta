@@ -1,6 +1,16 @@
 import { useState } from "react";
-import { Modal } from "./Modal";
-import { Button } from "./ui";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 export function ConfirmButton({
   label,
@@ -29,27 +39,27 @@ export function ConfirmButton({
     setBusy(false);
   };
   return (
-    <>
-      <Button variant="danger" onClick={() => setOpen(true)}>
-        {label}
-      </Button>
-      {open && (
-        <Modal title={title} onClose={() => setOpen(false)}>
-          <p className="text-ink-soft">{body}</p>
-          <div className="mt-6 flex flex-wrap justify-end gap-2">
-            <Button variant="secondary" onClick={() => setOpen(false)}>
-              Volver
-            </Button>
-            <Button
-              className="bg-[#c81e3a] text-white hover:opacity-85"
-              disabled={busy}
-              onClick={() => void confirm()}
-            >
-              {confirmLabel}
-            </Button>
-          </div>
-        </Modal>
-      )}
-    </>
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger asChild>
+        <Button variant="destructive">{label}</Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{body}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Volver</AlertDialogCancel>
+          <Button
+            className="bg-[#c81e3a] text-white hover:bg-[#a3152c]"
+            disabled={busy}
+            onClick={() => void confirm()}
+          >
+            {busy && <Spinner aria-label="Procesando" />}
+            {confirmLabel}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

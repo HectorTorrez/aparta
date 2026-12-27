@@ -1,7 +1,8 @@
 import { validateRegisterFields } from "@domain/auth";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { fieldErrors, Form, revalidateAfterSubmit, useAppForm } from "@/components/form";
+import { ButtonLink } from "@/components/ButtonLink";
 import { AuthHeading } from "@/features/AuthHeading";
 import { errorMessage } from "@/lib/errors";
 import { notify } from "@/lib/toast";
@@ -93,9 +94,9 @@ function Register() {
         </form.AppForm>
       </Form>
       <p className="mt-6 text-center text-[0.9375rem]">
-        <Link to="/login" className="inline-block p-2.5 font-semibold hover:underline">
+        <ButtonLink to="/login" variant="link">
           Ya tengo cuenta
-        </Link>
+        </ButtonLink>
       </p>
     </>
   );

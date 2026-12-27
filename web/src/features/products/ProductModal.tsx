@@ -5,7 +5,9 @@ import { count, money } from "@utils/format";
 import { Minus, Plus } from "lucide-react";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Modal } from "@/components/Modal";
-import { Button, ButtonLink, ProductThumb } from "@/components/ui";
+import { ButtonLink } from "@/components/ButtonLink";
+import { ProductThumb } from "@/components/display";
+import { Button } from "@/components/ui/button";
 import { notify } from "@/lib/toast";
 import { useDeleteProduct, useUpdateStock } from "@/queries/products";
 
@@ -34,8 +36,8 @@ export function ProductModal({
       <p className="text-3xl font-bold tracking-tight tabular-nums">
         {money(product.price)}
       </p>
-      <p className="text-ink-soft">{product.category}</p>
-      <div className="my-5 flex items-center justify-between gap-4 border-y border-line py-3">
+      <p className="text-muted-foreground">{product.category}</p>
+      <div className="my-5 flex items-center justify-between gap-4 border-y border-border py-3">
         <span className="font-medium">Disponibles</span>
         <div className="flex items-center gap-2">
           <Button
@@ -43,9 +45,9 @@ export function ProductModal({
             aria-label="Quitar uno"
             disabled={product.stock <= 0}
             onClick={() => changeStock(-1)}
-            className="px-3"
+            size="icon"
           >
-            <Minus size={18} />
+            <Minus />
           </Button>
           <output className="min-w-12 text-center text-lg font-bold tabular-nums">
             {count(product.stock)}
@@ -55,9 +57,9 @@ export function ProductModal({
             aria-label="Agregar uno"
             disabled={product.stock >= STOCK_MAX}
             onClick={() => changeStock(1)}
-            className="px-3"
+            size="icon"
           >
-            <Plus size={18} />
+            <Plus />
           </Button>
         </div>
       </div>

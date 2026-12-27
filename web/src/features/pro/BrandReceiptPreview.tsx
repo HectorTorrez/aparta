@@ -23,7 +23,7 @@ export function BrandReceiptPreview({
           />
         ) : (
           <span
-            className="grid size-12 shrink-0 place-items-center rounded-xl font-bold text-white"
+            className="grid size-12 shrink-0 place-items-center rounded-xl font-bold text-white transition-colors duration-500"
             style={{ backgroundColor }}
           >
             {initials(storeName)}
@@ -34,7 +34,7 @@ export function BrandReceiptPreview({
           <p className="text-sm text-[#5b5b64]">Apartado de Lucía Pérez</p>
         </div>
       </div>
-      <div className="rounded-2xl p-4.5 text-white" style={{ backgroundColor }}>
+      <div className="rounded-2xl p-4.5 text-white transition-colors duration-500" style={{ backgroundColor }}>
         <p className="text-[0.9375rem] font-semibold">Bolso de cuero</p>
         <p className="mt-2 text-3xl font-bold tracking-tight">$20.00</p>
         <p className="text-sm text-white/85">Pagado $45.00 de $65.00</p>

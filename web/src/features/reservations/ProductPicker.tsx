@@ -4,7 +4,9 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { money } from "@utils/format";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Modal } from "@/components/Modal";
-import { ProductThumb } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ProductThumb } from "@/components/display";
 
 const ROW_HEIGHT = 68;
 
@@ -33,16 +35,16 @@ export function ProductPicker({
   });
   return (
     <Modal title="Elige un producto" onClose={onClose}>
-      <input
+      <Input
         type="search"
         aria-label="Buscar producto o categoría"
         placeholder="Buscar producto o categoría"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        className="mb-3 h-11 w-full rounded-xl border border-control bg-surface px-3.5 text-base placeholder:text-ink-muted"
+        className="mb-3"
       />
       {matches.length === 0 && (
-        <p className="py-8 text-center text-ink-soft">
+        <p className="py-8 text-center text-muted-foreground">
           No hay productos disponibles con ese nombre.
         </p>
       )}
@@ -59,24 +61,24 @@ export function ProductPicker({
                   transform: `translateY(${item.start}px)`,
                 }}
               >
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   onClick={() => onPick(product)}
-                  className="flex h-full w-full items-center gap-3 rounded-xl px-2 text-left hover:bg-wash"
+                  className="size-full justify-start gap-3 px-2 text-left text-base"
                 >
                   <ProductThumb src={product.image} />
                   <span className="min-w-0 grow">
                     <span className="block truncate font-semibold">
                       {product.name}
                     </span>
-                    <span className="text-sm text-ink-soft">
+                    <span className="text-sm font-normal text-muted-foreground">
                       {stockLabel(product.stock)}
                     </span>
                   </span>
                   <span className="font-semibold tabular-nums">
                     {money(product.price)}
                   </span>
-                </button>
+                </Button>
               </li>
             );
           })}

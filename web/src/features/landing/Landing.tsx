@@ -1,29 +1,38 @@
-import { PRO_FEATURES, PRO_PRICING, type BillingCycle } from "@domain/plans";
-import { Link } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
-import { ButtonLink, cx } from "@/components/ui";
-import { BrandReceiptPreview } from "@/features/pro/BrandReceiptPreview";
-import { FeatureList } from "@/features/pro/FeatureList";
-import { PlanPrice } from "@/features/pro/PlanPrice";
-import { rememberProIntent } from "@/lib/browser";
-import { HERO_CARDS, QUESTIONS, SAMPLE_BRAND, STEPS } from "./content";
-
-const FREE_FEATURES = PRO_FEATURES.filter((feature) => feature.freeIncluded);
-const PAID_FEATURES = PRO_FEATURES.filter((feature) => !feature.freeIncluded);
+import { cn } from "cn";
+import type { ReactNode } from "react";
+import { ButtonLink } from "@/components/ButtonLink";
+import { Wordmark } from "@/components/display";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
+import { BrandDemo } from "./BrandDemo";
+import { PANEL_NOTES, QUESTIONS } from "./content";
+import { LandingNav } from "./LandingNav";
+import { PanelPreview } from "./PanelPreview";
+import { PaymentDemo } from "./PaymentDemo";
+import { Pricing } from "./Pricing";
+import { Steps } from "./Steps";
 
 function Band({
   id,
-  wash,
+  raised,
   children,
 }: {
   id?: string;
-  wash?: boolean;
+  raised?: boolean;
   children: ReactNode;
 }) {
   return (
     <section
       id={id}
-      className={cx("scroll-mt-4 py-16 sm:py-24", wash && "bg-wash")}
+      className={cn(
+        "scroll-mt-16 py-18 sm:py-28",
+        raised && "bg-secondary dark:bg-[#131316]",
+      )}
     >
       <div className="mx-auto max-w-6xl px-5">{children}</div>
     </section>
@@ -32,175 +41,141 @@ function Band({
 
 function BandTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">{children}</h2>
-  );
-}
-
-function HeroCards() {
-  return (
-    <div aria-hidden className="relative h-73">
-      {HERO_CARDS.map((card, index) => (
-        <div
-          key={card.client}
-          className="absolute inset-x-0 h-31 rounded-3xl p-5 text-white shadow-[0_-4px_18px_rgb(0_0_0/0.35)]"
-          style={{ top: index * 84, backgroundColor: card.color }}
-        >
-          <div className="flex justify-between gap-3">
-            <div className="min-w-0">
-              <p className="truncate text-lg font-semibold">{card.client}</p>
-              <p className="truncate text-sm text-white/80">{card.product}</p>
-            </div>
-            <div className="text-right">
-              <p className="text-xl font-bold tabular-nums">{card.owed}</p>
-              <p className="text-sm text-white/80">por pagar</p>
-            </div>
-          </div>
-          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/25">
-            <div
-              className="h-full rounded-full bg-white"
-              style={{ width: `${card.ratio * 100}%` }}
-            />
-          </div>
-        </div>
-      ))}
-    </div>
+    <h2 className="max-w-3xl text-3xl font-bold tracking-tight sm:text-5xl">
+      {children}
+    </h2>
   );
 }
 
 function Hero() {
   return (
-    <header className="bg-[#17171a] text-white">
-      <div className="mx-auto max-w-6xl px-5">
-        <nav className="flex items-center justify-between py-5">
-          <span className="text-3xl font-bold tracking-tighter">aparta</span>
-          <Link
-            to="/login"
-            className="-mr-2 rounded-lg px-2 py-3 font-semibold outline-white hover:underline"
-          >
-            Iniciar sesión
-          </Link>
-        </nav>
-        <div className="grid items-center gap-12 pt-8 pb-20 lg:grid-cols-2 lg:gap-16 lg:pt-16 lg:pb-28">
-          <div>
-            <h1 className="text-4xl leading-[1.08] font-bold tracking-tight sm:text-6xl">
-              La cuenta de tus apartados, siempre al día
-            </h1>
-            <p className="mt-5 max-w-lg text-lg text-white/85">
-              Registra abonos, revisa cuánto te deben y envía el saldo a tus
-              clientes por WhatsApp.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <ButtonLink
-                to="/register"
-                variant="inverse"
-                className="px-6 outline-white"
-              >
-                Crear cuenta gratis
-              </ButtonLink>
-              <a
-                href="#precios"
-                className="rounded-lg px-2 py-3 font-semibold outline-white hover:underline"
-              >
-                Ver precios
-              </a>
-            </div>
+    <header className="dark bg-[#17171a] text-foreground">
+      <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pt-12 pb-20 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pt-20 lg:pb-28">
+        <div>
+          <h1 className="text-[2.75rem] leading-[1.04] font-bold tracking-tight sm:text-6xl lg:text-7xl">
+            La cuenta de tus apartados, siempre al día
+          </h1>
+          <p className="mt-6 max-w-lg text-lg text-white/80 sm:text-xl">
+            Registra abonos, revisa cuánto te deben y envía el saldo a tus
+            clientes por WhatsApp.
+          </p>
+          <div className="mt-9 flex flex-wrap gap-3">
+            <ButtonLink to="/register" size="lg">
+              Crear cuenta gratis
+            </ButtonLink>
+            <Button variant="ghost" size="lg" asChild>
+              <a href="#precios">Ver precios</a>
+            </Button>
           </div>
-          <HeroCards />
         </div>
+        <PaymentDemo />
       </div>
     </header>
   );
 }
 
-function Pricing() {
-  const [cycle, setCycle] = useState<BillingCycle>("annual");
+function PanelBand() {
   return (
-    <Band id="precios">
-      <BandTitle>Precios</BandTitle>
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <article className="flex flex-col gap-6 rounded-3xl border border-line bg-surface p-6 sm:p-8">
-          <h3 className="text-2xl font-bold tracking-tight">Gratis</h3>
-          <p className="text-ink-soft">
-            Todo para llevar tus apartados, sin fecha de vencimiento.
-          </p>
-          <FeatureList features={FREE_FEATURES} />
-          <ButtonLink to="/register" variant="secondary" className="mt-auto">
-            Crear cuenta gratis
-          </ButtonLink>
-        </article>
-        <article className="flex flex-col gap-6 rounded-3xl border-2 border-ink bg-surface p-6 sm:p-8">
-          <h3 className="text-2xl font-bold tracking-tight">Pro</h3>
-          <PlanPrice cycle={cycle} onChange={setCycle} />
-          <p className="font-semibold">Todo lo gratis, y además:</p>
-          <FeatureList features={PAID_FEATURES} />
-          <ButtonLink
-            to="/register"
-            className="mt-auto"
-            onClick={rememberProIntent}
-          >
-            Probar {PRO_PRICING.trialDays} días gratis
-          </ButtonLink>
-        </article>
+    <Band>
+      <BandTitle>Abres Aparta y ya sabes qué toca hoy</BandTitle>
+      <dl className="mt-8 mb-12 grid gap-6 md:grid-cols-3">
+        {PANEL_NOTES.map((note) => (
+          <div key={note.title}>
+            <dt className="text-lg font-bold tracking-tight">{note.title}</dt>
+            <dd className="mt-1 text-muted-foreground">{note.body}</dd>
+          </div>
+        ))}
+      </dl>
+      <PanelPreview />
+    </Band>
+  );
+}
+
+function Questions() {
+  return (
+    <Band id="preguntas">
+      <div className="grid gap-8 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
+        <BandTitle>Preguntas</BandTitle>
+        <Accordion
+          type="single"
+          collapsible
+          className="border-y border-input/40"
+        >
+          {QUESTIONS.map((item) => (
+            <AccordionItem
+              key={item.question}
+              value={item.question}
+              className="border-input/40"
+            >
+              <AccordionTrigger>{item.question}</AccordionTrigger>
+              <AccordionContent className="max-w-xl text-muted-foreground">
+                {item.answer}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
       </div>
     </Band>
+  );
+}
+
+function Closing() {
+  return (
+    <footer className="dark bg-[#17171a] text-foreground">
+      <div className="mx-auto max-w-6xl px-5 pt-20 pb-8 sm:pt-28">
+        <div className="flex flex-col items-start gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <h2 className="max-w-2xl text-4xl leading-[1.08] font-bold tracking-tight sm:text-6xl">
+            Empieza con el apartado que tienes pendiente hoy
+          </h2>
+          <ButtonLink to="/register" size="lg">
+            Crear cuenta gratis
+          </ButtonLink>
+        </div>
+        <div className="mt-20 flex flex-wrap items-center justify-between gap-4 border-t border-white/12 pt-6">
+          <Wordmark />
+          <div className="-mx-4 flex flex-wrap">
+            <ButtonLink
+              to="/login"
+              variant="link"
+              className="text-muted-foreground"
+            >
+              Iniciar sesión
+            </ButtonLink>
+            <ButtonLink
+              to="/privacy-policy"
+              variant="link"
+              className="text-muted-foreground"
+            >
+              Política de privacidad
+            </ButtonLink>
+          </div>
+        </div>
+      </div>
+    </footer>
   );
 }
 
 export function Landing() {
   return (
     <>
+      <LandingNav />
       <Hero />
       <main>
-        <Band>
+        <PanelBand />
+        <Band id="como-funciona" raised>
           <BandTitle>Del anticipo a la entrega</BandTitle>
-          <ol className="mt-8 grid gap-8 md:grid-cols-3">
-            {STEPS.map((step) => (
-              <li key={step.title} className="border-t-2 border-ink pt-4">
-                <h3 className="text-lg font-semibold">{step.title}</h3>
-                <p className="mt-1.5 text-ink-soft">{step.body}</p>
-              </li>
-            ))}
-          </ol>
+          <Steps />
         </Band>
-        <Band wash>
-          <div className="grid items-center gap-10 md:grid-cols-2">
-            <div>
-              <BandTitle>Tu cliente ve tu tienda</BandTitle>
-              <p className="mt-4 max-w-lg text-ink-soft">
-                Con Pro, el enlace del apartado lleva tu logo, tu color y un
-                mensaje tuyo. Tu cliente lo abre sin instalar nada.
-              </p>
-            </div>
-            <div className="grid justify-items-center">
-              <BrandReceiptPreview
-                storeName="Tienda Aurora"
-                brand={SAMPLE_BRAND}
-              />
-            </div>
-          </div>
+        <Band id="tu-marca">
+          <BrandDemo />
         </Band>
-        <Pricing />
-        <Band wash>
-          <BandTitle>Preguntas</BandTitle>
-          <dl className="mt-8 grid gap-x-12 gap-y-8 md:grid-cols-2">
-            {QUESTIONS.map((item) => (
-              <div key={item.question}>
-                <dt className="text-lg font-semibold">{item.question}</dt>
-                <dd className="mt-1.5 text-ink-soft">{item.answer}</dd>
-              </div>
-            ))}
-          </dl>
+        <Band id="precios" raised>
+          <BandTitle>Precios</BandTitle>
+          <Pricing />
         </Band>
+        <Questions />
       </main>
-      <footer className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-8">
-        <span className="text-xl font-bold tracking-tighter">aparta</span>
-        <Link
-          to="/privacy-policy"
-          className="py-2.5 text-[0.9375rem] text-ink-soft hover:underline"
-        >
-          Política de privacidad
-        </Link>
-      </footer>
+      <Closing />
     </>
   );
 }

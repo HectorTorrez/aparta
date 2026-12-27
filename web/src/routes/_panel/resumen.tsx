@@ -1,17 +1,37 @@
+import { cn } from "cn";
 import { getOverview } from "@domain/overview";
 import { balance } from "@domain/reservations";
 import type { Reservation } from "@domain/types";
-import { buildWhatsAppReminder, whatsAppUrl } from "@domain/whatsapp";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { dateLabel, longDateLabel, today } from "@utils/dates";
 import { money } from "@utils/format";
-import { Check, Circle } from "lucide-react";
+import { Check, Circle, HandCoins, Plus } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
-import { Button, ButtonLink, Card, cx, MoneyAmount, PageHeader, ProductThumb, SectionTitle } from "@/components/ui";
-import { notify } from "@/lib/toast";
+import { ButtonLink } from "@/components/ButtonLink";
+import {
+  MoneyAmount,
+  PageHeader,
+  ProductThumb,
+  SectionTitle,
+} from "@/components/display";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { RowGroup } from "@/components/RowGroup";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
+import { usePanelActions } from "@/features/panel/panelActions";
+import {
+  ReminderButton,
+  ReservationActions,
+} from "@/features/reservations/ReservationActions";
 import { useProductIndex, useProducts } from "@/queries/products";
-import { useProfile } from "@/queries/profile";
-import { useMarkDelivered, useReservations } from "@/queries/reservations";
+import { useReservations } from "@/queries/reservations";
 
 const SECTION_LIMIT = 5;
 
@@ -21,11 +41,10 @@ export const Route = createFileRoute("/_panel/resumen")({
 });
 
 function Summary() {
-  const { name } = useProfile();
   const reservations = useReservations();
   const catalog = useProducts();
   const products = useProductIndex();
-  const deliver = useMarkDelivered();
+  const { open } = usePanelActions();
   const day = today();
   const overview = useMemo(
     () => getOverview({ reservations }, day),
@@ -40,28 +59,33 @@ function Summary() {
     image: products.get(item.productId)?.image,
     product: products.get(item.productId)?.name ?? "Producto no disponible",
   });
-  const markDelivered = (id: string) =>
-    deliver.mutate(
-      { id, date: day },
-      { onSuccess: () => notify("Entrega registrada.") },
-    );
 
   return (
     <>
-      <PageHeader title="Resumen" />
+      <PageHeader title="Resumen">
+        <Button
+          variant="secondary"
+          onClick={() => open({ kind: "collect" })}
+        >
+          <HandCoins aria-hidden /> Registrar abono
+        </Button>
+        <ButtonLink to="/apartados/nuevo">
+          <Plus aria-hidden /> Nuevo apartado
+        </ButtonLink>
+      </PageHeader>
       <div className="grid gap-8">
         <Link
           to="/apartados"
           search={{ filtro: "En curso" }}
-          className="block rounded-2xl bg-surface p-6 transition-shadow hover:shadow-md sm:p-8"
+          className="dark block rounded-xl bg-[#17171a] p-6 text-foreground ring-1 ring-white/10 transition-colors hover:bg-[#222226] sm:p-8"
         >
-          <p className="font-medium text-ink-soft">Por cobrar</p>
+          <p className="font-medium text-muted-foreground">Por cobrar</p>
           <MoneyAmount
             value={overview.pending}
             className="mt-1 block text-5xl sm:text-6xl"
           />
           {overview.todayCollected > 0 && (
-            <p className="mt-3 font-medium text-good">
+            <p className="mt-3 font-medium text-success">
               Hoy cobraste {money(overview.todayCollected)}
             </p>
           )}
@@ -79,14 +103,12 @@ function Summary() {
             {overview.ready.slice(0, SECTION_LIMIT).map((item) => {
               const { image, product } = describe(item);
               return (
-                <ActionRow key={item.id} item={item} image={image} detail={product}>
-                  <Button
-                    variant="secondary"
-                    onClick={() => markDelivered(item.id)}
-                  >
-                    Entregar
-                  </Button>
-                </ActionRow>
+                <ActionRow
+                  key={item.id}
+                  item={item}
+                  image={image}
+                  detail={product}
+                />
               );
             })}
           </ActionSection>
@@ -100,14 +122,6 @@ function Summary() {
             }
           >
             {overview.overdue.slice(0, SECTION_LIMIT).map((item) => {
-              const reminder = whatsAppUrl(
-                item.phone,
-                buildWhatsAppReminder(
-                  name,
-                  item,
-                  products.get(item.productId),
-                ),
-              );
               return (
                 <ActionRow
                   key={item.id}
@@ -115,50 +129,26 @@ function Summary() {
                   image={describe(item).image}
                   detail={`Debe ${money(balance(item))} desde el ${dateLabel(item.due)}`}
                   alert
-                >
-                  {reminder && (
-                    <ReminderLink href={reminder} client={item.client} />
-                  )}
-                </ActionRow>
+                />
               );
             })}
           </ActionSection>
-          <ActionSection title="Próximas entregas" total={overview.nextDeliveries.length}>
+          <ActionSection
+            title="Próximas entregas"
+            total={overview.nextDeliveries.length}
+          >
             {overview.nextDeliveries.map((item) => (
               <ActionRow
                 key={item.id}
                 item={item}
                 image={describe(item).image}
                 detail={longDateLabel(item.due)}
-              >
-                <ButtonLink
-                  to="/apartados/$id"
-                  params={{ id: item.id }}
-                  search={{ abonar: true }}
-                  variant="secondary"
-                >
-                  Abonar
-                </ButtonLink>
-              </ActionRow>
+              />
             ))}
           </ActionSection>
         </div>
       </div>
     </>
-  );
-}
-
-function ReminderLink({ href, client }: { href: string; client: string }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      aria-label={`Recordar a ${client} por WhatsApp`}
-      className="inline-flex min-h-11 items-center rounded-xl bg-wash px-4 text-[0.9375rem] font-semibold hover:bg-line"
-    >
-      Recordar
-    </a>
   );
 }
 
@@ -184,7 +174,7 @@ function ActionSection({
           </span>
         )}
       </div>
-      <ul className="overflow-hidden rounded-2xl bg-surface">{children}</ul>
+      <RowGroup>{children}</RowGroup>
     </section>
   );
 }
@@ -194,36 +184,36 @@ function ActionRow({
   image,
   detail,
   alert,
-  children,
 }: {
   item: Reservation;
   image?: string;
   detail: string;
   alert?: boolean;
-  children?: ReactNode;
 }) {
   return (
-    <li className="flex items-center gap-3 border-b border-line p-3 pl-4 last:border-b-0">
+    <Item role="listitem" className="flex-nowrap rounded-none">
       <Link
         to="/apartados/$id"
         params={{ id: item.id }}
         className="flex min-w-0 grow items-center gap-3 rounded-lg"
       >
-        <ProductThumb src={image} />
-        <span className="min-w-0">
-          <span className="block truncate font-semibold">{item.client}</span>
-          <span
-            className={cx(
-              "block text-sm",
-              alert ? "text-bad" : "text-ink-soft",
-            )}
-          >
+        <ItemMedia>
+          <ProductThumb src={image} />
+        </ItemMedia>
+        <ItemContent className="min-w-0 gap-0.5">
+          <ItemTitle className="block max-w-full truncate">
+            {item.client}
+          </ItemTitle>
+          <ItemDescription className={cn(alert && "text-destructive")}>
             {detail}
-          </span>
-        </span>
+          </ItemDescription>
+        </ItemContent>
       </Link>
-      {children}
-    </li>
+      <ItemActions>
+        {alert && <ReminderButton reservation={item} />}
+        <ReservationActions reservation={item} />
+      </ItemActions>
+    </Item>
   );
 }
 
@@ -233,34 +223,43 @@ function FirstSteps({ hasProducts }: { hasProducts: boolean }) {
     { title: "Crea un apartado", done: false },
   ];
   return (
-    <Card className="mx-auto mt-6 max-w-md sm:p-8">
-      <h1 className="text-2xl font-bold tracking-tight">
-        Crea tu primer apartado
-      </h1>
-      <p className="mt-2 text-ink-soft">
-        Aquí verás cuánto te deben y qué tienes que entregar.
-      </p>
-      <ol className="my-6 grid gap-3">
-        {steps.map((step) => (
-          <li key={step.title} className="flex items-center gap-3 font-medium">
-            {step.done ? (
-              <Check size={22} className="text-good" aria-label="Listo" />
-            ) : (
-              <Circle size={22} className="text-ink-muted" aria-label="Pendiente" />
-            )}
-            {step.title}
-          </li>
-        ))}
-      </ol>
-      {hasProducts ? (
-        <ButtonLink to="/apartados/nuevo" className="w-full">
-          Crear apartado
-        </ButtonLink>
-      ) : (
-        <ButtonLink to="/productos/nuevo" className="w-full">
-          Agregar producto
-        </ButtonLink>
-      )}
+    <Card className="mx-auto mt-6 max-w-md">
+      <CardContent className="text-base">
+        <h1 className="text-2xl font-bold tracking-tight">
+          Crea tu primer apartado
+        </h1>
+        <p className="mt-2 text-muted-foreground">
+          Aquí verás cuánto te deben y qué tienes que entregar.
+        </p>
+        <ol className="my-6 grid gap-3">
+          {steps.map((step) => (
+            <li
+              key={step.title}
+              className="flex items-center gap-3 font-medium"
+            >
+              {step.done ? (
+                <Check size={22} className="text-success" aria-label="Listo" />
+              ) : (
+                <Circle
+                  size={22}
+                  className="text-muted-foreground"
+                  aria-label="Pendiente"
+                />
+              )}
+              {step.title}
+            </li>
+          ))}
+        </ol>
+        {hasProducts ? (
+          <ButtonLink to="/apartados/nuevo" className="w-full">
+            Crear apartado
+          </ButtonLink>
+        ) : (
+          <ButtonLink to="/productos/nuevo" className="w-full">
+            Agregar producto
+          </ButtonLink>
+        )}
+      </CardContent>
     </Card>
   );
 }

@@ -1,16 +1,31 @@
 import { validateProfile, validateProfileFields } from "@domain/validation";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ConfirmButton } from "@/components/ConfirmButton";
-import { fieldErrors, Form, revalidateAfterSubmit, useAppForm } from "@/components/form";
-import { Button, Card, PageHeader, SectionTitle } from "@/components/ui";
+import {
+  fieldErrors,
+  Form,
+  revalidateAfterSubmit,
+  useAppForm,
+} from "@/components/form";
+import { ButtonLink } from "@/components/ButtonLink";
+import { PageHeader } from "@/components/display";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { ThemePicker } from "@/features/theme/ThemePicker";
+import { useLeavePanel, useSignOut } from "@/hooks/useSignOut";
 import { errorMessage } from "@/lib/errors";
 import { notify } from "@/lib/toast";
 import { useProfile, useSaveProfile } from "@/queries/profile";
 import { sessionQuery } from "@/queries/session";
-import { deleteAccount, logout } from "@/server/auth.functions";
+import { deleteAccount } from "@/server/auth.functions";
 
 export const Route = createFileRoute("/_panel/cuenta")({
   head: () => ({ meta: [{ title: "Cuenta · Aparta" }] }),
@@ -19,23 +34,10 @@ export const Route = createFileRoute("/_panel/cuenta")({
 
 function Account() {
   const { data: user } = useSuspenseQuery(sessionQuery);
-  const queryClient = useQueryClient();
-  const navigate = Route.useNavigate();
-  const endSession = useServerFn(logout);
+  const signOut = useSignOut();
+  const leave = useLeavePanel();
   const removeAccount = useServerFn(deleteAccount);
 
-  const leave = async () => {
-    await navigate({ to: "/", replace: true });
-    queryClient.clear();
-  };
-  const signOut = async () => {
-    try {
-      await endSession();
-      await leave();
-    } catch (cause) {
-      notify(errorMessage(cause, "No pudimos cerrar tu sesión."), "error");
-    }
-  };
   const destroyAccount = async () => {
     try {
       await removeAccount();
@@ -50,16 +52,22 @@ function Account() {
     <div className="mx-auto grid max-w-xl gap-6">
       <PageHeader title="Cuenta" />
       <ProfileForm />
-      <Card className="grid gap-4">
-        <SectionTitle>Apariencia</SectionTitle>
-        <ThemePicker />
+      <Card>
+        <CardHeader>
+          <CardTitle>Apariencia</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ThemePicker />
+        </CardContent>
       </Card>
-      <Card className="grid gap-4">
-        <div>
-          <SectionTitle>Sesión</SectionTitle>
-          <p className="mt-1 break-words text-ink-soft">{user?.email}</p>
-        </div>
-        <div className="flex flex-wrap justify-between gap-2">
+      <Card>
+        <CardHeader>
+          <CardTitle>Sesión</CardTitle>
+          <CardDescription className="text-base break-words">
+            {user?.email}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap justify-between gap-2">
           <Button variant="secondary" onClick={() => void signOut()}>
             Cerrar sesión
           </Button>
@@ -70,14 +78,15 @@ function Account() {
             confirmLabel="Eliminar cuenta"
             onConfirm={destroyAccount}
           />
-        </div>
+        </CardContent>
       </Card>
-      <Link
+      <ButtonLink
         to="/privacy-policy"
-        className="justify-self-center p-2.5 text-ink-soft hover:underline"
+        variant="link"
+        className="justify-self-center text-muted-foreground"
       >
         Política de privacidad
-      </Link>
+      </ButtonLink>
     </div>
   );
 }
@@ -104,19 +113,23 @@ function ProfileForm() {
   });
   return (
     <Card>
-      <Form onSubmit={form.handleSubmit}>
-        <form.AppField name="name">
-          {(field) => (
-            <field.TextField label="Negocio" autoComplete="organization" />
-          )}
-        </form.AppField>
-        <form.AppField name="owner">
-          {(field) => <field.TextField label="Tu nombre" autoComplete="name" />}
-        </form.AppField>
-        <form.AppForm>
-          <form.SubmitButton label="Guardar cambios" busyLabel="Guardando…" />
-        </form.AppForm>
-      </Form>
+      <CardContent>
+        <Form onSubmit={form.handleSubmit}>
+          <form.AppField name="name">
+            {(field) => (
+              <field.TextField label="Negocio" autoComplete="organization" />
+            )}
+          </form.AppField>
+          <form.AppField name="owner">
+            {(field) => (
+              <field.TextField label="Tu nombre" autoComplete="name" />
+            )}
+          </form.AppField>
+          <form.AppForm>
+            <form.SubmitButton label="Guardar cambios" busyLabel="Guardando…" />
+          </form.AppForm>
+        </Form>
+      </CardContent>
     </Card>
   );
 }

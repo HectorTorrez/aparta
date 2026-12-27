@@ -50,11 +50,11 @@ export function CollectionChart({
   const selected = series.find((bucket) => bucket.key === selectedKey);
   return (
     <div>
-      <p className="mb-3 min-h-6 text-ink-soft" aria-live="polite">
+      <p className="mb-3 min-h-6 text-muted-foreground" aria-live="polite">
         {selected ? (
           <>
             {selected.detailLabel}:{" "}
-            <span className="font-semibold text-ink tabular-nums">
+            <span className="font-semibold text-foreground tabular-nums">
               {money(selected.collected)}
             </span>
           </>

@@ -1,13 +1,16 @@
+import { cn } from "cn";
 import { clientProfiles, clientStatusLine, filterProfiles } from "@domain/clients";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { today } from "@utils/dates";
 import { initials, money } from "@utils/format";
 import { formatStoredPhone } from "@utils/phone";
-import { Plus } from "lucide-react";
+import { Plus, UsersRound } from "lucide-react";
 import { useMemo, useState } from "react";
 import { columnsFor, DataTable } from "@/components/DataTable";
 import { SearchField } from "@/components/SearchField";
-import { Button, cx, EmptyState, PageHeader } from "@/components/ui";
+import { EmptyState, PageHeader } from "@/components/display";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ClientModal } from "@/features/clients/ClientModal";
 import { clientSearch } from "@/lib/search";
 import { useClients } from "@/queries/clients";
@@ -36,12 +39,11 @@ const columns = column.columns([
     sortFn: "text",
     cell: ({ row: { original: row } }) => (
       <div className="flex min-w-0 items-center gap-3">
-        <span
-          aria-hidden
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-wash text-sm font-bold"
-        >
-          {initials(row.name)}
-        </span>
+        <Avatar aria-hidden size="lg">
+          <AvatarFallback className="font-bold text-foreground">
+            {initials(row.name)}
+          </AvatarFallback>
+        </Avatar>
         <div className="min-w-0">
           <Link
             to="/clientes/$key"
@@ -50,7 +52,7 @@ const columns = column.columns([
           >
             {row.name}
           </Link>
-          <p className={cx("truncate text-sm", row.overdue ? "text-bad" : "text-ink-soft")}>
+          <p className={cn("truncate text-sm", row.overdue ? "text-destructive" : "text-muted-foreground")}>
             {row.status}
           </p>
         </div>
@@ -70,7 +72,7 @@ const columns = column.columns([
       getValue() > 0 ? (
         <span className="font-semibold">{money(getValue())}</span>
       ) : (
-        <span className="text-ink-soft">Al corriente</span>
+        <span className="text-muted-foreground">Al corriente</span>
       ),
   }),
 ]);
@@ -110,7 +112,7 @@ function Clients() {
     <>
       <PageHeader title="Clientes">
         <Button onClick={() => setAdding(true)}>
-          <Plus size={18} aria-hidden /> Agregar cliente
+          <Plus aria-hidden /> Agregar cliente
         </Button>
       </PageHeader>
       <div className="mb-4 flex">
@@ -136,6 +138,7 @@ function Clients() {
         />
       ) : (
         <EmptyState
+          icon={UsersRound}
           title="Aún no tienes clientes"
           body="Se agregan solos al crear un apartado, o puedes agregarlos aquí."
         >

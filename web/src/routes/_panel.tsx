@@ -1,6 +1,10 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { useState } from "react";
 import { PanelSkeleton } from "@/components/RouteFallbacks";
-import { BottomNav, MobileHeader, Sidebar } from "@/features/PanelNav";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { BottomNav, MobileHeader, PanelSidebar } from "@/features/panel/PanelNav";
+import { PanelActionsProvider } from "@/features/panel/PanelActionsProvider";
+import { readSidebarOpen } from "@/lib/browser";
 import { ensurePanelData } from "@/queries/panel";
 import { sessionQuery } from "@/queries/session";
 
@@ -34,16 +38,19 @@ function PanelPending() {
 }
 
 function PanelLayout() {
+  const [sidebarOpen] = useState(readSidebarOpen);
   return (
-    <div className="lg:flex">
-      <Sidebar />
-      <div className="min-w-0 grow">
-        <MobileHeader />
-        <main className="mx-auto max-w-5xl px-4 pt-5 pb-28 sm:px-8 lg:py-10">
-          <Outlet />
-        </main>
-      </div>
-      <BottomNav />
-    </div>
+    <SidebarProvider defaultOpen={sidebarOpen}>
+      <PanelActionsProvider>
+        <PanelSidebar />
+        <SidebarInset className="min-w-0">
+          <MobileHeader />
+          <div className="mx-auto w-full max-w-5xl px-4 pt-5 pb-28 sm:px-8 lg:py-10">
+            <Outlet />
+          </div>
+        </SidebarInset>
+        <BottomNav />
+      </PanelActionsProvider>
+    </SidebarProvider>
   );
 }

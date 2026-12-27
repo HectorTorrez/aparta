@@ -1,17 +1,20 @@
-import { createStore } from "@tanstack/react-store";
+import { toast } from "sonner";
 
-export type Toast = { id: number; message: string; tone: "info" | "error" };
+const ACTION_DURATION_MS = 10_000;
 
-const VISIBLE_MS = 4500;
-let nextId = 1;
+type ToastLink = { label: string; href: string };
 
-export const toastStore = createStore<Toast[]>([]);
+export function notify(message: string, tone: "info" | "error" = "info") {
+  if (tone === "error") toast.error(message);
+  else toast.success(message);
+}
 
-export const dismissToast = (id: number) =>
-  toastStore.setState((toasts) => toasts.filter((toast) => toast.id !== id));
-
-export function notify(message: string, tone: Toast["tone"] = "info") {
-  const id = nextId++;
-  toastStore.setState((toasts) => [...toasts.slice(-2), { id, message, tone }]);
-  setTimeout(() => dismissToast(id), VISIBLE_MS);
+export function notifyWithLink(message: string, { label, href }: ToastLink) {
+  toast.success(message, {
+    duration: ACTION_DURATION_MS,
+    action: {
+      label,
+      onClick: () => window.open(href, "_blank", "noopener,noreferrer"),
+    },
+  });
 }

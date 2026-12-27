@@ -13,6 +13,7 @@ Expo Router app for iOS and Android, plus a separate web app in `web/`, for mana
 - `keys.ts`, `invalidation.ts`, `queryState.ts`, and `storeLoader.ts` in `src/queries/` are shared with `web/` through `@queries`. Keep them free of React, React Native, and TanStack Query imports, and list any new shared file in `web/Dockerfile` and its `.dockerignore`.
 - Read session, theme, and messages through the narrowest hook: `useAuthSession`, `useAuthReady`, `useAuthActions`, `useThemeColors`, `useThemedStyles`, `useNotify`. Show messages with `useNotify`; only `Toast` reads `useToastMessage`.
 - The native app must not contain prices, purchases, or links to pay. Those live only in `web/`; `tests/native-store-policy.test.ts` enforces it.
+- In `web/`, build UI from the shadcn/ui components in `web/src/components/ui/` and style with their tokens (`bg-card`, `text-muted-foreground`, `border-input`). Do not hand-write buttons, inputs, dialogs, tables, or cards. Links that look like buttons use `ButtonLink` or `ExternalButton`; toasts go through `notify`.
 - Look products up through `useProductIndex()` (a `Map`), never `products.find` inside lists or loops.
 - Long lists use `FlatList` with memoized rows, a module-level `keyExtractor`, a `useCallback` `renderItem`, and `useDeferredValue` for search input.
 - Route handlers that only navigate are defined at module level so they stay referentially stable.

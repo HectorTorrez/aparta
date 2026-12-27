@@ -1,10 +1,28 @@
-import { buildReport, buildReportSummary, REPORT_PERIOD_LABELS, REPORT_PERIODS, type ClientStat, type Report } from "@domain/reports";
+import { cn } from "cn";
+import {
+  buildReport,
+  buildReportSummary,
+  REPORT_PERIOD_LABELS,
+  REPORT_PERIODS,
+  type ClientStat,
+  type Report,
+} from "@domain/reports";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { today } from "@utils/dates";
 import { count, money } from "@utils/format";
 import { Copy } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
-import { Button, ButtonLink, Card, cx, DetailRow, EmptyState, MoneyAmount, PageHeader, ProductThumb, SectionTitle, Segmented } from "@/components/ui";
+import { ButtonLink } from "@/components/ButtonLink";
+import { Segmented } from "@/components/Segmented";
+import {
+  DetailRow,
+  EmptyState,
+  MoneyAmount,
+  PageHeader,
+  ProductThumb,
+} from "@/components/display";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CollectionChart } from "@/features/reports/CollectionChart";
 import { copyText } from "@/lib/browser";
 import { reportSearch } from "@/lib/search";
@@ -81,47 +99,56 @@ function Reports() {
         />
       </PageHeader>
       <div className="grid gap-6">
-        <Card className="sm:p-8">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="font-medium text-ink-soft">Cobrado</p>
-              <MoneyAmount
-                value={summary.collected}
-                className="mt-1 block text-5xl"
-              />
+        <Card>
+          <CardContent>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-base font-medium text-muted-foreground">
+                  Cobrado
+                </p>
+                <MoneyAmount
+                  value={summary.collected}
+                  className="mt-1 block text-5xl"
+                />
+              </div>
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  void copyText(
+                    buildReportSummary(name, report, day),
+                    "Reporte copiado.",
+                  )
+                }
+              >
+                <Copy aria-hidden /> Copiar
+              </Button>
             </div>
-            <Button
-              variant="secondary"
-              onClick={() =>
-                void copyText(
-                  buildReportSummary(name, report, day),
-                  "Reporte copiado.",
-                )
-              }
-            >
-              <Copy size={18} aria-hidden /> Copiar
-            </Button>
-          </div>
-          <div className="mt-3 mb-6 text-[0.9375rem] text-ink-soft">
-            {delta !== null && (
-              <p className={cx(delta > 0 && "text-good", delta < 0 && "text-bad")}>
-                {deltaText(delta)}
+            <div className="mt-3 mb-6 text-base text-muted-foreground">
+              {delta !== null && (
+                <p
+                  className={cn(
+                    delta > 0 && "text-success",
+                    delta < 0 && "text-destructive",
+                  )}
+                >
+                  {deltaText(delta)}
+                </p>
+              )}
+              {summary.reservationsCreated > 0 && (
+                <p>
+                  Vendiste {money(summary.soldTotal)} en{" "}
+                  {reservationsText(summary.reservationsCreated)}
+                </p>
+              )}
+            </div>
+            {summary.collected > 0 ? (
+              <CollectionChart series={report.series} />
+            ) : (
+              <p className="rounded-xl bg-background p-6 text-center text-muted-foreground">
+                No hay abonos en este periodo.
               </p>
             )}
-            {summary.reservationsCreated > 0 && (
-              <p>
-                Vendiste {money(summary.soldTotal)} en{" "}
-                {reservationsText(summary.reservationsCreated)}
-              </p>
-            )}
-          </div>
-          {summary.collected > 0 ? (
-            <CollectionChart series={report.series} />
-          ) : (
-            <p className="rounded-xl bg-page p-6 text-center text-ink-soft">
-              No hay abonos en este periodo.
-            </p>
-          )}
+          </CardContent>
         </Card>
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <Portfolio report={report} />
@@ -144,8 +171,12 @@ function ReportCard({
 }) {
   return (
     <Card>
-      <SectionTitle>{title}</SectionTitle>
-      <div className="mt-2">{children}</div>
+      <CardHeader>
+        <CardTitle role="heading" aria-level={2}>
+          {title}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="-mt-3 text-[0.9375rem]">{children}</CardContent>
     </Card>
   );
 }
@@ -155,10 +186,14 @@ function Portfolio({ report: { portfolio } }: { report: Report }) {
   return (
     <ReportCard title="Pendiente hoy">
       <dl>
-        <DetailRow label="Por cobrar">{money(portfolio.totalPending)}</DetailRow>
+        <DetailRow label="Por cobrar">
+          {money(portfolio.totalPending)}
+        </DetailRow>
         {portfolio.overdueCount > 0 && (
           <DetailRow label="Vencido">
-            <span className="text-bad">{money(portfolio.overduePending)}</span>
+            <span className="text-destructive">
+              {money(portfolio.overduePending)}
+            </span>
           </DetailRow>
         )}
         {portfolio.readyCount > 0 && (
@@ -214,12 +249,12 @@ function TopProducts({ report: { topProducts } }: { report: Report }) {
         {topProducts.map((product) => (
           <li
             key={product.productId}
-            className="flex items-center gap-3 border-t border-line py-3 first:border-t-0"
+            className="flex items-center gap-3 border-t border-border py-3 first:border-t-0"
           >
             <ProductThumb src={product.image} />
             <div className="min-w-0 grow">
               <p className="truncate font-medium">{product.name}</p>
-              <p className="text-sm text-ink-soft">
+              <p className="text-sm text-muted-foreground">
                 {reservationsText(product.reservationsCount)}
               </p>
             </div>
@@ -266,7 +301,7 @@ function ClientRanking({ report }: { report: Report }) {
         onChange={setTab}
       />
       {rows.length === 0 ? (
-        <p className="py-6 text-center text-ink-soft">
+        <p className="py-6 text-center text-muted-foreground">
           {paying
             ? "Sin actividad de clientes en este periodo."
             : "Todos tus clientes están al corriente."}
@@ -276,7 +311,7 @@ function ClientRanking({ report }: { report: Report }) {
           {rows.map((client) => (
             <li
               key={client.key}
-              className="flex items-center justify-between gap-4 border-t border-line py-3 first:border-t-0"
+              className="flex items-center justify-between gap-4 border-t border-border py-3 first:border-t-0"
             >
               <Link
                 to="/clientes/$key"

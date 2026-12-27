@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { clientPayments } from "@domain/clientPayments";
 import { findClientProfile } from "@domain/clients";
 import { describeWalletCard } from "@domain/walletCard";
@@ -6,10 +7,15 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { dateLabel, longDateLabel, today } from "@utils/dates";
 import { firstName, money } from "@utils/format";
 import { formatStoredPhone } from "@utils/phone";
-import { ChevronLeft, MessageCircle, Pencil } from "lucide-react";
+import { MessageCircle, Pencil } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Button, ButtonLink, Card, cx, EmptyState, ProductThumb, SectionTitle } from "@/components/ui";
+import { BackLink } from "@/components/BackLink";
+import { ButtonLink, ExternalButton } from "@/components/ButtonLink";
+import { EmptyState, ProductThumb, SectionTitle } from "@/components/display";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { ClientModal } from "@/features/clients/ClientModal";
+import { RowGroup } from "@/components/RowGroup";
 import { useClients } from "@/queries/clients";
 import { useProductIndex } from "@/queries/products";
 import { useProfile } from "@/queries/profile";
@@ -52,84 +58,85 @@ function ClientDetail() {
     profile.phone,
     buildWhatsAppGreeting(name, firstName(profile.name) || profile.name),
   );
-  const shownPayments = allPayments ? payments : payments.slice(0, PAYMENT_LIMIT);
+  const shownPayments = allPayments
+    ? payments
+    : payments.slice(0, PAYMENT_LIMIT);
 
   return (
     <>
-      <Link
-        to="/clientes"
-        className="mb-3 -ml-1 inline-flex min-h-11 items-center gap-1 font-medium text-ink-soft hover:text-ink"
-      >
-        <ChevronLeft size={18} aria-hidden /> Clientes
-      </Link>
-      <Card className="sm:p-8">
-        <h1 className="text-3xl font-bold tracking-tight break-words">
-          {profile.name}
-        </h1>
-        <p className="mt-1 text-ink-soft">
-          {formatStoredPhone(profile.phone) || "Sin número"}
-          {profile.since && ` · Desde el ${longDateLabel(profile.since)}`}
-        </p>
-        <dl className="mt-6 flex flex-wrap gap-x-12 gap-y-4">
-          <div>
-            <dt className="text-ink-soft">Debe</dt>
-            <dd className="text-4xl font-bold tracking-tight tabular-nums">
-              {money(profile.owed)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-ink-soft">Ha pagado</dt>
-            <dd className="text-4xl font-bold tracking-tight tabular-nums">
-              {money(profile.paid)}
-            </dd>
-          </div>
-        </dl>
-        <div className="mt-6 flex flex-wrap gap-2">
-          <ButtonLink
-            to="/apartados/nuevo"
-            search={{
-              cliente: profile.name,
-              telefono: profile.phone || undefined,
-            }}
-          >
-            Nuevo apartado
-          </ButtonLink>
-          {chat && (
-            <a
-              href={chat}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-wash px-4 text-[0.9375rem] font-semibold hover:bg-line"
+      <BackLink to="/clientes">Clientes</BackLink>
+      <Card>
+        <CardContent>
+          <h1 className="text-3xl font-bold tracking-tight break-words">
+            {profile.name}
+          </h1>
+          <p className="mt-1 text-base text-muted-foreground">
+            {formatStoredPhone(profile.phone) || "Sin número"}
+            {profile.since && ` · Desde el ${longDateLabel(profile.since)}`}
+          </p>
+          <dl className="mt-6 flex flex-wrap gap-x-12 gap-y-4">
+            <div>
+              <dt className="text-muted-foreground">Debe</dt>
+              <dd className="text-4xl font-bold tracking-tight tabular-nums">
+                {money(profile.owed)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-muted-foreground">Ha pagado</dt>
+              <dd className="text-4xl font-bold tracking-tight tabular-nums">
+                {money(profile.paid)}
+              </dd>
+            </div>
+          </dl>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <ButtonLink
+              to="/apartados/nuevo"
+              search={{
+                cliente: profile.name,
+                telefono: profile.phone || undefined,
+              }}
             >
-              <MessageCircle size={18} aria-hidden /> WhatsApp
-            </a>
-          )}
-          <Button variant="secondary" onClick={() => setEditing(true)}>
-            <Pencil size={18} aria-hidden /> Editar
-          </Button>
-        </div>
+              Nuevo apartado
+            </ButtonLink>
+            {chat && (
+              <ExternalButton href={chat} variant="secondary">
+                <MessageCircle aria-hidden /> WhatsApp
+              </ExternalButton>
+            )}
+            <Button variant="secondary" onClick={() => setEditing(true)}>
+              <Pencil aria-hidden /> Editar
+            </Button>
+          </div>
+        </CardContent>
       </Card>
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-2">
         {profile.reservations.length > 0 && (
           <section>
             <SectionTitle>Apartados</SectionTitle>
-            <ul className="mt-3 overflow-hidden rounded-2xl bg-surface">
+            <RowGroup className="mt-3">
               {profile.reservations.map((item) => {
                 const product = products.get(item.productId);
                 const view = describeWalletCard(item, product, day);
                 return (
-                  <li key={item.id} className="border-b border-line last:border-b-0">
+                  <div role="listitem" key={item.id}>
                     <Link
                       to="/apartados/$id"
                       params={{ id: item.id }}
-                      className="flex items-center gap-3 p-3 px-4 hover:bg-wash/50"
+                      className="flex items-center gap-3 p-3 px-4 hover:bg-muted/50"
                     >
                       <ProductThumb src={product?.image} />
                       <span className="min-w-0 grow">
                         <span className="block truncate font-semibold">
                           {view.productName}
                         </span>
-                        <span className={cx("text-sm", view.overdue ? "text-bad" : "text-ink-soft")}>
+                        <span
+                          className={cn(
+                            "text-sm",
+                            view.overdue
+                              ? "text-destructive"
+                              : "text-muted-foreground",
+                          )}
+                        >
                           {view.overdue
                             ? `Venció el ${dateLabel(item.due)}`
                             : view.dueLabel || dateLabel(item.date)}
@@ -139,36 +146,39 @@ function ClientDetail() {
                         {view.owedLabel}
                       </span>
                     </Link>
-                  </li>
+                  </div>
                 );
               })}
-            </ul>
+            </RowGroup>
           </section>
         )}
         {payments.length > 0 && (
           <section>
             <SectionTitle>Abonos</SectionTitle>
-            <ul className="mt-3 overflow-hidden rounded-2xl bg-surface">
+            <RowGroup className="mt-3">
               {shownPayments.map((payment) => (
-                <li
+                <div
+                  role="listitem"
                   key={payment.id}
-                  className="flex items-center justify-between gap-4 border-b border-line px-4 py-3 last:border-b-0"
+                  className="flex items-center justify-between gap-4 px-4 py-3"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-medium">{payment.productName}</p>
-                    <p className="text-sm text-ink-soft">
+                    <p className="truncate font-medium">
+                      {payment.productName}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
                       {dateLabel(payment.date)}
                     </p>
                   </div>
                   <p className="font-semibold tabular-nums">
                     {money(payment.amount)}
                   </p>
-                </li>
+                </div>
               ))}
-            </ul>
+            </RowGroup>
             {payments.length > shownPayments.length && (
               <Button
-                variant="quiet"
+                variant="ghost"
                 className="mt-2"
                 onClick={() => setAllPayments(true)}
               >

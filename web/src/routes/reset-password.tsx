@@ -1,9 +1,10 @@
 import { validateResetPasswordFields } from "@domain/auth";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { fieldErrors, Form, revalidateAfterSubmit, useAppForm } from "@/components/form";
-import { ButtonLink } from "@/components/ui";
+import { ButtonLink } from "@/components/ButtonLink";
+import { AuthShell } from "@/features/AuthShell";
 import { AuthHeading } from "@/features/AuthHeading";
 import { errorMessage } from "@/lib/errors";
 import { notify } from "@/lib/toast";
@@ -26,11 +27,7 @@ function ResetPassword() {
   const { token = "" } = Route.useSearch();
   const [done, setDone] = useState(false);
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 py-8">
-      <Link to="/" className="self-start text-3xl font-bold tracking-tighter">
-        aparta
-      </Link>
-      <main className="my-auto py-10">
+    <AuthShell>
         {done ? (
           <>
             <AuthHeading title="Contraseña actualizada" />
@@ -47,8 +44,7 @@ function ResetPassword() {
             <ButtonLink to="/forgot-password">Solicitar otro enlace</ButtonLink>
           </>
         )}
-      </main>
-    </div>
+    </AuthShell>
   );
 }
 

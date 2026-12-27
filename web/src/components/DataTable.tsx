@@ -14,7 +14,16 @@ import {
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { cx } from "./ui";
+import { cn } from "cn";
+import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 const features = tableFeatures({
   rowSortingFeature,
@@ -73,33 +82,31 @@ export function DataTable<TRow extends { id: string }>({
     : 0;
 
   return (
-    <div className="overflow-hidden rounded-2xl bg-surface">
-      <table
+    <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/8">
+      <Table
         aria-label={label}
         aria-rowcount={rows.length + 1}
-        className="w-full table-fixed border-collapse text-left"
+        className="table-fixed"
       >
-        <thead>
+        <TableHeader>
           {table.getHeaderGroups().map((group) => (
-            <tr key={group.id} className="border-b border-line">
+            <TableRow key={group.id} className="hover:bg-transparent">
               {group.headers.map((header) => {
                 const sorted = header.column.getIsSorted();
                 const SortIcon = sorted === "desc" ? ArrowDown : ArrowUp;
                 return (
-                  <th
+                  <TableHead
                     key={header.id}
                     scope="col"
                     aria-sort={sorted ? ARIA_SORT[sorted] : undefined}
-                    className={cx(
-                      "px-4 text-sm font-semibold text-ink-soft",
-                      columnClasses[header.column.id],
-                    )}
+                    className={columnClasses[header.column.id]}
                   >
                     {header.column.getCanSort() ? (
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={header.column.getToggleSortingHandler()}
-                        className="group inline-flex min-h-11 max-w-full items-center gap-1 rounded-md hover:text-ink"
+                        className="group -mx-3 max-w-[calc(100%+1.5rem)] in-[.text-right]:flex-row-reverse"
                       >
                         <span className="truncate">
                           <table.FlexRender header={header} />
@@ -107,54 +114,54 @@ export function DataTable<TRow extends { id: string }>({
                         <SortIcon
                           size={14}
                           aria-hidden
-                          className={cx(
+                          className={cn(
                             "shrink-0",
                             !sorted && "opacity-0 group-hover:opacity-50",
                           )}
                         />
-                      </button>
+                      </Button>
                     ) : (
                       <span className="sr-only">
                         <table.FlexRender header={header} />
                       </span>
                     )}
-                  </th>
+                  </TableHead>
                 );
               })}
-            </tr>
+            </TableRow>
           ))}
-        </thead>
-        <tbody ref={body}>
+        </TableHeader>
+        <TableBody ref={body}>
           {before > 0 && (
-            <tr aria-hidden style={{ height: before }}>
-              <td />
-            </tr>
+            <TableRow aria-hidden style={{ height: before }}>
+              <TableCell className="p-0" />
+            </TableRow>
           )}
           {items.map((item) => (
-            <tr
+            <TableRow
               key={item.key}
               data-index={item.index}
               aria-rowindex={item.index + 2}
               ref={virtualizer.measureElement}
-              className="relative border-b border-line last:border-b-0 hover:bg-wash/50"
+              className="relative"
             >
               {rows[item.index].getAllCells().map((cell) => (
-                <td
+                <TableCell
                   key={cell.id}
-                  className={cx("px-4 py-3", columnClasses[cell.column.id])}
+                  className={columnClasses[cell.column.id]}
                 >
                   <table.FlexRender cell={cell} />
-                </td>
+                </TableCell>
               ))}
-            </tr>
+            </TableRow>
           ))}
           {after > 0 && (
-            <tr aria-hidden style={{ height: after }}>
-              <td />
-            </tr>
+            <TableRow aria-hidden style={{ height: after }}>
+              <TableCell className="p-0" />
+            </TableRow>
           )}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

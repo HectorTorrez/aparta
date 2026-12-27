@@ -2,7 +2,9 @@ import { buildReservationSummary } from "@domain/clientSummary";
 import type { Product, Reservation } from "@domain/types";
 import { whatsAppUrl } from "@domain/whatsapp";
 import { Modal } from "@/components/Modal";
-import { Button } from "@/components/ui";
+import { ExternalButton } from "@/components/ButtonLink";
+import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@/components/ui/button";
 import { copyText } from "@/lib/browser";
 import { errorMessage } from "@/lib/errors";
 import { usePublicLink } from "@/queries/reservations";
@@ -28,45 +30,37 @@ export function ShareModal({
   return (
     <Modal title="Compartir apartado" onClose={onClose}>
       {link.isPending ? (
-        <p role="status" className="text-ink-soft">
+        <p
+          role="status"
+          className="flex items-center gap-2 text-muted-foreground"
+        >
+          <Spinner aria-hidden />
           Preparando el enlace…
         </p>
       ) : (
         <div className="grid gap-4">
           {link.isError && (
-            <p className="text-sm text-bad">
+            <p className="text-sm text-destructive">
               {errorMessage(link.error, "No pudimos generar el enlace.")} El
               mensaje irá sin enlace.
             </p>
           )}
-          <p className="max-h-72 overflow-y-auto rounded-xl bg-page p-4 text-sm break-words whitespace-pre-wrap">
+          <p className="max-h-72 overflow-y-auto rounded-xl bg-background p-4 text-sm break-words whitespace-pre-wrap">
             {message}
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button
-              onClick={() => void copyText(message, "Mensaje copiado.")}
-            >
+            <Button onClick={() => void copyText(message, "Mensaje copiado.")}>
               Copiar mensaje
             </Button>
             {whatsApp && (
-              <a
-                href={whatsApp}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-11 items-center rounded-xl bg-wash px-4 text-[0.9375rem] font-semibold hover:bg-line"
-              >
+              <ExternalButton href={whatsApp} variant="secondary">
                 Abrir WhatsApp
-              </a>
+              </ExternalButton>
             )}
             {link.data && (
-              <a
-                href={link.data.url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-11 items-center rounded-xl px-4 text-[0.9375rem] font-semibold hover:bg-wash"
-              >
+              <ExternalButton href={link.data.url} variant="ghost">
                 Ver página
-              </a>
+              </ExternalButton>
             )}
           </div>
         </div>

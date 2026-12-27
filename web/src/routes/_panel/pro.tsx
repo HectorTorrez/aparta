@@ -1,15 +1,35 @@
-import { checkoutIdFrom, describeBilling, type BillingStatus } from "@domain/billing";
+import {
+  checkoutIdFrom,
+  describeBilling,
+  type BillingStatus,
+} from "@domain/billing";
 import { PRO_FEATURES, PRO_PRICING, type BillingCycle } from "@domain/plans";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Button, Card, PageHeader, SectionTitle } from "@/components/ui";
+import { PageHeader } from "@/components/display";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { BrandEditor } from "@/features/pro/BrandEditor";
 import { FeatureList } from "@/features/pro/FeatureList";
 import { MonthlyClosing } from "@/features/pro/MonthlyClosing";
 import { PlanPrice } from "@/features/pro/PlanPrice";
 import { errorMessage } from "@/lib/errors";
-import { billingQuery, brandQuery, checkoutQuery, CONFIRM_ATTEMPTS, useCheckout, useStartTrial } from "@/queries/billing";
+import {
+  billingQuery,
+  brandQuery,
+  checkoutQuery,
+  CONFIRM_ATTEMPTS,
+  useCheckout,
+  useStartTrial,
+} from "@/queries/billing";
 import { useProfile } from "@/queries/profile";
 
 const PAID_FEATURES = PRO_FEATURES.filter((feature) => !feature.freeIncluded);
@@ -37,15 +57,19 @@ function Pro() {
       <PageHeader title="Aparta Pro" />
       <div className="grid gap-6">
         {checkoutId && <PaymentNotice checkoutId={checkoutId} />}
-        <Card className="grid gap-8 sm:p-8 md:grid-cols-2">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight">
-              {summary.title}
-            </h2>
-            <p className="mt-2 mb-6 text-ink-soft">{summary.detail}</p>
-            {!active && <FeatureList features={PAID_FEATURES} />}
-          </div>
-          <PurchasePanel status={status} />
+        <Card>
+          <CardContent className="grid gap-8 text-base md:grid-cols-2">
+            <div>
+              <h2 className="text-2xl font-bold tracking-tight">
+                {summary.title}
+              </h2>
+              <p className="mt-2 mb-6 text-muted-foreground">
+                {summary.detail}
+              </p>
+              {!active && <FeatureList features={PAID_FEATURES} />}
+            </div>
+            <PurchasePanel status={status} />
+          </CardContent>
         </Card>
         {active && <ProTools />}
       </div>
@@ -69,17 +93,18 @@ function PaymentNotice({ checkoutId }: { checkoutId: string }) {
         ? "Todavía no vemos un pago. Si te cobraron, vuelve a revisar en unos minutos."
         : "Estamos confirmando tu pago…";
   return (
-    <div
-      role="status"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-wash p-5"
-    >
-      <p className="font-semibold">{message}</p>
+    <Alert role="status" className="flex flex-wrap items-center gap-3">
+      <AlertTitle className="mr-auto text-base font-semibold">
+        {message}
+      </AlertTitle>
       {(error || expired) && !data?.paid && (
-        <Button disabled={isFetching} onClick={() => void refetch()}>
-          Revisar pago
-        </Button>
+        <AlertAction className="static">
+          <Button disabled={isFetching} onClick={() => void refetch()}>
+            Revisar pago
+          </Button>
+        </AlertAction>
       )}
-    </div>
+    </Alert>
   );
 }
 
@@ -100,12 +125,12 @@ function PurchasePanel({ status }: { status: BillingStatus }) {
                 ? "Agregar más tiempo"
                 : "Pagar con tarjeta"}
           </Button>
-          <p className="text-sm text-ink-soft">
+          <p className="text-sm text-muted-foreground">
             El pago se hace en la página de Wompi.
           </p>
         </>
       ) : (
-        <p className="text-ink-soft">
+        <p className="text-muted-foreground">
           Los pagos no están disponibles por ahora. Intenta más tarde.
         </p>
       )}
@@ -120,7 +145,9 @@ function PurchasePanel({ status }: { status: BillingStatus }) {
               ? "Activando…"
               : `Probar ${PRO_PRICING.trialDays} días gratis`}
           </Button>
-          <p className="text-sm text-ink-soft">La prueba no pide tarjeta.</p>
+          <p className="text-sm text-muted-foreground">
+            La prueba no pide tarjeta.
+          </p>
         </>
       )}
     </div>
@@ -132,31 +159,37 @@ function ProTools() {
   const brand = useQuery(brandQuery);
   return (
     <>
-      <Card className="grid gap-5 sm:p-8">
-        <SectionTitle>Cierre del mes</SectionTitle>
-        <MonthlyClosing />
+      <Card>
+        <CardHeader>
+          <CardTitle>Cierre del mes</CardTitle>
+        </CardHeader>
+        <CardContent className="text-base">
+          <MonthlyClosing />
+        </CardContent>
       </Card>
-      <Card className="grid gap-5 sm:p-8">
-        <div>
-          <SectionTitle>Marca en tus enlaces</SectionTitle>
-          <p className="mt-1 text-ink-soft">
+      <Card>
+        <CardHeader>
+          <CardTitle>Marca en tus enlaces</CardTitle>
+          <CardDescription className="text-base">
             Así ve tu cliente el enlace que le compartes desde un apartado.
-          </p>
-        </div>
-        {brand.data ? (
-          <BrandEditor storeName={name || "Tu tienda"} saved={brand.data} />
-        ) : brand.isError ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <p>No pudimos cargar tu marca.</p>
-            <Button variant="secondary" onClick={() => void brand.refetch()}>
-              Reintentar
-            </Button>
-          </div>
-        ) : (
-          <p role="status" className="text-ink-soft">
-            Cargando tu marca…
-          </p>
-        )}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="text-base">
+          {brand.data ? (
+            <BrandEditor storeName={name || "Tu tienda"} saved={brand.data} />
+          ) : brand.isError ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p>No pudimos cargar tu marca.</p>
+              <Button variant="secondary" onClick={() => void brand.refetch()}>
+                Reintentar
+              </Button>
+            </div>
+          ) : (
+            <p role="status" className="text-muted-foreground">
+              Cargando tu marca…
+            </p>
+          )}
+        </CardContent>
       </Card>
     </>
   );

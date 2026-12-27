@@ -1,12 +1,17 @@
+import { cn } from "cn";
 import { ALL_CATEGORIES, AVAILABILITY_FILTERS, filterByAvailability, filterProducts, productCategories, stockLabel } from "@domain/products";
 import type { Product } from "@domain/types";
 import { createFileRoute } from "@tanstack/react-router";
 import { money } from "@utils/format";
-import { Plus } from "lucide-react";
+import { Plus, ShoppingBag } from "lucide-react";
 import { useMemo, useState } from "react";
 import { columnsFor, DataTable } from "@/components/DataTable";
 import { SearchField } from "@/components/SearchField";
-import { ButtonLink, cx, EmptyState, PageHeader, ProductThumb, Segmented } from "@/components/ui";
+import { ButtonLink } from "@/components/ButtonLink";
+import { Segmented } from "@/components/Segmented";
+import { EmptyState, PageHeader, ProductThumb } from "@/components/display";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ProductModal } from "@/features/products/ProductModal";
 import { productSearch, type ProductSearch } from "@/lib/search";
 import { useProducts } from "@/queries/products";
@@ -60,17 +65,17 @@ function Products() {
             <div className="flex min-w-0 items-center gap-3">
               <ProductThumb src={product.image} />
               <div className="min-w-0">
-                <button
-                  type="button"
+                <Button
+                  variant="link"
                   onClick={() => setManagingId(product.id)}
-                  className="block max-w-full truncate text-left font-semibold after:absolute after:inset-0"
+                  className="block h-auto max-w-full truncate p-0 text-left text-[0.9375rem] after:absolute after:inset-0"
                 >
                   {product.name}
-                </button>
+                </Button>
                 <p
-                  className={cx(
+                  className={cn(
                     "text-sm sm:hidden",
-                    product.stock > 0 ? "text-ink-soft" : "text-bad",
+                    product.stock > 0 ? "text-muted-foreground" : "text-destructive",
                   )}
                 >
                   {stockLabel(product.stock)}
@@ -84,7 +89,7 @@ function Products() {
           header: "Cantidad",
           sortFn: "basic",
           cell: ({ getValue }) => (
-            <span className={cx(getValue() <= 0 && "text-bad")}>
+            <span className={cn(getValue() <= 0 && "text-destructive")}>
               {stockLabel(getValue())}
             </span>
           ),
@@ -102,7 +107,7 @@ function Products() {
     <>
       <PageHeader title="Productos">
         <ButtonLink to="/productos/nuevo">
-          <Plus size={18} aria-hidden /> Agregar producto
+          <Plus aria-hidden /> Agregar producto
         </ButtonLink>
       </PageHeader>
       <div className="mb-4 flex flex-wrap gap-3">
@@ -111,23 +116,24 @@ function Products() {
           value={q}
           onSearch={(next) => update({ q: next })}
         />
-        <select
-          aria-label="Categoría"
+        <Select
           value={categoria}
-          onChange={(event) =>
-            update({
-              categoria:
-                event.target.value === ALL_CATEGORIES
-                  ? undefined
-                  : event.target.value,
-            })
-          }
-          className="h-11 max-w-full rounded-xl border border-control bg-surface px-3 text-base"
+          onValueChange={(next) => {
+            if (!next) return;
+            update({ categoria: next === ALL_CATEGORIES ? undefined : next });
+          }}
         >
-          {[ALL_CATEGORIES, ...categories].map((category) => (
-            <option key={category}>{category}</option>
-          ))}
-        </select>
+          <SelectTrigger aria-label="Categoría" className="max-w-full">
+            <SelectValue>{categoria}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {[ALL_CATEGORIES, ...categories].map((category) => (
+              <SelectItem key={category} value={category}>
+                {category}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Segmented
           label="Disponibilidad"
           options={AVAILABILITY_FILTERS}
@@ -151,6 +157,7 @@ function Products() {
         />
       ) : (
         <EmptyState
+          icon={ShoppingBag}
           title="Tu catálogo está vacío"
           body="Agrega lo que vendes para poder apartarlo."
         >

@@ -1,4 +1,5 @@
-import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { AuthShell } from "@/features/AuthShell";
 import { sessionQuery } from "@/queries/session";
 
 export const Route = createFileRoute("/_auth")({
@@ -11,13 +12,8 @@ export const Route = createFileRoute("/_auth")({
 
 function AuthLayout() {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 py-8">
-      <Link to="/" className="self-start text-3xl font-bold tracking-tighter">
-        aparta
-      </Link>
-      <main className="my-auto py-10">
-        <Outlet />
-      </main>
-    </div>
+    <AuthShell>
+      <Outlet />
+    </AuthShell>
   );
 }

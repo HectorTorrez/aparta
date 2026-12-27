@@ -134,14 +134,7 @@ export const C = LIGHT_COLORS;
 
 export const TAB_BAR_CLEARANCE = 32;
 
-export const RESERVATION_CARDS = [
-  "#2B4C9B",
-  "#8E3B5E",
-  "#1F6B52",
-  "#5B4391",
-  "#8A4B2A",
-  "#1F6480",
-] as const;
+export { RESERVATION_CARDS } from "./domain/theme";
 
 export const PHOTO_SCRIM = "rgba(0, 0, 0, 0.55)";
 

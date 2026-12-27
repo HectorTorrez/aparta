@@ -1,13 +1,16 @@
 import { balance, createPayment } from "@domain/reservations";
 import type { Reservation } from "@domain/types";
 import { validatePayment, validatePaymentField } from "@domain/validation";
+import { buildWhatsAppReminder, whatsAppUrl } from "@domain/whatsapp";
 import { today } from "@utils/dates";
 import { money } from "@utils/format";
 import { formatAmountInput, quickPaymentAmounts, sanitizeDecimalInput } from "@utils/numbers";
 import { fieldErrors, Form, revalidateAfterSubmit, useAppForm } from "@/components/form";
 import { Modal } from "@/components/Modal";
-import { Button } from "@/components/ui";
-import { notify } from "@/lib/toast";
+import { Button } from "@/components/ui/button";
+import { notify, notifyWithLink } from "@/lib/toast";
+import { useProductIndex } from "@/queries/products";
+import { useProfile } from "@/queries/profile";
 import { useRecordPayment } from "@/queries/reservations";
 
 export function PaymentModal({
@@ -18,6 +21,8 @@ export function PaymentModal({
   onClose: () => void;
 }) {
   const record = useRecordPayment();
+  const { name: storeName } = useProfile();
+  const product = useProductIndex().get(reservation.productId);
   const remaining = balance(reservation);
   const form = useAppForm({
     defaultValues: { amount: "" },
@@ -35,7 +40,17 @@ export function PaymentModal({
       } catch {
         return;
       }
-      notify(`Abono de ${money(payment.amount)} registrado.`);
+      const updated = {
+        ...reservation,
+        payments: [...reservation.payments, payment],
+      };
+      const message = `Abono de ${money(payment.amount)} registrado.`;
+      const href = whatsAppUrl(
+        reservation.phone,
+        buildWhatsAppReminder(storeName, updated, product),
+      );
+      if (href) notifyWithLink(message, { label: "Enviar saldo", href });
+      else notify(message);
       onClose();
     },
   });
@@ -47,10 +62,11 @@ export function PaymentModal({
     { value: remaining, label: `Liquidar ${money(remaining)}` },
   ];
   return (
-    <Modal title="Registrar abono" onClose={onClose}>
-      <p className="mb-5 text-ink-soft">
-        {reservation.client} debe {money(remaining)}.
-      </p>
+    <Modal
+      title="Registrar abono"
+      description={`${reservation.client} debe ${money(remaining)}.`}
+      onClose={onClose}
+    >
       <Form onSubmit={form.handleSubmit}>
         <form.AppField name="amount">
           {(field) => (

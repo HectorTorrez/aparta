@@ -13,16 +13,31 @@ import {
 } from "@tanstack/react-form";
 import { Eye, EyeOff } from "lucide-react";
 import { useId, useState, type ComponentProps, type ReactNode } from "react";
-import { Button, cx } from "./ui";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
 
 const { fieldContext, formContext, useFieldContext, useFormContext } =
   createFormHookContexts();
-
-const inputClass =
-  "h-11 min-w-0 rounded-xl border bg-surface px-3.5 text-base placeholder:text-ink-muted";
-
-const borderClass = (invalid: boolean) =>
-  invalid ? "border-bad" : "border-control";
 
 export const fieldErrors = (errors: Record<string, string | undefined>) =>
   hasFieldErrors(errors) ? { fields: errors } : undefined;
@@ -45,26 +60,22 @@ export function FieldFrame({
   children: ReactNode;
 }) {
   return (
-    <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold">
+    <Field data-invalid={error ? true : undefined}>
+      <FieldLabel htmlFor={id} className="text-foreground">
         {label}
         {optional && (
-          <span className="font-normal text-ink-soft"> (opcional)</span>
+          <span className="font-normal text-muted-foreground">(opcional)</span>
         )}
-      </label>
+      </FieldLabel>
       {children}
       {error ? (
-        <p id={`${id}-note`} className="text-sm text-bad">
-          {error}
-        </p>
+        <FieldError id={`${id}-note`}>{error}</FieldError>
       ) : (
         hint && (
-          <p id={`${id}-note`} className="text-sm text-ink-soft">
-            {hint}
-          </p>
+          <FieldDescription id={`${id}-note`}>{hint}</FieldDescription>
         )
       )}
-    </div>
+    </Field>
   );
 }
 
@@ -92,7 +103,7 @@ export function TextField({
   const { field, id, error } = useTextField();
   return (
     <FieldFrame id={id} label={label} optional={optional} hint={hint} error={error}>
-      <input
+      <Input
         id={id}
         name={field.name}
         value={field.state.value}
@@ -100,7 +111,6 @@ export function TextField({
         aria-describedby={error || hint ? `${id}-note` : undefined}
         onBlur={field.handleBlur}
         onChange={(event) => field.handleChange(clean(event.target.value))}
-        className={cx(inputClass, "w-full", borderClass(Boolean(error)))}
         {...props}
       />
     </FieldFrame>
@@ -112,8 +122,8 @@ export function PasswordField({ label, ...props }: TextFieldProps) {
   const [visible, setVisible] = useState(false);
   return (
     <FieldFrame id={id} label={label} error={error}>
-      <div className="relative">
-        <input
+      <InputGroup>
+        <InputGroupInput
           id={id}
           name={field.name}
           type={visible ? "text" : "password"}
@@ -122,18 +132,18 @@ export function PasswordField({ label, ...props }: TextFieldProps) {
           aria-describedby={error ? `${id}-note` : undefined}
           onBlur={field.handleBlur}
           onChange={(event) => field.handleChange(event.target.value)}
-          className={cx(inputClass, "w-full pr-12", borderClass(Boolean(error)))}
           {...props}
         />
-        <button
-          type="button"
-          aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
-          onClick={() => setVisible((current) => !current)}
-          className="absolute top-0 right-0 grid size-11 place-items-center rounded-xl text-ink-soft hover:text-ink"
-        >
-          {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-        </button>
-      </div>
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton
+            size="icon-sm"
+            aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
+            onClick={() => setVisible((current) => !current)}
+          >
+            {visible ? <EyeOff /> : <Eye />}
+          </InputGroupButton>
+        </InputGroupAddon>
+      </InputGroup>
     </FieldFrame>
   );
 }
@@ -157,23 +167,29 @@ export function PhoneField({ label, optional }: TextFieldProps) {
   return (
     <FieldFrame id={id} label={label} optional={optional} error={error}>
       <div className="flex gap-2">
-        <select
-          aria-label="Código de país"
+        <Select
           value={dialCode}
-          onChange={(event) => {
-            setChosenCode(event.target.value);
-            change(event.target.value, local);
+          onValueChange={(next) => {
+            if (!next) return;
+            setChosenCode(next);
+            change(next, local);
           }}
-          className={cx(inputClass, "w-32 shrink-0", borderClass(false))}
         >
-          {!country && <option value={dialCode}>+{dialCode}</option>}
-          {COUNTRY_CODES.map((item) => (
-            <option key={item.code} value={item.dialCode}>
-              {item.code} +{item.dialCode}
-            </option>
-          ))}
-        </select>
-        <input
+          <SelectTrigger aria-label="Código de país" className="w-32 shrink-0">
+            <SelectValue>
+              {country?.code} +{dialCode}
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {!country && <SelectItem value={dialCode}>+{dialCode}</SelectItem>}
+            {COUNTRY_CODES.map((item) => (
+              <SelectItem key={item.code} value={item.dialCode}>
+                {item.name} +{item.dialCode}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Input
           id={id}
           name={field.name}
           type="tel"
@@ -185,7 +201,6 @@ export function PhoneField({ label, optional }: TextFieldProps) {
           aria-describedby={error ? `${id}-note` : undefined}
           onBlur={field.handleBlur}
           onChange={(event) => change(dialCode, event.target.value)}
-          className={cx(inputClass, "w-full", borderClass(Boolean(error)))}
         />
       </div>
     </FieldFrame>
@@ -205,7 +220,8 @@ function SubmitButton({
   return (
     <form.Subscribe selector={(state) => state.isSubmitting}>
       {(submitting) => (
-        <Button type="submit" disabled={submitting} className={className}>
+        <Button type="submit" size="lg" disabled={submitting} className={className}>
+          {submitting && <Spinner aria-hidden />}
           {submitting ? busyLabel : label}
         </Button>
       )}

@@ -7,7 +7,8 @@ import {
   type BillingCycle,
 } from "@domain/plans";
 import { money } from "@utils/format";
-import { MoneyAmount, Segmented } from "@/components/ui";
+import { Segmented } from "@/components/Segmented";
+import { MoneyAmount } from "@/components/display";
 
 const SAVINGS = annualSavingsPercent(
   PRO_PRICING.monthlyUsd,
@@ -35,9 +36,9 @@ export function PlanPrice({
           value={effectiveMonthlyPrice(cycle)}
           className="text-4xl"
         />
-        <span className="font-medium text-ink-soft">al mes</span>
+        <span className="font-medium text-muted-foreground">al mes</span>
       </p>
-      <p className="text-[0.9375rem] text-ink-soft">
+      <p className="text-[0.9375rem] text-muted-foreground">
         {cycle === "annual"
           ? `Pagas ${money(PRO_PRICING.annualUsd)} por un año y ahorras ${SAVINGS}%.`
           : `Pagas ${money(PRO_PRICING.monthlyUsd)} por un mes.`}
