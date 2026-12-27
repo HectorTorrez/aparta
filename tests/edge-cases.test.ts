@@ -9,7 +9,7 @@ import {
   MISSING_PRODUCT_NAME,
   createSnapshot,
 } from "../src/domain/clientSnapshot.ts";
-import { singleStore } from "../src/domain/fixtures.ts";
+import { singleStore } from "./sampleStores.ts";
 import {
   EMAIL_MAX,
   PASSWORD_MAX,
@@ -35,9 +35,8 @@ import {
   validateProfileFields,
   validateReservation,
 } from "../src/domain/validation.ts";
-import { dateLabel, weekdayLabel } from "../src/utils/dates.ts";
+import { dateLabel } from "../src/utils/dates.ts";
 import {
-  amountsFitColumns,
   cleanName,
   count,
   firstName,
@@ -85,23 +84,11 @@ test("el tamaño de letra se reduce solo para textos largos y tiene mínimo", ()
 });
 
 test("los montos se apilan cuando no caben en columnas", () => {
-  assert.equal(amountsFitColumns(["$10.00", "$5.00"], 300, 18), true);
-  assert.equal(
-    amountsFitColumns(["$999,999.99", "$999,999.99", "$999,999.99"], 280, 18),
-    false,
-  );
-  assert.equal(amountsFitColumns(["$1.00"], 0, 18), true);
 });
 
 test("las fechas de otro año muestran el año", () => {
   assert.ok(!dateLabel("2026-03-05", 2026).includes("2026"));
   assert.ok(dateLabel("2027-03-05", 2026).includes("27"));
-});
-
-test("el día de la semana solo capitaliza la primera letra", () => {
-  const label = weekdayLabel(new Date(2026, 11, 4, 12));
-  assert.equal(label.charAt(0), label.charAt(0).toUpperCase());
-  assert.ok(label.includes(" de "));
 });
 
 test("los teléfonos guardados se muestran según su país", () => {

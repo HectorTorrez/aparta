@@ -102,7 +102,6 @@ export function classifyQueryState(
     hasData: boolean;
     isEmpty: boolean;
     fallbackError?: string;
-    ignoreStale?: boolean;
   },
 ): ClassifiedQueryState {
   const errorMessage = query.isError
@@ -129,7 +128,7 @@ export function classifyQueryState(
     ? { kind: "background-refetch" }
     : query.isError && errorMessage
       ? { kind: "stale-error", message: errorMessage }
-      : !options.ignoreStale && query.isStale && query.dataUpdatedAt > 0
+      : query.isStale && query.dataUpdatedAt > 0
         ? { kind: "stale-data", dataUpdatedAt: query.dataUpdatedAt }
         : { kind: "none" };
 

@@ -95,21 +95,14 @@ export function BiometricQuickAccess({
         scale={0.98}
         style={[s.bioCard, { backgroundColor: background ?? colors.surface }]}
       >
-        <View style={s.bioIcon}>
-          <Icon
-            name={biometrics.capability.icon}
-            size={22}
-            color={colors.accent}
-          />
-        </View>
+        <Icon
+          name={biometrics.capability.icon}
+          size={24}
+          color={colors.accent}
+        />
         <View style={s.flex}>
           <Text style={s.bioTitle}>
             Ingresar con {biometrics.capability.label}
-          </Text>
-          <Text style={s.bioSubtitle}>
-            {biometrics.count > 1
-              ? "Elige tu negocio después de verificar"
-              : "Acceso rápido a tu cuenta guardada"}
           </Text>
         </View>
         <Icon name="chevron-forward" size={18} color={colors.muted} />
@@ -125,9 +118,6 @@ export function BiometricQuickAccess({
         <View style={s.sheetHeader}>
           <View style={s.flex}>
             <Text style={s.sheetTitle}>Elige tu negocio</Text>
-            <Text style={s.sheetSubtitle}>
-              Selecciona la cuenta con la que deseas ingresar.
-            </Text>
           </View>
           <IconButton
             icon="close"
@@ -178,16 +168,7 @@ const createStyles = (C: ThemeColors) =>
     borderRadius: 14,
     padding: 15,
   },
-  bioIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: C.accentSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   bioTitle: { fontSize: 15, fontWeight: "700", color: C.dark },
-  bioSubtitle: { fontSize: 13, color: C.secondary, marginTop: 1 },
   sheet: {
     backgroundColor: C.surface,
     borderTopLeftRadius: 24,
@@ -211,7 +192,6 @@ const createStyles = (C: ThemeColors) =>
     gap: 12,
   },
   sheetTitle: { fontSize: 18, fontWeight: "700", color: C.dark },
-  sheetSubtitle: { fontSize: 14, color: C.secondary },
   accountList: { gap: 8, paddingTop: 4 },
   accountRow: {
     flexDirection: "row",
@@ -220,8 +200,6 @@ const createStyles = (C: ThemeColors) =>
     padding: 14,
     borderRadius: 14,
     backgroundColor: C.bg,
-    borderWidth: 1,
-    borderColor: C.borderSubtle,
   },
   avatar: {
     width: 40,

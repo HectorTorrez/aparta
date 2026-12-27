@@ -4,7 +4,8 @@ import { join } from "node:path";
 import test from "node:test";
 import ts from "typescript";
 
-const roots = ["app", "src", "tests", "scripts"];
+const roots = ["app", "src", "tests", "scripts", "web/src", "web/tests"];
+const generatedFile = /\.gen\.ts$/;
 const sourceFile = /\.(c|m)?(j|t)sx?$/;
 
 function listFiles(directory: string): string[] {
@@ -17,7 +18,9 @@ function listFiles(directory: string): string[] {
   return entries.flatMap((entry) => {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) return listFiles(path);
-    return sourceFile.test(entry.name) ? [path] : [];
+    return sourceFile.test(entry.name) && !generatedFile.test(entry.name)
+      ? [path]
+      : [];
   });
 }
 

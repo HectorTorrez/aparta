@@ -5,7 +5,7 @@ import {
   hugeStore,
   singleStore,
   worstCaseStore,
-} from "../src/domain/fixtures.ts";
+} from "./sampleStores.ts";
 import {
   buildReport,
   buildReportSummary,
@@ -255,7 +255,7 @@ test("buildReportSummary formatea el resumen compartible con datos clave", () =>
   assert.match(text, /Cobrado: \$170\.00 \(5 abonos\)/);
   assert.match(text, /Por cobrar: \$100\.00 \(2 activos\)/);
   assert.match(text, /Vencidos: 1 \(\$30\.00\)/);
-  assert.match(text, /Producto líder: Tenis blancos/);
+  assert.match(text, /Producto más apartado: Tenis blancos/);
 
   const fallback = buildReportSummary(
     "",

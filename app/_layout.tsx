@@ -1,4 +1,12 @@
-import { Slot, Stack, router, useSegments } from "expo-router";
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+  useFonts,
+} from "@expo-google-fonts/plus-jakarta-sans";
+import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import {
   ActivityIndicator,
@@ -9,7 +17,6 @@ import {
 import { useReducedMotion } from "react-native-reanimated";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { FixtureToggle } from "../src/components/FixtureToggle";
 import { Toast } from "../src/components/Toast";
 import { IconButton } from "../src/components/ui";
 import { QueryProvider } from "../src/queries/QueryProvider";
@@ -18,7 +25,6 @@ import {
   useAuthReady,
   useAuthSession,
 } from "../src/state/AuthProvider";
-import { useFixture } from "../src/state/fixtureMode";
 import {
   ThemeProvider,
   useIsDark,
@@ -37,11 +43,10 @@ function RootNavigation() {
   const authReady = useAuthReady();
   const session = useAuthSession();
   const reduced = useReducedMotion();
-  const fixture = useFixture();
   const colors = useThemeColors();
   const isDark = useIsDark();
   const ready = authReady;
-  const signedIn = session !== null || fixture !== "real";
+  const signedIn = session !== null;
   const appAllowed = !ready || signedIn;
   const authAllowed = !ready || !signedIn;
 
@@ -58,12 +63,12 @@ function RootNavigation() {
             color: colors.dark,
             fontSize: 17,
             fontWeight: "600",
+            fontFamily: "PlusJakartaSans_600SemiBold",
           },
           contentStyle: { backgroundColor: colors.bg },
           animation: reduced ? "fade" : "default",
         }}
       >
-        <Stack.Screen name="apartado" options={{ headerShown: false }} />
         <Stack.Screen
           name="privacy-policy"
           options={{
@@ -92,8 +97,6 @@ function RootNavigation() {
             name="new"
             options={{
               title: "Nuevo apartado",
-              presentation: "modal",
-              headerLeft: CloseSheet,
             }}
           />
           <Stack.Screen
@@ -108,17 +111,12 @@ function RootNavigation() {
             name="cliente"
             options={{
               title: "Nuevo cliente",
-              presentation: "modal",
-              headerLeft: CloseSheet,
             }}
           />
           <Stack.Screen
             name="profile"
             options={{
               title: "Cuenta",
-              presentation: "modal",
-              headerLeft: () => null,
-              headerRight: CloseSheet,
             }}
           />
           <Stack.Screen
@@ -147,33 +145,18 @@ function RootNavigation() {
         </View>
       )}
       <Toast />
-      <FixtureToggle />
     </View>
   );
 }
 
-function PublicSlot() {
-  const isDark = useIsDark();
-  return (
-    <>
-      <StatusBar style={isDark ? "light" : "dark"} />
-      <Slot />
-    </>
-  );
-}
-
 export default function RootLayout() {
-  const segments = useSegments();
-  if (segments[0] === "apartado")
-    return (
-      <GestureHandlerRootView style={s.root}>
-        <SafeAreaProvider>
-          <ThemeProvider>
-            <PublicSlot />
-          </ThemeProvider>
-        </SafeAreaProvider>
-      </GestureHandlerRootView>
-    );
+  useFonts({
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+  });
   return (
     <GestureHandlerRootView style={s.root}>
       <SafeAreaProvider>

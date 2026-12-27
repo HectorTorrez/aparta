@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildClientStats } from "../src/domain/clientStats.ts";
+import { clientPayments } from "../src/domain/clientPayments.ts";
 import type { Product, ProductIndex, Reservation } from "../src/domain/types.ts";
 
 const products: ProductIndex = new Map<string, Product>([
@@ -39,29 +39,7 @@ const products: ProductIndex = new Map<string, Product>([
   ],
 ]);
 
-test("returns empty defaults when the client has no reservations", () => {
-  const stats = buildClientStats([], products, "2026-12-05");
-  assert.deepEqual(stats, {
-    hasReservations: false,
-    reservationsCount: 0,
-    totalReserved: 0,
-    totalPaid: 0,
-    totalPending: 0,
-    paymentRate: 0,
-    paymentCount: 0,
-    averageTicket: 0,
-    averagePayment: 0,
-    onTrackCount: 0,
-    overdueCount: 0,
-    readyCount: 0,
-    deliveredCount: 0,
-    lastPayment: null,
-    favoriteCategory: null,
-    payments: [],
-  });
-});
-
-test("computes totals, status breakdown, payment averages, last payment, and favorite category", () => {
+test("lists every payment from newest to oldest with its product", () => {
   const reservations: Reservation[] = [
     {
       id: "r1",
@@ -110,24 +88,9 @@ test("computes totals, status breakdown, payment averages, last payment, and fav
     },
   ];
 
-  const stats = buildClientStats(reservations, products, "2026-12-05");
-  assert.equal(stats.hasReservations, true);
-  assert.equal(stats.reservationsCount, 4);
-  assert.equal(stats.totalReserved, 350);
-  assert.equal(stats.totalPaid, 240);
-  assert.equal(stats.totalPending, 110);
-  assert.equal(Math.round(stats.paymentRate * 100), 69);
-  assert.equal(stats.paymentCount, 5);
-  assert.equal(stats.averageTicket, 87.5);
-  assert.equal(stats.averagePayment, 48);
-  assert.equal(stats.onTrackCount, 1);
-  assert.equal(stats.overdueCount, 1);
-  assert.equal(stats.readyCount, 1);
-  assert.equal(stats.deliveredCount, 1);
-  assert.deepEqual(stats.lastPayment, { date: "2026-12-03", amount: 30 });
-  assert.equal(stats.favoriteCategory, "Vestidos");
+  const payments = clientPayments(reservations, products);
   assert.deepEqual(
-    stats.payments.map((entry) => ({
+    payments.map((entry) => ({
       reservationId: entry.reservationId,
       productName: entry.productName,
       date: entry.date,
@@ -168,71 +131,6 @@ test("computes totals, status breakdown, payment averages, last payment, and fav
   );
 });
 
-test("handles reservations without payments or valid product categories", () => {
-  const reservations: Reservation[] = [
-    {
-      id: "r1",
-      client: "Luis Pérez",
-      phone: "50371112222",
-      productId: "missing",
-      date: "2026-12-01",
-      due: "",
-      total: 75,
-      payments: [],
-    },
-    {
-      id: "r2",
-      client: "Luis Pérez",
-      phone: "50371112222",
-      productId: "p3",
-      date: "2026-12-02",
-      due: "2026-12-15",
-      total: 50,
-      payments: [],
-    },
-  ];
-
-  const stats = buildClientStats(reservations, products, "2026-12-05");
-  assert.equal(stats.totalReserved, 125);
-  assert.equal(stats.totalPaid, 0);
-  assert.equal(stats.totalPending, 125);
-  assert.equal(stats.paymentRate, 0);
-  assert.equal(stats.paymentCount, 0);
-  assert.equal(stats.averagePayment, 0);
-  assert.equal(stats.averageTicket, 62.5);
-  assert.equal(stats.onTrackCount, 2);
-  assert.equal(stats.lastPayment, null);
-  assert.equal(stats.favoriteCategory, null);
-});
-
-test("breaks favorite category ties by total amount reserved", () => {
-  const reservations: Reservation[] = [
-    {
-      id: "r1",
-      client: "Sofía Mora",
-      phone: "50372223333",
-      productId: "p2",
-      date: "2026-12-01",
-      due: "2026-12-20",
-      total: 80,
-      payments: [],
-    },
-    {
-      id: "r2",
-      client: "Sofía Mora",
-      phone: "50372223333",
-      productId: "p1",
-      date: "2026-12-02",
-      due: "2026-12-20",
-      total: 120,
-      payments: [],
-    },
-  ];
-
-  const stats = buildClientStats(reservations, products, "2026-12-05");
-  assert.equal(stats.favoriteCategory, "Vestidos");
-});
-
 test("sorts same-day payments with the latest entry first and falls back for missing products", () => {
   const reservations: Reservation[] = [
     {
@@ -250,9 +148,9 @@ test("sorts same-day payments with the latest entry first and falls back for mis
     },
   ];
 
-  const stats = buildClientStats(reservations, products, "2026-12-05");
+  const payments = clientPayments(reservations, products);
   assert.deepEqual(
-    stats.payments.map((entry) => ({
+    payments.map((entry) => ({
       id: entry.id,
       productName: entry.productName,
       amount: entry.amount,
@@ -262,4 +160,28 @@ test("sorts same-day payments with the latest entry first and falls back for mis
       { id: "r1:pay1", productName: "Producto no disponible", amount: 15 },
     ],
   );
+});
+
+test("puts payments without a valid date last", () => {
+  const reservations: Reservation[] = [
+    {
+      id: "r1",
+      client: "Ana Ruiz",
+      phone: "",
+      productId: "p1",
+      date: "2026-12-01",
+      due: "",
+      total: 100,
+      payments: [
+        { id: "pay1", date: "sin fecha", amount: 10 },
+        { id: "pay2", date: "2026-12-02", amount: 20 },
+      ],
+    },
+  ];
+
+  assert.deepEqual(
+    clientPayments(reservations, products).map((entry) => entry.id),
+    ["r1:pay2", "r1:pay1"],
+  );
+  assert.deepEqual(clientPayments([], products), []);
 });

@@ -59,45 +59,59 @@ export function BottomSheet({
 
   if (visible && !mounted) setMounted(true);
 
-  const present = useCallback(() => {
-    if (slides) {
-      offset.set(Math.min(offset.get(), height.get()));
-      offset.set(withSpring(0, ENTER_SPRING));
-    } else {
-      offset.set(0);
-    }
-    shown.set(withTiming(1, FADE_IN));
-  }, [slides, offset, shown, height]);
+  const present = useCallback(
+    (measuredHeight: number) => {
+      if (slides) {
+        const startOffset = Math.min(offset.get(), measuredHeight);
+        offset.set(startOffset > 0 ? startOffset : measuredHeight);
+        offset.set(withSpring(0, ENTER_SPRING));
+      } else {
+        offset.set(0);
+      }
+      shown.set(withTiming(1, FADE_IN));
+    },
+    [slides, offset, shown],
+  );
 
-  const unmount = useCallback(() => setMounted(false), []);
+  const unmount = useCallback(() => {
+    height.set(0);
+    offset.set(slides ? OFFSCREEN : 0);
+    shown.set(0);
+    setMounted(false);
+  }, [height, offset, shown, slides]);
 
   useEffect(() => {
     if (!mounted) return;
     if (visible) {
-      if (height.get() > 0) present();
+      const currentHeight = height.get();
+      if (currentHeight > 0) present(currentHeight);
       return;
     }
-    if (slides) {
+    const currentHeight = height.get();
+    if (slides && currentHeight > 0 && offset.get() < currentHeight) {
       shown.set(withTiming(0, SLIDE_OUT));
       offset.set(
-        withTiming(height.get(), SLIDE_OUT, (finished) => {
+        withTiming(currentHeight, SLIDE_OUT, (finished) => {
           if (finished) scheduleOnRN(unmount);
         }),
       );
-    } else {
+    } else if (shown.get() > 0) {
       shown.set(
         withTiming(0, FADE_OUT, (finished) => {
           if (finished) scheduleOnRN(unmount);
         }),
       );
+    } else {
+      unmount();
     }
   }, [visible, mounted, slides, present, unmount, offset, shown, height]);
 
   const handleLayout = (event: LayoutChangeEvent) => {
     const measured = event.nativeEvent.layout.height;
+    if (measured <= 0) return;
     const firstMeasure = height.get() === 0;
     height.set(measured);
-    if (firstMeasure && visible) present();
+    if (firstMeasure && visible) present(measured);
   };
 
   const pan = usePanGesture({
@@ -169,6 +183,8 @@ export function BottomSheet({
     ],
   }));
 
+  if (!mounted) return null;
+
   return (
     <Modal
       visible={mounted}
@@ -178,6 +194,7 @@ export function BottomSheet({
       onRequestClose={onClose}
     >
       <GestureHandlerRootView
+        pointerEvents={visible ? "auto" : "none"}
         style={[s.container, docked ? s.docked : s.centered]}
       >
         <Animated.View style={[s.backdrop, backdropStyle]}>
@@ -211,6 +228,6 @@ const s = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: "rgba(25, 28, 22, 0.45)",
+    backgroundColor: "rgba(11, 11, 13, 0.45)",
   },
 });

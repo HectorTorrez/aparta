@@ -7,7 +7,7 @@ import {
   isReadyForDelivery,
   matchesFilter,
   progress,
-  totalBalance,
+  balance,
 } from "../src/domain/reservations.ts";
 import { initialStore } from "../src/domain/seed.ts";
 
@@ -102,16 +102,11 @@ test("un abono nuevo se redondea a centavos", () => {
   });
 });
 
-test("el saldo total suma solo lo que falta por pagar", () => {
-  const reservations = [
-    { ...initialStore.reservations[0], total: 100, payments: [] },
-    {
-      ...initialStore.reservations[0],
-      id: "AP-X",
-      total: 50,
-      payments: [createPayment(80, "2026-11-01", 1)],
-    },
-  ];
-  assert.equal(totalBalance(reservations), 100);
-  assert.equal(totalBalance([]), 0);
+test("el saldo no baja de cero cuando los abonos superan el total", () => {
+  const overpaid = {
+    ...initialStore.reservations[0],
+    total: 50,
+    payments: [createPayment(80, "2026-11-01", 1)],
+  };
+  assert.equal(balance(overpaid), 0);
 });

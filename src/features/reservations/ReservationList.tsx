@@ -17,10 +17,7 @@ import {
 import { Btn, Icon } from "../../components/ui";
 import {
   RESERVATION_FILTERS,
-  countReservationsByFilter,
   filterReservations,
-  isReservationFilter,
-  totalBalance,
   type ReservationFilter,
 } from "../../domain/reservations";
 import type { Reservation } from "../../domain/types";
@@ -30,11 +27,9 @@ import {
   EMPTY_RESERVATIONS,
   useReservationsQuery,
 } from "../../queries/reservationQueries";
-import { useFixture } from "../../state/fixtureMode";
 import { useThemeColors, useThemedStyles } from "../../state/ThemeProvider";
 import { TAB_BAR_CLEARANCE, type ThemeColors } from "../../theme";
 import { today } from "../../utils/dates";
-import { count, money } from "../../utils/format";
 import { WalletCard } from "./WalletCard";
 
 const keyExtractor = (item: Reservation) => item.id;
@@ -42,27 +37,20 @@ const keyExtractor = (item: Reservation) => item.id;
 export function ReservationList({
   openNew,
   onSelect,
-  requestedFilter,
+  filter,
+  onFilterChange,
 }: {
   openNew: () => void;
   onSelect: (id: string) => void;
-  requestedFilter?: string;
+  filter: ReservationFilter;
+  onFilterChange: (filter: ReservationFilter) => void;
 }) {
-  const fixture = useFixture();
   const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
   const reservationsQuery = useReservationsQuery();
   const reservations = reservationsQuery.data ?? EMPTY_RESERVATIONS;
   const products = useProductIndex();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<ReservationFilter>(
-    isReservationFilter(requestedFilter) ? requestedFilter : "En curso",
-  );
-  const [appliedRequest, setAppliedRequest] = useState(requestedFilter);
-  if (requestedFilter !== appliedRequest) {
-    setAppliedRequest(requestedFilter);
-    if (isReservationFilter(requestedFilter)) setFilter(requestedFilter);
-  }
   const [refreshing, setRefreshing] = useState(false);
   const deferredQuery = useDeferredValue(query);
   const day = today();
@@ -76,15 +64,6 @@ export function ReservationList({
     }
   }, [reservationsQuery]);
 
-  const counts = useMemo(
-    () => countReservationsByFilter(reservations),
-    [reservations],
-  );
-  const filterLabel = useCallback(
-    (value: ReservationFilter) => `${value} ${count(counts[value])}`,
-    [counts],
-  );
-  const owed = useMemo(() => totalBalance(reservations), [reservations]);
   const filtered = useMemo(
     () => filterReservations(reservations, products, filter, deferredQuery),
     [reservations, products, filter, deferredQuery],
@@ -107,11 +86,15 @@ export function ReservationList({
     hasData: reservationsQuery.data !== undefined,
     isEmpty: filtered.length === 0,
     fallbackError: "No pudimos cargar tus apartados.",
-    ignoreStale: fixture !== "real",
   });
 
   if (queryState.view === "loading") {
-    return <QueryLoadingState label="Cargando apartados..." />;
+    return (
+      <QueryLoadingState
+        variant="reservations"
+        label="Cargando apartados..."
+      />
+    );
   }
 
   if (queryState.view === "error") {
@@ -150,10 +133,6 @@ export function ReservationList({
             banner={queryState.banner}
             onRefresh={() => void reservationsQuery.refetch()}
           />
-          <Text style={s.summary}>
-            {count(counts["En curso"])} activo
-            {counts["En curso"] !== 1 ? "s" : ""} · te deben {money(owed)}
-          </Text>
           <View style={s.search}>
             <Icon name="search" size={17} color={colors.muted} />
             <TextInput
@@ -179,8 +158,7 @@ export function ReservationList({
           <ChipList
             options={RESERVATION_FILTERS}
             selected={filter}
-            onSelect={setFilter}
-            labelFor={filterLabel}
+            onSelect={onFilterChange}
             contentContainerStyle={s.filters}
           />
         </View>
@@ -188,28 +166,21 @@ export function ReservationList({
       renderItem={renderReservation}
       ListEmptyComponent={
         <View style={s.empty}>
-          <View style={s.ghostStack}>
-            <View style={[s.ghost, s.ghostBack]} />
-            <View style={[s.ghost, s.ghostMiddle]} />
-            <View style={[s.ghost, s.ghostFront]}>
-              <View style={s.ghostPlus}>
-                <Icon name="add" size={24} color={colors.accent} />
-              </View>
-            </View>
-          </View>
           <Text style={s.emptyTitle}>
             {reservations.length === 0
               ? "Aún no tienes apartados"
-              : "Nada por aquí"}
+              : "Sin resultados"}
           </Text>
           <Text style={s.emptyText}>
             {reservations.length === 0
-              ? "Cada apartado aparece aquí como una tarjeta. Registra el anticipo y comparte el resumen con tu cliente."
-              : "Prueba otro filtro o busca con otras palabras."}
+              ? "Lleva la cuenta de cada abono y comparte el saldo con tu cliente."
+              : "Prueba otro filtro u otra búsqueda."}
           </Text>
-          <View style={s.emptyButton}>
-            <Btn label="Crear apartado" onPress={openNew} />
-          </View>
+          {reservations.length === 0 && (
+            <View style={s.emptyButton}>
+              <Btn label="Crear apartado" onPress={openNew} />
+            </View>
+          )}
         </View>
       }
     />
@@ -218,27 +189,23 @@ export function ReservationList({
 
 const createStyles = (C: ThemeColors) =>
   StyleSheet.create({
-  screen: { backgroundColor: C.surface },
+  screen: { backgroundColor: C.bg },
   content: {
     paddingHorizontal: 16,
-    paddingTop: 4,
+    paddingTop: 10,
     paddingBottom: TAB_BAR_CLEARANCE,
   },
   header: { gap: 12, paddingBottom: 16, paddingHorizontal: 4 },
-  summary: {
-    fontSize: 15,
-    fontWeight: "500",
-    letterSpacing: -0.2,
-    color: C.secondary,
-  },
   search: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    backgroundColor: C.fill,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    minHeight: 38,
+    gap: 8,
+    backgroundColor: C.surface,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    minHeight: 42,
   },
   input: {
     flex: 1,
@@ -249,33 +216,7 @@ const createStyles = (C: ThemeColors) =>
     outlineWidth: 0,
   },
   filters: { gap: 8 },
-  empty: { paddingTop: 8, gap: 8, alignItems: "center" },
-  ghostStack: { width: "100%", height: 220 },
-  ghost: {
-    position: "absolute",
-    height: 130,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: C.tertiary,
-  },
-  ghostBack: { top: 10, left: 12, right: 12 },
-  ghostMiddle: { top: 50, left: 24, right: 24 },
-  ghostFront: {
-    top: 90,
-    left: 36,
-    right: 36,
-    backgroundColor: C.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  ghostPlus: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: C.accentSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  empty: { paddingTop: 40, gap: 8, alignItems: "center" },
   emptyTitle: {
     fontSize: 22,
     fontWeight: "700",

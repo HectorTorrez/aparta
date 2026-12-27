@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import type { ReactNode } from "react";
 import { useThemeColors } from "../../state/ThemeProvider";
+import { FONTS } from "../../theme";
 import type { IconName } from "../ui";
 import { HeaderActions, type HeaderCreateRoute } from "./HeaderActions";
 
@@ -20,18 +21,19 @@ export function TabStack({
   children?: ReactNode;
 }) {
   const colors = useThemeColors();
-  const bg = background ?? colors.surface;
+  const bg = background ?? colors.bg;
   return (
     <Stack
       screenOptions={{
         title,
         headerShown: true,
-        headerLargeTitle: false,
+        headerLargeTitleEnabled: false,
         headerShadowVisible: false,
         headerTitleStyle: {
           color: colors.dark,
           fontSize: 17,
           fontWeight: "600",
+          fontFamily: FONTS.semibold,
         },
         headerStyle: { backgroundColor: bg },
         headerTintColor: colors.accent,

@@ -3,15 +3,15 @@ import { ImageBackground, ScrollView, StyleSheet, Text, View } from "react-nativ
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { GroupedRow, GroupedSection } from "../components/grouped";
-import { Btn, ProgressFill } from "../components/ui";
+import { Btn, Icon, MoneyAmount, ProgressFill } from "../components/ui";
 import type { Snapshot } from "../domain/clientSnapshot";
 import { balance, isOverdue, paid, progress } from "../domain/reservations";
 import { PaymentHistory } from "../features/reservations/PaymentSummary";
-import { useIsDark, useThemedStyles } from "../state/ThemeProvider";
-import { WALLET_COLORS, type ThemeColors } from "../theme";
-import { dateLabel, dateTimeLabel, longDateLabel, today } from "../utils/dates";
+import { reservationColor } from "../features/reservations/walletCardLayout";
+import { useIsDark, useThemeColors, useThemedStyles } from "../state/ThemeProvider";
+import { PHOTO_SCRIM, type ThemeColors } from "../theme";
+import { dateTimeLabel, longDateLabel, today } from "../utils/dates";
 import { fitFontSize, initials, money } from "../utils/format";
-import { stableIndex } from "../utils/hash";
 
 export function ClientView({
   publicView,
@@ -21,47 +21,46 @@ export function ClientView({
   onBack?: () => void;
 }) {
   const isDark = useIsDark();
+  const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
   const { reservation, product, store, generated } = publicView;
   const [failedImage, setFailedImage] = useState<string | null>(null);
   const showPhoto = Boolean(product.image) && failedImage !== product.image;
   const remaining = balance(reservation);
   const overdue = isOverdue(reservation, today());
-  const amountLabel = money(remaining > 0 ? remaining : reservation.total);
-  const statusLabel = reservation.delivered
-    ? "Entregado"
-    : remaining === 0
-      ? "Pagado"
-      : overdue
-        ? "Vencido"
-        : "Al corriente";
+  const ratio = progress(reservation);
+  const amountValue = remaining > 0 ? remaining : reservation.total;
+  const amountLabel = money(amountValue);
+  const currentStep = reservation.delivered ? 2 : remaining === 0 ? 1 : 0;
   const cardBody = (
     <>
-      {showPhoto ? <View style={s.shade} /> : null}
+      {showPhoto && <View style={s.shade} />}
       <View style={s.cardTop}>
         <Text style={s.cardProduct} numberOfLines={1}>
           {product.name}
         </Text>
-        <View style={s.badge}>
-          <Text style={s.badgeText}>{statusLabel}</Text>
-        </View>
+        {overdue && (
+          <View style={s.badge}>
+            <Text style={s.badgeText}>Vencido</Text>
+          </View>
+        )}
       </View>
       <View>
         <Text style={s.cardLabel}>
           {remaining > 0 ? "Te falta pagar" : "Pagaste en total"}
         </Text>
         <View style={s.amountRow}>
-          <Text
-            style={[s.amount, { fontSize: fitFontSize(amountLabel, 40, 10, 24) }]}
-          >
-            {amountLabel}
-          </Text>
+          <MoneyAmount
+            value={amountValue}
+            size={fitFontSize(amountLabel, 42, 10, 24)}
+            style={s.amount}
+          />
           {remaining > 0 && (
             <Text style={s.of}>de {money(reservation.total)}</Text>
           )}
         </View>
         <View style={s.track}>
-          <ProgressFill ratio={progress(reservation)} color="#fff" />
+          <ProgressFill ratio={ratio} color="#fff" />
         </View>
       </View>
     </>
@@ -76,7 +75,9 @@ export function ClientView({
               <Text style={s.logoText}>{initials(store) || "A"}</Text>
             </View>
             <View style={s.storeText}>
-              <Text style={s.storeName}>{store}</Text>
+              <Text style={s.storeName} numberOfLines={1}>
+                {store}
+              </Text>
               <Text style={s.storeMeta}>
                 Apartado de {reservation.client}
               </Text>
@@ -88,7 +89,7 @@ export function ClientView({
               s.card,
               {
                 backgroundColor:
-                  WALLET_COLORS[stableIndex(reservation.id, WALLET_COLORS.length)],
+                  reservationColor(reservation.id),
               },
             ]}
           >
@@ -106,6 +107,50 @@ export function ClientView({
             )}
           </View>
 
+          <View style={s.tracker}>
+            {["Apartado", "Pagado", "Entregado"].map((label, index) => {
+              const reached = index <= currentStep;
+              return (
+                <View key={label} style={s.trackerItem}>
+                  <View style={s.trackerLineRow}>
+                    <View
+                      style={[
+                        s.trackerConnector,
+                        index === 0 && s.trackerConnectorHidden,
+                        reached && s.trackerConnectorActive,
+                      ]}
+                    />
+                    <View
+                      style={[
+                        s.trackerDot,
+                        reached && s.trackerDotActive,
+                      ]}
+                    >
+                      {reached && (
+                        <Icon name="checkmark" size={11} color={colors.accentInk} />
+                      )}
+                    </View>
+                    <View
+                      style={[
+                        s.trackerConnector,
+                        index === 2 && s.trackerConnectorHidden,
+                        index < currentStep && s.trackerConnectorActive,
+                      ]}
+                    />
+                  </View>
+                  <Text
+                    style={[
+                      s.trackerLabel,
+                      reached && s.trackerLabelActive,
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+
           <GroupedSection>
             <GroupedRow
               label="Se entrega"
@@ -117,8 +162,9 @@ export function ClientView({
                     : "Por coordinar"
               }
             />
-            <GroupedRow label="Has pagado" value={money(paid(reservation))} />
-            <GroupedRow label="Apartado el" value={dateLabel(reservation.date)} />
+            {remaining > 0 && (
+              <GroupedRow label="Has pagado" value={money(paid(reservation))} />
+            )}
             <GroupedRow label="Folio" value={reservation.id} />
           </GroupedSection>
 
@@ -130,6 +176,9 @@ export function ClientView({
             Saldo al {dateTimeLabel(generated)}. Si hiciste otro abono, pide a{" "}
             {store} un enlace actualizado.
           </Text>
+
+          <Text style={s.poweredText}>Hecho con Aparta</Text>
+
           {onBack && (
             <Btn label="Volver a mi negocio" secondary onPress={onBack} />
           )}
@@ -151,31 +200,35 @@ const createStyles = (C: ThemeColors) =>
     paddingHorizontal: 4,
     paddingTop: 8,
   },
-  logo: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: C.accentSolid,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
-  logoText: { color: "#fff", fontSize: 14, fontWeight: "700" },
+    logo: {
+      width: 40,
+      height: 40,
+      borderRadius: 12,
+      backgroundColor: C.accentSolid,
+      alignItems: "center",
+      justifyContent: "center",
+      flexShrink: 0,
+    },
+    logoText: { color: C.accentInk, fontSize: 15, fontWeight: "700" },
   storeText: { flex: 1, minWidth: 0 },
   storeName: {
     fontSize: 17,
-    fontWeight: "600",
+    fontWeight: "700",
     letterSpacing: -0.4,
     color: C.dark,
+    flexShrink: 1,
   },
   storeMeta: { fontSize: 13, color: C.secondary },
-  card: { height: 300, borderRadius: 22, overflow: "hidden" },
-  cardFill: { flex: 1, padding: 18, justifyContent: "space-between" },
-  cardImage: { borderRadius: 22 },
+  card: {
+    height: 300,
+    borderRadius: 24,
+    overflow: "hidden",
+  },
+  cardFill: { flex: 1, padding: 20, justifyContent: "space-between" },
+  cardImage: { borderRadius: 24 },
   shade: {
     ...StyleSheet.absoluteFill,
-    experimental_backgroundImage:
-      "linear-gradient(180deg, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.85) 80%)",
+    backgroundColor: PHOTO_SCRIM,
   },
   cardTop: {
     flexDirection: "row",
@@ -194,11 +247,11 @@ const createStyles = (C: ThemeColors) =>
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.22)",
+    backgroundColor: "#B3122B",
     flexShrink: 0,
   },
-  badgeText: { fontSize: 13, fontWeight: "600", color: "#fff" },
-  cardLabel: { fontSize: 13, fontWeight: "500", color: "rgba(255,255,255,0.7)" },
+  badgeText: { fontSize: 12, fontWeight: "600", color: "#fff" },
+  cardLabel: { fontSize: 13, fontWeight: "500", color: "rgba(255,255,255,0.85)" },
   amountRow: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -208,15 +261,11 @@ const createStyles = (C: ThemeColors) =>
   },
   amount: {
     flexShrink: 1,
-    fontWeight: "700",
-    letterSpacing: -1.4,
-    color: "#fff",
-    fontVariant: ["tabular-nums"],
   },
   of: {
     fontSize: 15,
     fontWeight: "500",
-    color: "rgba(255,255,255,0.7)",
+    color: "rgba(255,255,255,0.85)",
     paddingBottom: 6,
     fontVariant: ["tabular-nums"],
   },
@@ -224,9 +273,52 @@ const createStyles = (C: ThemeColors) =>
     height: 5,
     borderRadius: 3,
     marginTop: 12,
-    backgroundColor: "rgba(255,255,255,0.25)",
+    backgroundColor: "rgba(255,255,255,0.24)",
     overflow: "hidden",
   },
+  tracker: {
+    flexDirection: "row",
+    backgroundColor: C.surface,
+    borderRadius: 16,
+    paddingVertical: 14,
+    paddingHorizontal: 8,
+  },
+  trackerItem: {
+    flex: 1,
+    alignItems: "center",
+    gap: 6,
+  },
+  trackerLineRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    width: "100%",
+  },
+  trackerConnector: {
+    flex: 1,
+    height: 2,
+    backgroundColor: C.border,
+  },
+  trackerConnectorHidden: {
+    opacity: 0,
+  },
+  trackerConnectorActive: {
+    backgroundColor: C.accent,
+  },
+  trackerDot: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: C.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  trackerDotActive: { backgroundColor: C.accentSolid },
+  trackerLabel: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: C.muted,
+  },
+  trackerLabelActive: { color: C.dark },
   history: {
     backgroundColor: C.surface,
     borderRadius: 14,
@@ -239,5 +331,12 @@ const createStyles = (C: ThemeColors) =>
     lineHeight: 18,
     color: C.secondary,
     paddingHorizontal: 16,
+    textAlign: "center",
+  },
+  poweredText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: C.secondary,
+    textAlign: "center",
   },
   });

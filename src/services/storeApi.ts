@@ -1,5 +1,4 @@
 import { File, UploadType } from "expo-file-system";
-import { Platform } from "react-native";
 import type {
   Client,
   Payment,
@@ -9,7 +8,7 @@ import type {
 } from "../domain/types";
 import { apiBaseUrl, authHeaders } from "./authApi";
 
-async function authedJson<T>(
+export async function authedJson<T>(
   path: string,
   token: string,
   options: { method: string; body?: unknown },
@@ -186,52 +185,26 @@ export async function apiUploadProductPhoto(
 ): Promise<string> {
   if (/^https?:\/\//.test(localUri)) return localUri;
   const uploadUrl = `${apiBaseUrl()}/uploads/photos`;
-  if (Platform.OS !== "web") {
-    let result: { status: number; body: string };
-    try {
-      const file = new File(localUri);
-      result = await file.upload(uploadUrl, {
-        httpMethod: "POST",
-        uploadType: UploadType.BINARY_CONTENT,
-        sessionType: "foreground",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "image/jpeg",
-        },
-      });
-    } catch {
-      throw new Error(
-        "No pudimos conectar con el servidor para subir las fotos.",
-      );
-    }
-    const payload = parseUploadPayload(result.body);
-    if (result.status < 200 || result.status >= 300) {
-      throw uploadError(result.status, payload.error);
-    }
-    if (!payload.url) {
-      throw new Error("El servidor no devolvió la dirección de la foto.");
-    }
-    return payload.url;
-  }
-  let response: Response;
+  let result: { status: number; body: string };
   try {
-    const blob = await (await fetch(localUri)).blob();
-    response = await fetch(uploadUrl, {
-      method: "POST",
+    const file = new File(localUri);
+    result = await file.upload(uploadUrl, {
+      httpMethod: "POST",
+      uploadType: UploadType.BINARY_CONTENT,
+      sessionType: "foreground",
       headers: {
         Authorization: `Bearer ${token}`,
-        "Content-Type": blob.type || "image/jpeg",
+        "Content-Type": "image/jpeg",
       },
-      body: blob,
     });
   } catch {
     throw new Error(
       "No pudimos conectar con el servidor para subir las fotos.",
     );
   }
-  const payload = parseUploadPayload(await response.text().catch(() => ""));
-  if (!response.ok) {
-    throw uploadError(response.status, payload.error);
+  const payload = parseUploadPayload(result.body);
+  if (result.status < 200 || result.status >= 300) {
+    throw uploadError(result.status, payload.error);
   }
   if (!payload.url) {
     throw new Error("El servidor no devolvió la dirección de la foto.");

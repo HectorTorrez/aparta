@@ -1,9 +1,20 @@
-import { Platform, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
+
+export const FONTS = {
+  regular: "PlusJakartaSans_400Regular",
+  medium: "PlusJakartaSans_500Medium",
+  semibold: "PlusJakartaSans_600SemiBold",
+  bold: "PlusJakartaSans_700Bold",
+  extrabold: "PlusJakartaSans_800ExtraBold",
+} as const;
 
 export interface ThemeColors {
   accent: string;
   accentSolid: string;
+  accentInk: string;
   accentSoft: string;
+  gold: string;
+  goldSoft: string;
   dark: string;
   darkSoft: string;
   muted: string;
@@ -20,7 +31,6 @@ export interface ThemeColors {
   wash: string;
   fill: string;
   glass: string;
-  glassBorder: string;
   glassActive: string;
   tabInactive: string;
   warning: string;
@@ -30,83 +40,110 @@ export interface ThemeColors {
   toastText: string;
   appleBg: string;
   appleText: string;
+  avatars: readonly string[];
+  cardDelivered: string;
 }
 
 export const LIGHT_COLORS: ThemeColors = {
-  accent: "#0A7C6E",
-  accentSolid: "#0A7C6E",
-  accentSoft: "#E3F1EF",
-  dark: "#000000",
-  darkSoft: "#1C1C1E",
-  muted: "#8E8E93",
-  secondary: "#6C6C70",
-  tertiary: "#C4C4C7",
-  border: "#E5E5EA",
-  borderSubtle: "#EFEFF4",
-  bg: "#F2F2F7",
-  green: "#0A7C6E",
-  greenSoft: "#E3F1EF",
-  danger: "#D70015",
-  dangerSoft: "#FDE8EA",
+  accent: "#17171A",
+  accentSolid: "#17171A",
+  accentInk: "#FFFFFF",
+  accentSoft: "#EDEDF0",
+  gold: "#A16207",
+  goldSoft: "#FEF3C7",
+  dark: "#17171A",
+  darkSoft: "#2B2B31",
+  muted: "#6E6E78",
+  secondary: "#5B5B64",
+  tertiary: "#C4C4CC",
+  border: "#E1E1E6",
+  borderSubtle: "#ECECF0",
+  bg: "#F5F5F7",
+  green: "#0B7A4B",
+  greenSoft: "#E6F5EC",
+  danger: "#C81E3A",
+  dangerSoft: "#FFF1F2",
   surface: "#FFFFFF",
-  wash: "#F2F2F7",
-  fill: "rgba(118, 118, 128, 0.12)",
-  glass: "rgba(249, 249, 249, 0.78)",
-  glassBorder: "rgba(255, 255, 255, 0.9)",
-  glassActive: "rgba(0, 0, 0, 0.05)",
-  tabInactive: "#3C3C43",
+  wash: "#E9E9ED",
+  fill: "rgba(23, 23, 26, 0.055)",
+  glass: "rgba(255, 255, 255, 0.88)",
+  glassActive: "rgba(23, 23, 26, 0.08)",
+  tabInactive: "#6E6E78",
   warning: "#D97706",
-  delivered: "#3A3A3C",
-  handle: "#C7C7CC",
-  toastBg: "#1C1C1E",
-  toastText: "#FFFFFF",
-  appleBg: "#000000",
+  delivered: "#5B5B64",
+  handle: "#C4C4CC",
+  toastBg: "#1F1F23",
+  toastText: "#F5F5F7",
+  appleBg: "#17171A",
   appleText: "#FFFFFF",
+  avatars: [
+    "#17171A",
+    "#2B2B31",
+    "#404048",
+    "#55555F",
+    "#212126",
+    "#35353C",
+  ],
+  cardDelivered: "#73737D",
 };
 
 export const DARK_COLORS: ThemeColors = {
-  accent: "#38BDF8",
-  accentSolid: "#0369A1",
-  accentSoft: "#122D40",
-  dark: "#F8FAFC",
-  darkSoft: "#E2E8F0",
-  muted: "#64748B",
-  secondary: "#94A3B8",
-  tertiary: "#475569",
-  border: "#22303D",
-  borderSubtle: "#1B2631",
-  bg: "#0A0F14",
-  green: "#38BDF8",
-  greenSoft: "#122D40",
+  accent: "#F4F4F6",
+  accentSolid: "#F4F4F6",
+  accentInk: "#17171A",
+  accentSoft: "rgba(255, 255, 255, 0.11)",
+  gold: "#F2C96B",
+  goldSoft: "rgba(242, 201, 107, 0.16)",
+  dark: "#F4F4F6",
+  darkSoft: "#DCDCE1",
+  muted: "#8E8E98",
+  secondary: "#A9A9B2",
+  tertiary: "#55555E",
+  border: "#33333A",
+  borderSubtle: "#26262B",
+  bg: "#0B0B0D",
+  green: "#4ADE94",
+  greenSoft: "rgba(74, 222, 148, 0.15)",
   danger: "#FB7185",
-  dangerSoft: "#331822",
-  surface: "#111820",
-  wash: "#1B2631",
-  fill: "#1D2A36",
-  glass: "#17212B",
-  glassBorder: "#263544",
-  glassActive: "#233342",
-  tabInactive: "#8BA0B5",
+  dangerSoft: "rgba(251, 113, 133, 0.16)",
+  surface: "#19191C",
+  wash: "#27272C",
+  fill: "rgba(244, 244, 246, 0.08)",
+  glass: "rgba(25, 25, 28, 0.88)",
+  glassActive: "rgba(255, 255, 255, 0.12)",
+  tabInactive: "#8E8E98",
   warning: "#FBBF24",
-  delivered: "#94A3B8",
-  handle: "#334155",
-  toastBg: "#1D2A36",
-  toastText: "#F8FAFC",
-  appleBg: "#FFFFFF",
-  appleText: "#0A0F14",
+  delivered: "#9A9AA4",
+  handle: "#4A4A52",
+  toastBg: "#2A2A2F",
+  toastText: "#F4F4F6",
+  appleBg: "#F4F4F6",
+  appleText: "#17171A",
+  avatars: [
+    "#2E2E34",
+    "#3D3D45",
+    "#4C4C55",
+    "#5B5B65",
+    "#35353C",
+    "#45454D",
+  ],
+  cardDelivered: "#6E6E78",
 };
 
 export const C = LIGHT_COLORS;
 
-export const TAB_BAR_CLEARANCE = Platform.OS === "web" ? 112 : 32;
+export const TAB_BAR_CLEARANCE = 32;
 
-export const WALLET_COLORS = [
-  "#2F4858",
-  "#8E3B2F",
-  "#4E5D3A",
-  "#5B4A6B",
-  "#7A5C2E",
+export const RESERVATION_CARDS = [
+  "#2B4C9B",
+  "#8E3B5E",
+  "#1F6B52",
+  "#5B4391",
+  "#8A4B2A",
+  "#1F6480",
 ] as const;
+
+export const PHOTO_SCRIM = "rgba(0, 0, 0, 0.55)";
 
 export const type = {
   largeTitle: { fontSize: 34, fontWeight: "700", letterSpacing: -0.9 },
@@ -125,7 +162,6 @@ export const cardElevation = {
 export const createCommonStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     fieldLabel: { color: colors.dark, fontSize: 14, fontWeight: "600" },
-    smallLabel: { fontSize: 12, color: colors.secondary, lineHeight: 18 },
     sectionHeading: {
       color: colors.dark,
       fontSize: 17,
@@ -133,113 +169,6 @@ export const createCommonStyles = (colors: ThemeColors) =>
       letterSpacing: -0.2,
     },
     body: { color: colors.secondary, fontSize: 15, lineHeight: 22 },
-    itemTitle: { fontSize: 16, color: colors.dark, fontWeight: "500" },
-    logo: {
-      color: colors.dark,
-      fontSize: 32,
-      letterSpacing: -1.9,
-      fontWeight: "700",
-    },
-    eyebrow: {
-      fontSize: 11,
-      letterSpacing: 1.2,
-      fontWeight: "600",
-      color: colors.secondary,
-      textTransform: "uppercase",
-    },
-    detailProduct: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 16,
-      paddingBottom: 10,
-    },
-    detailImage: {
-      width: 68,
-      height: 68,
-      borderRadius: 12,
-      backgroundColor: colors.wash,
-    },
-    progress: {
-      height: 8,
-      borderRadius: 999,
-      backgroundColor: colors.border,
-      overflow: "hidden",
-    },
-    progressFill: {
-      height: "100%",
-      backgroundColor: colors.green,
-      borderRadius: 999,
-    },
-    footerText: { color: colors.tertiary, fontSize: 8 },
-    row: { flexDirection: "row", alignItems: "center", gap: 8 },
-    between: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-    },
-    statusDot: { width: 6, height: 6, borderRadius: 3 },
-    listPanel: {
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 16,
-      overflow: "hidden",
-    },
-    panelHeader: {
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
-      paddingHorizontal: 20,
-      paddingTop: 18,
-      paddingBottom: 14,
-    },
-    iconButton: {
-      minWidth: 44,
-      minHeight: 44,
-      padding: 5,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    search: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 8,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 12,
-      paddingHorizontal: 14,
-      height: 48,
-      backgroundColor: colors.surface,
-    },
-    searchInput: {
-      flex: 1,
-      fontSize: 16,
-      color: colors.dark,
-      minWidth: 80,
-      paddingVertical: 6,
-      outlineWidth: 0,
-    },
-    avatar: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    miniProgress: {
-      height: 4,
-      borderRadius: 999,
-      backgroundColor: colors.wash,
-      overflow: "hidden",
-      marginTop: 6,
-    },
-    miniFill: { height: "100%", borderRadius: 999, backgroundColor: colors.green },
-    error: {
-      color: colors.danger,
-      fontSize: 13,
-      lineHeight: 18,
-      fontWeight: "500",
-    },
   });
 
 export const commonStyles = createCommonStyles(LIGHT_COLORS);

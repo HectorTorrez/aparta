@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import {
   RefreshControl,
@@ -13,24 +13,25 @@ import {
   QuerySyncBanner,
 } from "../components/QueryState";
 import { Segmented } from "../components/Segmented";
-import { Btn, Icon } from "../components/ui";
+import { Btn } from "../components/ui";
 import {
   buildReport,
   REPORT_PERIOD_LABELS,
   REPORT_PERIODS,
+  reportPeriodFrom,
   type ReportPeriod,
 } from "../domain/reports";
 import { CollectionChart } from "../features/reports/CollectionChart";
+import { InventorySection } from "../features/reports/InventorySection";
 import { PortfolioSection } from "../features/reports/PortfolioSection";
 import {
   CategoriesSection,
   ClientsRankingSection,
+  clientTabFrom,
   TopProductsSection,
+  type ClientTab,
 } from "../features/reports/RankingsSection";
-import {
-  InventorySection,
-  ReportHeroCard,
-} from "../features/reports/ReportHeroCard";
+import { ReportHeroCard } from "../features/reports/ReportHeroCard";
 import { EMPTY_CLIENTS, useClientsQuery } from "../queries/clientQueries";
 import {
   EMPTY_PRODUCTS,
@@ -45,7 +46,6 @@ import {
 } from "../queries/reservationQueries";
 import { selectionFeedback } from "../services/feedback";
 import { shareReportSummary } from "../services/reportSummary";
-import { useFixture } from "../state/fixtureMode";
 import { useThemeColors, useThemedStyles } from "../state/ThemeProvider";
 import { useNotify } from "../state/ToastProvider";
 import { TAB_BAR_CLEARANCE, type ThemeColors } from "../theme";
@@ -53,24 +53,22 @@ import { today } from "../utils/dates";
 
 const openNewReservation = () => router.push("/new");
 const openProductForm = () => router.push("/product");
+const showPeriod = (periodo: ReportPeriod) => router.setParams({ periodo });
+const showAllPeriods = () => showPeriod("all");
+const showClientTab = (clientes: ClientTab) => router.setParams({ clientes });
 
 function ReportsEmptyState({ hasProducts }: { hasProducts: boolean }) {
-  const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
   return (
     <View style={s.empty}>
-      <View style={s.emptyIcon}>
-        <Icon name="bar-chart-outline" size={30} color={colors.accent} />
-      </View>
-      <Text style={s.emptyTitle}>Tus estadísticas aparecerán aquí</Text>
+      <Text style={s.emptyTitle}>Aún no hay ventas que reportar</Text>
       <Text style={s.emptyText}>
-        Crea tu primer apartado y registra abonos para ver cobros, productos
-        líderes y la salud de tu cartera.
+        Aquí verás cuánto cobras, qué productos se apartan más y quién te debe.
       </Text>
       <View style={s.emptyAction}>
         <Btn
           label={
-            hasProducts ? "Crear primer apartado" : "Agregar un producto"
+            hasProducts ? "Crear apartado" : "Agregar producto"
           }
           onPress={hasProducts ? openNewReservation : openProductForm}
         />
@@ -80,7 +78,6 @@ function ReportsEmptyState({ hasProducts }: { hasProducts: boolean }) {
 }
 
 export function ReportsScreen() {
-  const fixture = useFixture();
   const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
   const profileQuery = useProfileQuery();
@@ -89,7 +86,9 @@ export function ReportsScreen() {
   const clientsQuery = useClientsQuery();
   const products = useProductIndex();
   const notify = useNotify();
-  const [period, setPeriod] = useState<ReportPeriod>("30d");
+  const params = useLocalSearchParams<{ periodo?: string; clientes?: string }>();
+  const period = reportPeriodFrom(params.periodo);
+  const clientTab = clientTabFrom(params.clientes);
   const [refreshing, setRefreshing] = useState(false);
   const day = today();
 
@@ -128,7 +127,6 @@ export function ReportsScreen() {
     hasData,
     isEmpty: !report.hasAnyData,
     fallbackError: "No pudimos cargar los reportes de tu negocio.",
-    ignoreStale: fixture !== "real",
   });
 
   const refetchAll = useCallback(async () => {
@@ -154,10 +152,9 @@ export function ReportsScreen() {
     void shareReportSummary(profile.name, report, day, notify);
   }, [profile.name, report, day, notify]);
 
-  const selectAllPeriod = useCallback(() => setPeriod("all"), []);
 
   if (queryState.view === "loading") {
-    return <QueryLoadingState label="Cargando reportes..." />;
+    return <QueryLoadingState variant="reports" label="Cargando reportes..." />;
   }
 
   if (queryState.view === "error") {
@@ -197,13 +194,10 @@ export function ReportsScreen() {
           <Segmented
             options={REPORT_PERIODS}
             value={period}
-            onChange={setPeriod}
+            onChange={showPeriod}
             labels={REPORT_PERIOD_LABELS}
           />
           <ReportHeroCard
-            storeName={profile.name}
-            period={period}
-            periodLabel={report.periodLabel}
             summary={report.periodSummary}
             onShare={handleShare}
           />
@@ -211,8 +205,7 @@ export function ReportsScreen() {
             series={report.series}
             peakBucket={report.peakBucket}
             period={period}
-            hasAnyData={report.hasAnyData}
-            onSelectAll={selectAllPeriod}
+            onSelectAll={showAllPeriods}
           />
           <PortfolioSection portfolio={report.portfolio} />
           <TopProductsSection products={report.topProducts} />
@@ -220,6 +213,8 @@ export function ReportsScreen() {
           <ClientsRankingSection
             topClients={report.topClients}
             topDebtors={report.topDebtors}
+            tab={clientTab}
+            onTabChange={showClientTab}
           />
           <InventorySection inventory={report.inventory} />
         </>
@@ -235,7 +230,7 @@ const createStyles = (C: ThemeColors) =>
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: TAB_BAR_CLEARANCE,
-    gap: 20,
+    gap: 28,
   },
   empty: {
     backgroundColor: C.surface,
@@ -244,15 +239,6 @@ const createStyles = (C: ThemeColors) =>
     alignItems: "center",
     gap: 10,
     marginTop: 12,
-  },
-  emptyIcon: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: C.accentSoft,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 4,
   },
   emptyTitle: {
     fontSize: 20,

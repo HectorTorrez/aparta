@@ -1,12 +1,12 @@
 import type { Reservation } from "../../domain/types";
-import { C, WALLET_COLORS } from "../../theme";
+import { RESERVATION_CARDS, type ThemeColors } from "../../theme";
 import { stableIndex } from "../../utils/hash";
 
 export const WALLET_CARD_HEIGHT = 220;
 export const WALLET_CARD_PEEK = 66;
 
 export const reservationColor = (id: string) =>
-  WALLET_COLORS[stableIndex(id, WALLET_COLORS.length)];
+  RESERVATION_CARDS[stableIndex(id, RESERVATION_CARDS.length)];
 
-export const walletColor = (item: Reservation) =>
-  item.delivered ? C.muted : reservationColor(item.id);
+export const walletColor = (item: Reservation, colors: ThemeColors) =>
+  item.delivered ? colors.cardDelivered : reservationColor(item.id);

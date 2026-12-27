@@ -60,7 +60,6 @@ const CountryRow = memo(function CountryRow({
         pressed && s.pressed,
       ]}
     >
-      <Text style={s.flag}>{item.flag}</Text>
       <Text style={s.countryName} numberOfLines={1}>
         {item.name}
       </Text>
@@ -154,7 +153,7 @@ function CountryCodeModal({
           accessibilityLabel="Buscar país o código"
           value={query}
           onChangeText={setQuery}
-          placeholder="Buscar país o código (ej. México, +1)"
+          placeholder="Buscar país o código"
           placeholderTextColor={colors.muted}
           autoCorrect={false}
           style={s.searchInput}
@@ -178,7 +177,6 @@ function CountryCodeModal({
           onPress={() => handleChoose(numericQuery)}
           style={({ pressed }) => [s.customRow, pressed && s.pressed]}
         >
-          <Icon name="globe-outline" size={20} color={colors.accent} />
           <Text style={s.customText}>Usar código +{numericQuery}</Text>
         </Pressable>
       ) : null}
@@ -270,7 +268,6 @@ export function PhoneField({
         pressed && s.pressed,
       ]}
     >
-      {activeCountry ? <Text style={s.dialFlag}>{activeCountry.flag}</Text> : null}
       <Text style={variant === "row" ? s.rowPrefix : s.prefix}>
         +{activeDialCode}
       </Text>
@@ -356,13 +353,7 @@ export function PhoneField({
           )}
         </View>
       </View>
-      {error ? (
-        <FieldError message={error} />
-      ) : (
-        <Text style={commonStyles.smallLabel}>
-          Toca +{activeDialCode} para elegir otro país o pega el número con +.
-        </Text>
-      )}
+      <FieldError message={error} />
       <CountryCodeModal
         visible={pickerOpen}
         selectedDialCode={activeDialCode}
@@ -409,7 +400,6 @@ const createStyles = (C: ThemeColors) =>
     borderRadius: 8,
     backgroundColor: C.fill,
   },
-  dialFlag: { fontSize: 15 },
   prefix: { fontSize: 16, color: C.dark, fontWeight: "600" },
   rowPrefix: {
     fontSize: 15,
@@ -506,7 +496,6 @@ const createStyles = (C: ThemeColors) =>
     borderRadius: 12,
   },
   countryRowActive: { backgroundColor: C.accentSoft },
-  flag: { fontSize: 18 },
   countryName: { flex: 1, fontSize: 16, color: C.dark },
   countryDial: {
     fontSize: 15,

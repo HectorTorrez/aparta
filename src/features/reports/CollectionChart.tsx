@@ -8,7 +8,7 @@ import { EASE_OUT_CSS, STATE_DURATION } from "../../components/motion";
 import type { ReportBucket, ReportPeriod } from "../../domain/reports";
 import { selectionFeedback } from "../../services/feedback";
 import { useThemedStyles } from "../../state/ThemeProvider";
-import type { ThemeColors } from "../../theme";
+import { cardElevation, type ThemeColors } from "../../theme";
 import { count, money } from "../../utils/format";
 
 const AnimatedBar = createCSSAnimatedComponent(View);
@@ -20,13 +20,11 @@ export function CollectionChart({
   series,
   peakBucket,
   period,
-  hasAnyData,
   onSelectAll,
 }: {
   series: readonly ReportBucket[];
   peakBucket: ReportBucket | null;
   period: ReportPeriod;
-  hasAnyData: boolean;
   onSelectAll: () => void;
 }) {
   const s = useThemedStyles(createStyles);
@@ -48,16 +46,15 @@ export function CollectionChart({
     <View style={s.card}>
       <View style={s.head}>
         <View style={s.headText}>
-          <Text style={s.title}>Cobros en el tiempo</Text>
+          <Text style={s.title}>Cobros por fecha</Text>
           {highlighted ? (
             <Text style={s.subtitle} numberOfLines={1}>
-              {selected ? highlighted.detailLabel : `Pico · ${highlighted.detailLabel}`}
-              {" · "}
-              {count(highlighted.paymentCount)} abono
-              {highlighted.paymentCount !== 1 ? "s" : ""}
+              {selected
+                ? highlighted.detailLabel
+                : `Lo más alto: ${highlighted.detailLabel}`}
             </Text>
           ) : (
-            <Text style={s.subtitle}>Sin abonos registrados en este periodo</Text>
+            <Text style={s.subtitle}>No hubo cobros en este periodo</Text>
           )}
         </View>
         {highlighted && (
@@ -66,20 +63,16 @@ export function CollectionChart({
       </View>
 
       {!hasValues ? (
-        <View style={s.empty}>
-          <Text style={s.emptyText}>
-            No hubo cobros en este rango de fechas.
-          </Text>
-          {period !== "all" && hasAnyData && (
-            <Pressable
-              accessibilityRole="button"
-              onPress={onSelectAll}
-              style={({ pressed }) => [s.allLink, pressed && s.pressed]}
-            >
-              <Text style={s.allLinkText}>Ver histórico completo</Text>
-            </Pressable>
-          )}
-        </View>
+        period !== "all" && (
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={10}
+            onPress={onSelectAll}
+            style={({ pressed }) => pressed && s.pressed}
+          >
+            <Text style={s.allLinkText}>Ver todos los cobros</Text>
+          </Pressable>
+        )
       ) : (
         <View style={s.chartWrap}>
           <View style={s.axis} pointerEvents="none">
@@ -144,15 +137,14 @@ export function CollectionChart({
   );
 }
 
-const createStyles = (C: ThemeColors) =>
+const createStyles = (C: ThemeColors, isDark: boolean) =>
   StyleSheet.create({
   card: {
     backgroundColor: C.surface,
     borderRadius: 18,
     padding: 16,
-    borderWidth: 1,
-    borderColor: C.borderSubtle,
     gap: 16,
+    ...(isDark ? {} : cardElevation),
   },
   head: {
     flexDirection: "row",
@@ -172,7 +164,7 @@ const createStyles = (C: ThemeColors) =>
     fontSize: 17,
     fontWeight: "700",
     letterSpacing: -0.3,
-    color: C.accent,
+    color: C.dark,
     fontVariant: ["tabular-nums"],
   },
   chartWrap: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
@@ -217,24 +209,19 @@ const createStyles = (C: ThemeColors) =>
     minWidth: 0,
   },
   barSlot: {
+    position: "relative",
     width: "100%",
     height: CHART_HEIGHT,
-    justifyContent: "flex-end",
     alignItems: "center",
   },
   bar: {
+    position: "absolute",
+    bottom: 0,
     width: "70%",
     maxWidth: 34,
-    borderTopLeftRadius: 8,
-    borderTopRightRadius: 8,
-    borderBottomLeftRadius: 3,
-    borderBottomRightRadius: 3,
-    backgroundColor: C.accentSoft,
+    backgroundColor: C.tertiary,
   },
-  barZero: {
-    backgroundColor: C.borderSubtle,
-    borderRadius: 2,
-  },
+  barZero: { backgroundColor: C.border },
   barActive: {
     backgroundColor: C.accent,
   },
@@ -243,28 +230,9 @@ const createStyles = (C: ThemeColors) =>
     fontWeight: "500",
     color: C.secondary,
   },
-  barLabelActive: {
-    color: C.dark,
-    fontWeight: "700",
-  },
-  empty: {
-    paddingVertical: 18,
-    alignItems: "center",
-    gap: 10,
-  },
-  emptyText: {
-    fontSize: 14,
-    color: C.secondary,
-    textAlign: "center",
-  },
-  allLink: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: C.accentSoft,
-  },
+  barLabelActive: { color: C.dark },
   allLinkText: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: "600",
     color: C.accent,
   },

@@ -1,7 +1,6 @@
 import * as ImagePicker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
-import { Directory, File, Paths } from "expo-file-system";
-import { Platform } from "react-native";
+import { Directory, Paths } from "expo-file-system";
 
 const MAX_IMAGE_DIMENSION = 960;
 const JPEG_COMPRESS = 0.6;
@@ -24,13 +23,7 @@ async function optimizeProductPhoto(
     const photo = await rendered.saveAsync({
       format: SaveFormat.JPEG,
       compress: JPEG_COMPRESS,
-      base64: Platform.OS === "web",
     });
-    if (Platform.OS === "web") {
-      if (!photo.base64)
-        throw new Error("No pudimos leer la foto. Intenta con otra imagen.");
-      return `data:image/jpeg;base64,${photo.base64}`;
-    }
     return photo.uri;
   } finally {
     rendered.release();
@@ -43,7 +36,7 @@ export async function pickProductPhotos(
   maxSelection = 1,
 ): Promise<string[]> {
   if (maxSelection <= 0) return [];
-  if (source === "camera" && Platform.OS !== "web") {
+  if (source === "camera") {
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted)
       throw new Error(
@@ -75,43 +68,7 @@ export async function pickProductPhoto(source: "camera" | "gallery") {
   return photos[0] ?? null;
 }
 
-const SAFE_PRODUCT_ID = /^[A-Za-z0-9_-]+$/;
-
-function assertSafeProductId(productId: string) {
-  if (!SAFE_PRODUCT_ID.test(productId)) {
-    throw new Error("Identificador de producto inválido.");
-  }
-}
-
-export function persistProductPhoto(uri: string, productId: string) {
-  if (Platform.OS === "web" || /^https?:\/\//.test(uri)) return uri;
-  assertSafeProductId(productId);
-  const directory = new Directory(Paths.document, "product-photos");
-  directory.create({ idempotent: true, intermediates: true });
-  const destination = new File(directory, `${productId}.jpg`);
-  new File(uri).copy(destination);
-  return destination.uri;
-}
-
-export function persistProductPhotos(
-  uris: readonly string[],
-  productId: string,
-): string[] {
-  if (Platform.OS === "web") return [...uris];
-  assertSafeProductId(productId);
-  const directory = new Directory(Paths.document, "product-photos");
-  directory.create({ idempotent: true, intermediates: true });
-  return uris.map((uri, index) => {
-    if (/^https?:\/\//.test(uri)) return uri;
-    const suffix = index === 0 ? "" : `-${index}`;
-    const destination = new File(directory, `${productId}${suffix}.jpg`);
-    new File(uri).copy(destination);
-    return destination.uri;
-  });
-}
-
 export function clearProductPhotos() {
-  if (Platform.OS === "web") return;
   try {
     const directory = new Directory(Paths.document, "product-photos");
     if (directory.exists) {

@@ -30,7 +30,7 @@ export function clientsQueryOptions(
       return store.clients;
     },
     enabled,
-    staleTime: scope.fixture === "real" ? STALE_TIME_MS : Infinity,
+    staleTime: STALE_TIME_MS,
   });
 }
 
@@ -54,12 +54,11 @@ export function useClientQuery(keyOrId: string | undefined) {
 
 export function useCreateClientMutation() {
   const queryClient = useQueryClient();
-  const { scope, isFixture, withFreshToken } = useStoreScope();
+  const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
 
   return useMutation({
     mutationFn: async (client: Client) => {
-      if (isFixture) return client;
       return withFreshToken((token) => apiCreateClient(token, client));
     },
     onMutate: async (client) => {
@@ -86,7 +85,6 @@ export function useCreateClientMutation() {
       );
     },
     onSettled: () => {
-      if (isFixture) return;
       void invalidateTargets(queryClient, "client.create", scope);
     },
   });
@@ -103,19 +101,11 @@ export type UpdateClientVariables = {
 
 export function useUpdateClientMutation() {
   const queryClient = useQueryClient();
-  const { scope, isFixture, withFreshToken } = useStoreScope();
+  const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
 
   return useMutation({
     mutationFn: async (variables: UpdateClientVariables) => {
-      if (isFixture) {
-        return {
-          id: variables.id,
-          name: variables.name,
-          phone: variables.phone,
-          createdAt: variables.createdAt ?? "",
-        };
-      }
       return withFreshToken((token) =>
         apiUpdateClient(token, variables.id, {
           name: variables.name,
@@ -178,7 +168,6 @@ export function useUpdateClientMutation() {
       );
     },
     onSettled: () => {
-      if (isFixture) return;
       void invalidateTargets(queryClient, "client.update", scope);
     },
   });

@@ -14,19 +14,17 @@ export function ChipList<T extends string>({
   options,
   selected,
   onSelect,
-  labelFor,
   contentContainerStyle,
 }: {
   options: readonly T[];
   selected: T;
   onSelect: (option: T) => void;
-  labelFor?: (option: T) => string;
   contentContainerStyle?: StyleProp<ViewStyle>;
 }) {
   const renderItem = useCallback(
     ({ item }: ListRenderItemInfo<T>) => (
       <Chip
-        label={labelFor ? labelFor(item) : item}
+        label={item}
         selected={item === selected}
         onPress={() => {
           if (item === selected) return;
@@ -35,7 +33,7 @@ export function ChipList<T extends string>({
         }}
       />
     ),
-    [labelFor, selected, onSelect],
+    [selected, onSelect],
   );
 
   return (

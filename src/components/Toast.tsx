@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FullWindowOverlay } from "react-native-screens";
 import { useThemedStyles } from "../state/ThemeProvider";
 import { useToastMessage } from "../state/ToastProvider";
-import type { ThemeColors } from "../theme";
+import { DARK_COLORS, type ThemeColors } from "../theme";
 import { EASE_OUT } from "./motion";
 import { Icon } from "./ui";
 
@@ -43,7 +43,7 @@ export function Toast() {
       <Icon
         name={isError ? "alert-circle" : "checkmark-circle"}
         size={20}
-        color={isError ? "#FFD4CE" : "#A6D4A8"}
+        color={isError ? "#FFD4CE" : DARK_COLORS.green}
       />
       <Text style={styles.text}>{toast.message}</Text>
     </Animated.View>
@@ -67,11 +67,9 @@ const createStyles = (C: ThemeColors) =>
       paddingVertical: 13,
       paddingHorizontal: 18,
       borderRadius: 16,
-      boxShadow: "0 8px 24px rgba(0, 0, 0, 0.28)",
+      boxShadow: "0 10px 28px rgba(0, 0, 0, 0.32)",
     },
-    toastError: {
-      backgroundColor: C.danger,
-    },
+    toastError: { backgroundColor: C.danger },
     text: {
       color: C.toastText,
       fontSize: 14,

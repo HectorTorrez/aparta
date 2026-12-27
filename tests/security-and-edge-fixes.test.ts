@@ -3,7 +3,6 @@ import test from "node:test";
 import { createSnapshot, parseSnapshot } from "../src/domain/clientSnapshot.ts";
 import { CATEGORY_MAX, STOCK_MAX } from "../src/domain/limits.ts";
 import {
-  countReservationsByFilter,
   matchesFilter,
 } from "../src/domain/reservations.ts";
 import { initialStore } from "../src/domain/seed.ts";
@@ -24,7 +23,6 @@ import {
   dateLabel,
   dateTimeLabel,
   longDateLabel,
-  monthLabel,
 } from "../src/utils/dates.ts";
 import { parseAmount, sanitizeDecimalInput } from "../src/utils/numbers.ts";
 import {
@@ -102,7 +100,6 @@ test("createSnapshot omite teléfono del cliente y stock interno", () => {
 test("los formateadores de fecha no lanzan errores con fechas inválidas", () => {
   assert.equal(dateLabel("not-a-date"), "");
   assert.equal(longDateLabel(""), "");
-  assert.equal(monthLabel("invalid"), "");
   assert.equal(dateTimeLabel("invalid"), "");
 });
 
@@ -216,9 +213,6 @@ test("matchesFilter excluye entregados del filtro En curso", () => {
   const target = deliveredUnpaid.reservations[0];
   assert.equal(matchesFilter(target, "En curso"), false);
   assert.equal(matchesFilter(target, "Entregados"), true);
-  const counts = countReservationsByFilter([target]);
-  assert.equal(counts["En curso"], 0);
-  assert.equal(counts.Entregados, 1);
 });
 
 test("validateProduct y validateProductFields coinciden en longitud mínima y categoría", () => {

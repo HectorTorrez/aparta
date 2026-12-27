@@ -1,3 +1,4 @@
+import { EASE_OUT_CSS } from "@/components/motion";
 import { Btn, ProgressFill } from "@/components/ui";
 import {
   errorFeedback,
@@ -7,10 +8,14 @@ import {
 import { useAuthActions } from "@/state/AuthProvider";
 import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
-import { WALLET_COLORS, type ThemeColors } from "@/theme";
+import { RESERVATION_CARDS, type ThemeColors } from "@/theme";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  createCSSAnimatedComponent,
+  useReducedMotion,
+} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BiometricQuickAccess } from "./BiometricQuickAccess";
 import { SocialAuthButtons } from "./SocialAuthButtons";
@@ -18,6 +23,19 @@ import { SocialAuthButtons } from "./SocialAuthButtons";
 const openRegister = () => router.push("/(auth)/register");
 const openLogin = () => router.push("/(auth)/login");
 const openPrivacyPolicy = () => router.push("/privacy-policy");
+
+const AnimatedCard = createCSSAnimatedComponent(View);
+
+const CARD_ENTER_KEYFRAMES = {
+  "0%": {
+    opacity: 0,
+    transform: [{ translateY: 20 }, { scale: 0.96 }],
+  },
+  "100%": {
+    opacity: 1,
+    transform: [{ translateY: 0 }, { scale: 1 }],
+  },
+};
 
 const PREVIEW_CARDS = [
   { client: "Lucía Pérez", product: "Sombrero de palma", owed: "$18.00", ratio: 0.4 },
@@ -30,6 +48,7 @@ export function WelcomeScreen() {
   const notify = useNotify();
   const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
+  const reduced = useReducedMotion();
   const [busy, setBusy] = useState(false);
 
   const handleApple = async () => {
@@ -60,14 +79,19 @@ export function WelcomeScreen() {
       <View style={s.container}>
         <View style={s.stack} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {PREVIEW_CARDS.map((card, index) => (
-            <View
+            <AnimatedCard
               key={card.client}
               style={[
                 s.card,
                 {
-                  backgroundColor: WALLET_COLORS[index],
+                  backgroundColor: RESERVATION_CARDS[index],
                   top: index * 58,
                   marginHorizontal: (PREVIEW_CARDS.length - 1 - index) * 8,
+                  animationName: reduced ? undefined : CARD_ENTER_KEYFRAMES,
+                  animationDuration: "320ms",
+                  animationDelay: `${index * 85}ms`,
+                  animationTimingFunction: EASE_OUT_CSS,
+                  animationFillMode: "backwards",
                 },
               ]}
             >
@@ -85,17 +109,15 @@ export function WelcomeScreen() {
               <View style={s.cardTrack}>
                 <ProgressFill ratio={card.ratio} color="#fff" />
               </View>
-            </View>
+            </AnimatedCard>
           ))}
-          <View style={s.fade} />
         </View>
 
         <View style={s.copy}>
           <Text style={s.brand}>aparta</Text>
-          <Text style={s.headline}>Tus apartados, en orden.</Text>
+          <Text style={s.headline}>Lleva la cuenta de tus apartados</Text>
           <Text style={s.subtitle}>
-            Registra anticipos y abonos, y comparte el avance con tus clientes
-            por WhatsApp.
+            Registra abonos y comparte el saldo con tus clientes por WhatsApp.
           </Text>
         </View>
 
@@ -142,9 +164,9 @@ export function WelcomeScreen() {
   );
 }
 
-const createStyles = (C: ThemeColors, isDark: boolean) =>
+const createStyles = (C: ThemeColors) =>
   StyleSheet.create({
-  root: { flex: 1, backgroundColor: C.surface, alignItems: "center" },
+  root: { flex: 1, backgroundColor: C.bg, alignItems: "center" },
   flex: { flex: 1, minWidth: 0 },
   container: {
     flex: 1,
@@ -156,7 +178,7 @@ const createStyles = (C: ThemeColors, isDark: boolean) =>
     justifyContent: "space-between",
     gap: 20,
   },
-  stack: { height: 260, overflow: "hidden" },
+  stack: { height: 266 },
   card: {
     position: "absolute",
     left: 0,
@@ -165,6 +187,7 @@ const createStyles = (C: ThemeColors, isDark: boolean) =>
     borderRadius: 20,
     padding: 18,
     gap: 14,
+    boxShadow: "0 -3px 16px rgba(15, 23, 42, 0.22)",
   },
   cardTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   cardClient: {
@@ -173,7 +196,7 @@ const createStyles = (C: ThemeColors, isDark: boolean) =>
     letterSpacing: -0.4,
     color: "#fff",
   },
-  cardProduct: { fontSize: 13, color: "rgba(255,255,255,0.75)", marginTop: 2 },
+  cardProduct: { fontSize: 13, color: "rgba(255,255,255,0.85)", marginTop: 2 },
   cardOwed: {
     fontSize: 20,
     fontWeight: "700",
@@ -186,16 +209,6 @@ const createStyles = (C: ThemeColors, isDark: boolean) =>
     borderRadius: 2,
     backgroundColor: "rgba(255,255,255,0.25)",
     overflow: "hidden",
-  },
-  fade: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 120,
-    experimental_backgroundImage: isDark
-      ? "linear-gradient(to bottom, rgba(17,24,32,0), #111820)"
-      : "linear-gradient(to bottom, rgba(255,255,255,0), #FFFFFF)",
   },
   copy: { gap: 8 },
   brand: {

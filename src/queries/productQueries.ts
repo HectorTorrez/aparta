@@ -39,7 +39,7 @@ export function productsQueryOptions(
       return store.products;
     },
     enabled,
-    staleTime: scope.fixture === "real" ? STALE_TIME_MS : Infinity,
+    staleTime: STALE_TIME_MS,
   });
 }
 
@@ -65,12 +65,11 @@ export function useProductIndex(): ProductIndex {
 
 export function useCreateProductMutation() {
   const queryClient = useQueryClient();
-  const { scope, isFixture, withFreshToken } = useStoreScope();
+  const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
 
   return useMutation({
     mutationFn: async (product: Product) => {
-      if (isFixture) return product;
       return withFreshToken((token) => apiCreateProduct(token, product));
     },
     onMutate: async (product) => {
@@ -97,7 +96,6 @@ export function useCreateProductMutation() {
       );
     },
     onSettled: () => {
-      if (isFixture) return;
       void invalidateTargets(queryClient, "product.create", scope);
     },
   });
@@ -105,7 +103,7 @@ export function useCreateProductMutation() {
 
 export function useUpdateProductStockMutation() {
   const queryClient = useQueryClient();
-  const { scope, isFixture, withFreshToken } = useStoreScope();
+  const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
 
   return useMutation({
@@ -116,7 +114,6 @@ export function useUpdateProductStockMutation() {
       productId: string;
       stock: number;
     }) => {
-      if (isFixture) return { stock };
       return withFreshToken((token) =>
         apiUpdateProductStock(token, productId, stock),
       );
@@ -140,12 +137,11 @@ export function useUpdateProductStockMutation() {
       }
       errorFeedback();
       notify(
-        extractErrorMessage(cause, "No pudimos actualizar el stock."),
+        extractErrorMessage(cause, "No pudimos actualizar la cantidad disponible."),
         "error",
       );
     },
     onSettled: () => {
-      if (isFixture) return;
       void invalidateTargets(queryClient, "product.updateStock", scope);
     },
   });
@@ -153,12 +149,11 @@ export function useUpdateProductStockMutation() {
 
 export function useDeleteProductMutation() {
   const queryClient = useQueryClient();
-  const { scope, isFixture, withFreshToken } = useStoreScope();
+  const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
 
   return useMutation({
     mutationFn: async (productId: string) => {
-      if (isFixture) return { ok: true };
       return withFreshToken((token) => apiDeleteProduct(token, productId));
     },
     onMutate: async (productId) => {
@@ -185,7 +180,6 @@ export function useDeleteProductMutation() {
       );
     },
     onSettled: () => {
-      if (isFixture) return;
       void invalidateTargets(queryClient, "product.delete", scope);
     },
   });

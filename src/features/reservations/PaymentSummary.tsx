@@ -7,35 +7,14 @@ import { money } from "@/utils/format";
 import { memo, useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-type TimelineRowView = {
-  title: string;
-  detail: string;
-  amount?: string;
-};
+const eventDate = (date: string | undefined) =>
+  date ? dateLabel(date) : "Sin fecha";
 
-function describeEvent(event: TimelineEvent): TimelineRowView {
-  switch (event.kind) {
-    case "created":
-      return {
-        title: dateLabel(event.date),
-        detail: `Apartado creado · total ${money(event.total)}`,
-      };
-    case "payment":
-      return {
-        title: dateLabel(event.date),
-        detail: event.settled
-          ? "Liquidado"
-          : event.first
-            ? `Anticipo · saldo ${money(event.balanceAfter)}`
-            : `Abono · saldo ${money(event.balanceAfter)}`,
-        amount: `+${money(event.amount)}`,
-      };
-    case "delivered":
-      return {
-        title: event.date ? dateLabel(event.date) : "Sin fecha",
-        detail: "Producto entregado",
-      };
-  }
+function eventTitle(event: TimelineEvent) {
+  if (event.kind === "created") return "Apartado creado";
+  if (event.kind === "delivered") return "Producto entregado";
+  if (event.settled) return "Pago final";
+  return event.first ? "Anticipo" : "Abono";
 }
 
 export const PaymentHistory = memo(function PaymentHistory({
@@ -48,26 +27,22 @@ export const PaymentHistory = memo(function PaymentHistory({
   return (
     <View style={s.history}>
       <Text style={s.title} accessibilityRole="header">
-        Abonos
+        Historial
       </Text>
-      {item.payments.length === 0 && (
-        <Text style={s.empty}>Todavía no hay abonos registrados.</Text>
-      )}
-      {events.map((event, index) => {
-        const row = describeEvent(event);
-        return (
-          <View
-            key={event.id}
-            style={[s.row, index < events.length - 1 && s.rowDivider]}
-          >
-            <View style={s.text}>
-              <Text style={s.date}>{row.title}</Text>
-              <Text style={s.detail}>{row.detail}</Text>
-            </View>
-            {row.amount ? <Text style={s.amount}>{row.amount}</Text> : null}
+      {events.map((event, index) => (
+        <View
+          key={event.id}
+          style={[s.row, index < events.length - 1 && s.rowDivider]}
+        >
+          <View style={s.text}>
+            <Text style={s.event}>{eventTitle(event)}</Text>
+            <Text style={s.date}>{eventDate(event.date)}</Text>
           </View>
-        );
-      })}
+          {event.kind === "payment" && (
+            <Text style={s.amount}>{money(event.amount)}</Text>
+          )}
+        </View>
+      ))}
     </View>
   );
 });
@@ -82,7 +57,6 @@ const createStyles = (C: ThemeColors) =>
     color: C.dark,
     paddingBottom: 4,
   },
-  empty: { fontSize: 15, color: C.secondary, paddingVertical: 8 },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -94,13 +68,13 @@ const createStyles = (C: ThemeColors) =>
     borderBottomColor: C.border,
   },
   text: { flex: 1, minWidth: 0 },
-  date: { fontSize: 17, letterSpacing: -0.4, color: C.dark },
-  detail: { fontSize: 13, color: C.secondary },
+  event: { fontSize: 17, letterSpacing: -0.4, color: C.dark },
+  date: { fontSize: 13, color: C.secondary },
   amount: {
     fontSize: 17,
     fontWeight: "600",
     letterSpacing: -0.4,
-    color: C.accent,
+    color: C.dark,
     fontVariant: ["tabular-nums"],
   },
   });

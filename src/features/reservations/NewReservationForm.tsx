@@ -9,7 +9,6 @@ import { PhoneField } from "@/components/inputs/PhoneField";
 import {
   Btn,
   Chip,
-  Icon,
   ProductImage,
 } from "@/components/ui";
 import {
@@ -49,7 +48,7 @@ import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
 import type { ThemeColors } from "@/theme";
 import { today } from "@/utils/dates";
-import { count, money } from "@/utils/format";
+import { money } from "@/utils/format";
 import { sanitizeDecimalInput } from "@/utils/numbers";
 import { formatStoredPhone, storedPhone } from "@/utils/phone";
 import { router } from "expo-router";
@@ -58,17 +57,10 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 const openProductForm = () => router.push("/product");
 
-const stockLabel = (product: Product) =>
-  product.stock === 1 ? " · pieza única" : ` · ${count(product.stock)} en stock`;
-
 function NoProductsAvailable({ hasProducts }: { hasProducts: boolean }) {
-  const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
   return (
     <View style={s.empty}>
-      <View style={s.emptyIcon}>
-        <Icon name="bag-handle-outline" size={28} color={colors.accent} />
-      </View>
       <Text style={s.emptyTitle}>
         {hasProducts
           ? "No hay productos disponibles"
@@ -76,8 +68,8 @@ function NoProductsAvailable({ hasProducts }: { hasProducts: boolean }) {
       </Text>
       <Text style={s.emptyText}>
         {hasProducts
-          ? "Todos tus productos están apartados o agotados. Agrega uno nuevo para continuar."
-          : "Necesitas al menos un producto con foto y precio para crear un apartado."}
+          ? "Todos están agotados. Agrega uno nuevo para continuar."
+          : "Después podrás apartarlo para tu cliente."}
       </Text>
       <View style={s.stretch}>
         <Btn label="Agregar producto" onPress={openProductForm} />
@@ -120,7 +112,6 @@ function ProductSection({
               </Text>
               <Text style={s.productMeta} numberOfLines={1}>
                 {money(selected.price)}
-                {stockLabel(selected)}
               </Text>
             </View>
             <Text style={s.link}>{picking ? "Listo" : "Cambiar"}</Text>
@@ -130,17 +121,15 @@ function ProductSection({
         )}
       </GroupedSection>
       {showPicker ? (
-        <View style={s.picker}>
-          <ProductPicker
-            products={available}
-            value={productId}
-            onChange={(id) => {
-              onSelect(id);
-              setPicking(false);
-            }}
-            onCreateProduct={openProductForm}
-          />
-        </View>
+        <ProductPicker
+          products={available}
+          value={productId}
+          onChange={(id) => {
+            onSelect(id);
+            setPicking(false);
+          }}
+          onCreateProduct={openProductForm}
+        />
       ) : null}
     </View>
   );
@@ -153,7 +142,6 @@ function ClientSuggestion({
   match: ClientSummary;
   onPick: (match: ClientSummary) => void;
 }) {
-  const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
   return (
     <Pressable
@@ -162,7 +150,6 @@ function ClientSuggestion({
       onPress={() => onPick(match)}
       style={({ pressed }) => [s.suggestion, pressed && s.pressed]}
     >
-      <Icon name="person-circle-outline" size={20} color={colors.accent} />
       <Text style={s.suggestionName} numberOfLines={1}>
         {match.name}
       </Text>
@@ -216,10 +203,7 @@ function ClientSection({
 
   return (
     <View style={s.section}>
-      <GroupedSection
-        header="Cliente"
-        footer="Elige un cliente guardado o escribe uno nuevo. El teléfono evita duplicados."
-      >
+      <GroupedSection header="Cliente">
         <GroupedField label="Nombre" required>
           <TextInput
             accessibilityLabel="Nombre del cliente"
@@ -271,10 +255,6 @@ function PaymentSection({
   return (
     <View style={s.section}>
       <GroupedSection header="Pago" footer={plan?.footer}>
-        <GroupedRow
-          label="Precio"
-          value={product ? money(product.price) : "—"}
-        />
         <GroupedField label="Anticipo hoy">
           <TextInput
             accessibilityLabel="Anticipo de hoy"
@@ -447,14 +427,6 @@ const createStyles = (C: ThemeColors) =>
   pressed: { opacity: 0.6 },
   section: { gap: 8 },
   empty: { alignItems: "center", gap: 10, paddingTop: 24 },
-  emptyIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: C.accentSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   emptyTitle: {
     fontSize: 22,
     fontWeight: "700",
@@ -490,11 +462,6 @@ const createStyles = (C: ThemeColors) =>
   },
   productMeta: { fontSize: 13, color: C.secondary },
   link: { fontSize: 15, color: C.accent },
-  picker: {
-    backgroundColor: C.surface,
-    borderRadius: 14,
-    padding: 12,
-  },
   suggestion: {
     flexDirection: "row",
     alignItems: "center",

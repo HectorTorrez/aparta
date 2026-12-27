@@ -8,13 +8,20 @@ import {
   Text,
   View,
 } from "react-native";
+import {
+  createCSSAnimatedComponent,
+  useReducedMotion,
+} from "react-native-reanimated";
 import { ActionRow, RowSeparator } from "../components/ActionRow";
+import { EASE_OUT_CSS } from "../components/motion";
 import {
   QueryErrorState,
   QueryLoadingState,
   QuerySyncBanner,
 } from "../components/QueryState";
-import { Btn, Icon, ProgressFill } from "../components/ui";
+import { RollingMoney } from "../components/RollingMoney";
+import { TiltCard3D } from "../components/TiltCard3D";
+import { Btn, Icon } from "../components/ui";
 import { getOverview } from "../domain/overview";
 import { balance } from "../domain/reservations";
 import type { ProductIndex, Reservation, Store } from "../domain/types";
@@ -36,13 +43,26 @@ import {
 } from "../queries/reservationQueries";
 import { successFeedback } from "../services/feedback";
 import { openWhatsAppReminder } from "../services/whatsapp";
-import { useFixture } from "../state/fixtureMode";
 import { useThemeColors, useThemedStyles } from "../state/ThemeProvider";
 import { useNotify } from "../state/ToastProvider";
-import { TAB_BAR_CLEARANCE, type ThemeColors } from "../theme";
-import { dateLabel, today, weekdayLabel } from "../utils/dates";
-import { count, fitFontSize, money } from "../utils/format";
+import { cardElevation, FONTS, TAB_BAR_CLEARANCE, type ThemeColors } from "../theme";
+import { dateLabel, longDateLabel, today } from "../utils/dates";
+import { fitFontSize, money } from "../utils/format";
 
+const AnimatedBlock = createCSSAnimatedComponent(View);
+
+const ENTER_KEYFRAMES = {
+  "0%": {
+    opacity: 0,
+    transform: [{ translateY: 12 }, { scale: 0.985 }],
+  },
+  "100%": {
+    opacity: 1,
+    transform: [{ translateY: 0 }, { scale: 1 }],
+  },
+};
+
+const SECTION_LIMIT = 4;
 const MISSING_PRODUCT = "Producto no disponible";
 
 const openDetail = (id: string) =>
@@ -59,7 +79,6 @@ const productName = (products: ProductIndex, item: Reservation) =>
   products.get(item.productId)?.name ?? MISSING_PRODUCT;
 
 export function SummaryScreen() {
-  const fixture = useFixture();
   const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
   const profileQuery = useProfileQuery();
@@ -89,9 +108,6 @@ export function SummaryScreen() {
   const overview = useMemo(() => getOverview(store, day), [store, day]);
   const isNewBusiness = store.reservations.length === 0;
   const pendingLabel = money(overview.pending);
-  const totalExpected = overview.pending + overview.collected;
-  const collectedRatio =
-    totalExpected > 0 ? overview.collected / totalExpected : 0;
   const byId = useMemo(
     () => new Map(store.reservations.map((item) => [item.id, item])),
     [store.reservations],
@@ -110,7 +126,6 @@ export function SummaryScreen() {
     hasData,
     isEmpty: isNewBusiness,
     fallbackError: "No pudimos cargar el resumen de tu negocio.",
-    ignoreStale: fixture !== "real",
   });
 
   const refetchAll = useCallback(async () => {
@@ -166,7 +181,7 @@ export function SummaryScreen() {
   );
 
   if (queryState.view === "loading") {
-    return <QueryLoadingState label="Cargando resumen..." />;
+    return <QueryLoadingState variant="summary" label="Cargando resumen..." />;
   }
 
   if (queryState.view === "error") {
@@ -198,73 +213,42 @@ export function SummaryScreen() {
         banner={queryState.banner}
         onRefresh={() => void refetchAll()}
       />
-      <Text style={s.date}>{weekdayLabel(new Date())}</Text>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Por cobrar ${pendingLabel}. Ver apartados`}
-        onPress={openReservations}
-        style={({ pressed }) => [s.cashCard, pressed && s.cardPressed]}
-      >
-        <View style={s.cashTop}>
-          <Text style={s.cashMeta} numberOfLines={1}>
-            {store.name || "Mi negocio"}
-          </Text>
-          <Text style={s.cashCount} numberOfLines={1}>
-            {count(overview.activeCount)} activo
-            {overview.activeCount !== 1 ? "s" : ""}
-          </Text>
-        </View>
-        <View style={s.cashBottom}>
-          <Text style={s.cashLabel}>Por cobrar</Text>
-          <View style={s.cashRow}>
-            <Text
-              style={[
-                s.cashAmount,
-                { fontSize: fitFontSize(pendingLabel, 40, 10, 24) },
-              ]}
-            >
-              {pendingLabel}
-            </Text>
-            {overview.todayCollected > 0 && (
-              <Text style={s.cashToday}>
-                +{money(overview.todayCollected)} hoy
-              </Text>
-            )}
-          </View>
-          <View style={s.cashTrack}>
-            <ProgressFill ratio={collectedRatio} color="#fff" />
-          </View>
-        </View>
-      </Pressable>
 
       {isNewBusiness ? (
-        <View style={s.empty}>
-          <Text style={s.sectionTitle}>Empieza en 2 pasos</Text>
-          <Text style={s.emptyText}>
-            Agrega tu primer producto y luego crea un apartado con el anticipo
-            de tu cliente.
-          </Text>
-          <View style={s.emptyButtons}>
-            <Btn
-              label={
-                store.products.length > 0
-                  ? "Crear primer apartado"
-                  : "Agregar un producto"
-              }
-              onPress={store.products.length > 0 ? openNew : openProductForm}
-            />
-          </View>
-        </View>
+        <FirstSteps hasProducts={store.products.length > 0} />
       ) : (
         <>
+          <TiltCard3D
+            accessibilityLabel={`Por cobrar ${pendingLabel}. Ver apartados`}
+            onPress={openReservations}
+            maxTilt={8}
+            style={s.heroBlock}
+          >
+            <View style={s.heroTop}>
+              <Text style={s.heroLabel}>Por cobrar</Text>
+              <Icon name="chevron-forward" size={18} color={colors.tertiary} />
+            </View>
+            <RollingMoney
+              value={overview.pending}
+              size={fitFontSize(pendingLabel, 46, 10, 28)}
+              color={colors.dark}
+              fractionOpacity={0.42}
+            />
+            {overview.todayCollected > 0 && (
+              <Text style={s.heroToday}>
+                Hoy cobraste {money(overview.todayCollected)}
+              </Text>
+            )}
+          </TiltCard3D>
+
           {overview.ready.length > 0 && (
             <Section
               title="Para entregar"
-              note={`${count(overview.ready.length)} pagado${overview.ready.length !== 1 ? "s" : ""}`}
-              onNote={openReady}
+              onSeeAll={
+                overview.ready.length > SECTION_LIMIT ? openReady : undefined
+              }
             >
-              {overview.ready.slice(0, 4).map((item, index) => (
+              {overview.ready.slice(0, SECTION_LIMIT).map((item, index) => (
                 <View key={item.id}>
                   {index > 0 && <RowSeparator />}
                   <ActionRow
@@ -284,17 +268,21 @@ export function SummaryScreen() {
           {overview.overdue.length > 0 && (
             <Section
               title="Cobros vencidos"
-              note={count(overview.overdue.length)}
+              onSeeAll={
+                overview.overdue.length > SECTION_LIMIT
+                  ? openReservations
+                  : undefined
+              }
             >
-              {overview.overdue.slice(0, 4).map((item, index) => (
+              {overview.overdue.slice(0, SECTION_LIMIT).map((item, index) => (
                 <View key={item.id}>
                   {index > 0 && <RowSeparator />}
                   <ActionRow
                     id={item.id}
                     title={item.client}
-                    detail={`Debe ${money(balance(item))} · venció el ${dateLabel(item.due)}`}
+                    detail={`Debe ${money(balance(item))} desde el ${dateLabel(item.due)}`}
                     image={products.get(item.productId)?.image}
-                    actionLabel="Cobrar"
+                    actionLabel="Recordar"
                     danger
                     onOpen={openDetail}
                     onAction={handleRemind}
@@ -304,175 +292,190 @@ export function SummaryScreen() {
             </Section>
           )}
 
-          <Section
-            title="Próximas entregas"
-            note="Ver todo"
-            onNote={openReservations}
-          >
-            {overview.nextDeliveries.length === 0 ? (
-              <Text style={s.emptyText}>Sin entregas programadas.</Text>
-            ) : (
-              overview.nextDeliveries.map((item, index) => (
+          {overview.nextDeliveries.length > 0 && (
+            <Section title="Próximas entregas" onSeeAll={openReservations}>
+              {overview.nextDeliveries.map((item, index) => (
                 <View key={item.id}>
                   {index > 0 && <RowSeparator />}
                   <ActionRow
                     id={item.id}
                     title={item.client}
-                    detail={`${productName(products, item)} · ${dateLabel(item.due)}`}
+                    detail={longDateLabel(item.due)}
                     image={products.get(item.productId)?.image}
                     actionLabel="Abonar"
                     onOpen={openDetail}
                     onAction={openPayment}
                   />
                 </View>
-              ))
-            )}
-          </Section>
+              ))}
+            </Section>
+          )}
         </>
       )}
     </ScrollView>
   );
 }
 
+function FirstSteps({ hasProducts }: { hasProducts: boolean }) {
+  const colors = useThemeColors();
+  const s = useThemedStyles(createStyles);
+  const steps = [
+    { title: "Agrega un producto", done: hasProducts },
+    { title: "Crea un apartado", done: false },
+  ];
+  return (
+    <View style={s.emptyCard}>
+      <View style={s.emptyHead}>
+        <Text style={s.sectionTitle} accessibilityRole="header">
+          Crea tu primer apartado
+        </Text>
+        <Text style={s.emptyText}>
+          Aquí verás cuánto te deben y qué tienes que entregar.
+        </Text>
+      </View>
+      <View style={s.stepsList}>
+        {steps.map((step) => (
+          <View key={step.title} style={s.stepRow}>
+            <Icon
+              name={step.done ? "checkmark-circle" : "ellipse-outline"}
+              size={22}
+              color={step.done ? colors.green : colors.tertiary}
+            />
+            <Text style={[s.stepTitle, step.done && s.stepDone]}>
+              {step.title}
+            </Text>
+          </View>
+        ))}
+      </View>
+      <Btn
+        label={hasProducts ? "Crear apartado" : "Agregar producto"}
+        onPress={hasProducts ? openNew : openProductForm}
+      />
+    </View>
+  );
+}
+
 function Section({
   title,
-  note,
-  onNote,
+  onSeeAll,
   children,
 }: {
   title: string;
-  note?: string;
-  onNote?: () => void;
+  onSeeAll?: () => void;
   children: React.ReactNode;
 }) {
-  const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
+  const reduced = useReducedMotion();
   return (
-    <View style={s.section}>
+    <AnimatedBlock
+      style={[
+        s.section,
+        {
+          animationName: reduced ? undefined : ENTER_KEYFRAMES,
+          animationDuration: "280ms",
+          animationTimingFunction: EASE_OUT_CSS,
+          animationFillMode: "backwards",
+        },
+      ]}
+    >
       <View style={s.sectionHead}>
         <Text style={s.sectionTitle} accessibilityRole="header">
           {title}
         </Text>
-        {note &&
-          (onNote ? (
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={10}
-              onPress={onNote}
-              style={({ pressed }) => [s.noteRow, pressed && s.cardPressed]}
-            >
-              <Text style={[s.note, s.noteLink]}>{note}</Text>
-              <Icon name="chevron-forward" size={14} color={colors.accent} />
-            </Pressable>
-          ) : (
-            <Text style={s.note}>{note}</Text>
-          ))}
+        {onSeeAll && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Ver todo en ${title}`}
+            hitSlop={10}
+            onPress={onSeeAll}
+            style={({ pressed }) => pressed && s.pressed}
+          >
+            <Text style={s.seeAll}>Ver todo</Text>
+          </Pressable>
+        )}
       </View>
-      {children}
-    </View>
+      <View style={s.sectionCard}>{children}</View>
+    </AnimatedBlock>
   );
 }
 
 const createStyles = (C: ThemeColors, isDark: boolean) =>
   StyleSheet.create({
-  screen: { backgroundColor: C.surface },
+  screen: { backgroundColor: C.bg },
   content: {
     paddingHorizontal: 20,
-    paddingTop: 4,
+    paddingTop: 10,
     paddingBottom: TAB_BAR_CLEARANCE,
-    gap: 24,
+    gap: 26,
   },
-  date: {
-    fontSize: 15,
-    fontWeight: "500",
-    letterSpacing: -0.2,
-    color: C.secondary,
-    marginBottom: -8,
-  },
-  cashCard: {
-    minHeight: 196,
+  heroBlock: {
+    backgroundColor: C.surface,
     borderRadius: 22,
     padding: 20,
-    backgroundColor: C.accentSolid,
-    justifyContent: "space-between",
-    borderTopWidth: 1,
-    borderTopColor: "rgba(255, 255, 255, 0.2)",
-    boxShadow: isDark
-      ? "0 10px 24px rgba(3, 105, 161, 0.32)"
-      : "0 10px 24px rgba(10, 124, 110, 0.25)",
+    gap: 6,
+    ...(isDark ? {} : cardElevation),
   },
-  cardPressed: { opacity: 0.85 },
-  cashTop: {
+  pressed: { opacity: 0.85 },
+  heroTop: {
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
     gap: 12,
   },
-  cashMeta: {
+  heroLabel: {
     fontSize: 15,
-    fontWeight: "600",
-    color: "rgba(255, 255, 255, 0.8)",
-    flexShrink: 1,
-    minWidth: 0,
+    fontFamily: FONTS.medium,
+    color: C.secondary,
   },
-  cashCount: {
+  heroToday: {
     fontSize: 15,
-    fontWeight: "600",
-    color: "rgba(255, 255, 255, 0.8)",
-    flexShrink: 0,
+    fontFamily: FONTS.medium,
+    color: C.green,
     fontVariant: ["tabular-nums"],
   },
-  cashBottom: { gap: 2 },
-  cashLabel: {
-    fontSize: 13,
-    fontWeight: "500",
-    color: "rgba(255, 255, 255, 0.7)",
+  section: { gap: 8 },
+  sectionCard: {
+    backgroundColor: C.surface,
+    borderRadius: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    ...(isDark ? {} : cardElevation),
   },
-  cashRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  cashAmount: {
-    flexShrink: 1,
-    fontWeight: "700",
-    letterSpacing: -1.4,
-    color: "#fff",
-    fontVariant: ["tabular-nums"],
-  },
-  cashToday: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#fff",
-    paddingBottom: 6,
-    fontVariant: ["tabular-nums"],
-  },
-  cashTrack: {
-    height: 5,
-    borderRadius: 3,
-    marginTop: 12,
-    backgroundColor: "rgba(255, 255, 255, 0.25)",
-    overflow: "hidden",
-  },
-  section: { gap: 2 },
   sectionHead: {
     flexDirection: "row",
     alignItems: "flex-end",
     justifyContent: "space-between",
     gap: 12,
-    paddingBottom: 6,
+    paddingHorizontal: 2,
   },
   sectionTitle: {
-    fontSize: 22,
+    fontSize: 20,
+    fontFamily: FONTS.bold,
     fontWeight: "700",
-    letterSpacing: -0.6,
+    letterSpacing: -0.5,
     color: C.dark,
   },
-  noteRow: { flexDirection: "row", alignItems: "center", gap: 2 },
-  note: { fontSize: 15, fontWeight: "500", color: C.secondary },
-  noteLink: { color: C.accent },
-  empty: { gap: 10 },
+  seeAll: { fontSize: 15, fontWeight: "500", color: C.accent },
+  emptyCard: {
+    backgroundColor: C.surface,
+    borderRadius: 22,
+    padding: 18,
+    gap: 16,
+    ...(isDark ? {} : cardElevation),
+  },
+  emptyHead: { gap: 6 },
   emptyText: { fontSize: 15, lineHeight: 21, color: C.secondary },
-  emptyButtons: { paddingTop: 6 },
+  stepsList: { gap: 12 },
+  stepRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  stepTitle: {
+    fontSize: 15,
+    fontWeight: "600",
+    letterSpacing: -0.2,
+    color: C.dark,
+  },
+  stepDone: { color: C.muted, textDecorationLine: "line-through" },
   });
