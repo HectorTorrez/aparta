@@ -60,7 +60,7 @@ Las fotos se ajustan a un máximo de 960 píxeles, se comprimen como JPEG y se s
 
 Compartir un apartado envía por la hoja del sistema (WhatsApp, Mensajes, etc.) un texto con el producto, el precio, lo abonado, el saldo, la fecha de entrega y los últimos abonos. Incluye un enlace a una página del API (`/public/apartados/…`) que siempre muestra el saldo actual y se abre sin cuenta ni app. Cualquiera que tenga el enlace puede verla, y deja de funcionar si se cancela el apartado. Si no se puede crear el enlace, se envía solo el texto, que es una copia del momento.
 
-En producción, define `PUBLIC_BASE_URL` en el API para que los enlaces y las fotos usen su dirección pública. Para enviar correos de restablecimiento de contraseña necesitas `RESEND_API_KEY` y `MAIL_FROM`.
+En producción, define `PUBLIC_BASE_URL` en el API para que los enlaces y las fotos usen su dirección pública. Sin ella, los enlaces llevan la dirección local de tu computadora: WhatsApp los muestra como texto y tus clientes no pueden abrirlos. Para enviar correos de restablecimiento de contraseña necesitas `RESEND_API_KEY` y `MAIL_FROM`.
 
 ## Aparta Pro: solo en la web
 

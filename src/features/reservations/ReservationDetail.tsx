@@ -288,6 +288,7 @@ function useReservationHandlers(
     preparingLink: sharing.preparing,
     sendWhatsApp: () => sharing.sendWhatsApp(item, product),
     share: () => sharing.share(item, product),
+    shareLink: () => sharing.shareLink(item),
     confirmCancel,
   };
 }
@@ -359,9 +360,13 @@ function ReservationDetailContent({
               label={
                 handlers.preparingLink
                   ? "Preparando el enlace…"
-                  : "Compartir enlace"
+                  : "Compartir saldo y enlace"
               }
               onPress={handlers.share}
+            />
+            <GroupedRow
+              label="Compartir solo el enlace"
+              onPress={handlers.shareLink}
             />
             <GroupedRow
               label="Ver comprobante"

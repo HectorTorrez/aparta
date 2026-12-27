@@ -1,7 +1,10 @@
 import type { Product, Reservation } from "@/domain/types";
 import { usePublicLinkLoader } from "@/queries/publicLinkQueries";
 import { errorFeedback, selectionFeedback } from "@/services/feedback";
-import { shareReservationSummary } from "@/services/reservationSummary";
+import {
+  sharePublicLink,
+  shareReservationSummary,
+} from "@/services/reservationSummary";
 import { openWhatsAppReminder } from "@/services/whatsapp";
 import { useNotify } from "@/state/ToastProvider";
 import { sanitizePhoneForLink } from "@/utils/phone";
@@ -59,6 +62,19 @@ export function useReservationSharing(storeName: string) {
     [send, storeName],
   );
 
+  const shareLink = useCallback(
+    (reservation: Reservation) =>
+      void send(
+        reservation.id,
+        "No pudimos generar el enlace. Intenta de nuevo.",
+        async (publicUrl) => {
+          if (!publicUrl) throw new Error("missing public link");
+          await sharePublicLink(publicUrl);
+        },
+      ),
+    [send],
+  );
+
   const sendWhatsApp = useCallback(
     (reservation: Reservation, product: Product | undefined): boolean => {
       if (!sanitizePhoneForLink(reservation.phone)) {
@@ -76,5 +92,5 @@ export function useReservationSharing(storeName: string) {
     [fail, send, storeName],
   );
 
-  return { preparing, share, sendWhatsApp };
+  return { preparing, share, shareLink, sendWhatsApp };
 }
