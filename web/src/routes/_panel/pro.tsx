@@ -10,7 +10,7 @@ import { MonthlyClosing } from "@/features/pro/MonthlyClosing";
 import { PlanPrice } from "@/features/pro/PlanPrice";
 import { errorMessage } from "@/lib/errors";
 import { billingQuery, brandQuery, checkoutQuery, CONFIRM_ATTEMPTS, useCheckout, useStartTrial } from "@/queries/billing";
-import { useStoreData } from "@/queries/store";
+import { useProfile } from "@/queries/profile";
 
 const PAID_FEATURES = PRO_FEATURES.filter((feature) => !feature.freeIncluded);
 
@@ -128,7 +128,7 @@ function PurchasePanel({ status }: { status: BillingStatus }) {
 }
 
 function ProTools() {
-  const { name } = useStoreData();
+  const { name } = useProfile();
   const brand = useQuery(brandQuery);
   return (
     <>

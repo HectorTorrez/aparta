@@ -13,6 +13,7 @@ export default defineConfig({
     alias: {
       "@domain": fromHere("../src/domain"),
       "@utils": fromHere("../src/utils"),
+      "@queries": fromHere("../src/queries"),
       "@": fromHere("./src"),
     },
   },

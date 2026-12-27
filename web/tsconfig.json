@@ -13,7 +13,8 @@
     "paths": {
       "@/*": ["./src/*"],
       "@domain/*": ["../src/domain/*"],
-      "@utils/*": ["../src/utils/*"]
+      "@utils/*": ["../src/utils/*"],
+      "@queries/*": ["../src/queries/*"]
     }
   },
   "include": ["src", "tests", "vite.config.ts"]

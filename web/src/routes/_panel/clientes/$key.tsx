@@ -10,7 +10,10 @@ import { ChevronLeft, MessageCircle, Pencil } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button, ButtonLink, Card, cx, EmptyState, ProductThumb, SectionTitle } from "@/components/ui";
 import { ClientModal } from "@/features/clients/ClientModal";
-import { useProductIndex, useStoreData } from "@/queries/store";
+import { useClients } from "@/queries/clients";
+import { useProductIndex } from "@/queries/products";
+import { useProfile } from "@/queries/profile";
+import { useReservations } from "@/queries/reservations";
 
 const PAYMENT_LIMIT = 8;
 
@@ -21,7 +24,9 @@ export const Route = createFileRoute("/_panel/clientes/$key")({
 
 function ClientDetail() {
   const { key } = Route.useParams();
-  const { name, clients, reservations } = useStoreData();
+  const { name } = useProfile();
+  const clients = useClients();
+  const reservations = useReservations();
   const products = useProductIndex();
   const navigate = Route.useNavigate();
   const [editing, setEditing] = useState(false);

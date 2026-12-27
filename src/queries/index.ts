@@ -21,12 +21,14 @@ export {
   useUpdateClientMutation,
   type UpdateClientVariables,
 } from "./clientQueries";
-export { invalidateTargets } from "./invalidation";
+export { invalidateTargets, writeOptions } from "./invalidation";
 export {
+  WRITE_TARGETS,
   invalidationKeysFor,
   queryKeys,
   type MutationKind,
   type QueryScope,
+  type StoreDomain,
 } from "./keys";
 export {
   EMPTY_PRODUCTS,
@@ -71,5 +73,6 @@ export {
   useReservationQuery,
   useReservationsQuery,
 } from "./reservationQueries";
-export { createCoalescedLoader } from "./storeLoader";
+export { createCoalescedLoader, type CoalescedLoader } from "./storeLoader";
 export { useStoreScope } from "./useStoreScope";
+export { useStoreWrite } from "./useStoreWrite";

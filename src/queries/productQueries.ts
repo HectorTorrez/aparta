@@ -19,11 +19,11 @@ import {
   applyProductDelete,
   applyProductStockUpdate,
 } from "./cacheTransitions";
-import { invalidateTargets } from "./invalidation";
 import { queryKeys, type QueryScope } from "./keys";
 import { STALE_TIME_MS } from "./queryClient";
 import { extractErrorMessage } from "./queryState";
 import { useStoreScope } from "./useStoreScope";
+import { useStoreWrite } from "./useStoreWrite";
 
 export const EMPTY_PRODUCTS: Product[] = [];
 
@@ -67,8 +67,10 @@ export function useCreateProductMutation() {
   const queryClient = useQueryClient();
   const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
+  const write = useStoreWrite("product.create");
 
   return useMutation({
+    ...write,
     mutationFn: async (product: Product) => {
       return withFreshToken((token) => apiCreateProduct(token, product));
     },
@@ -95,9 +97,6 @@ export function useCreateProductMutation() {
         "error",
       );
     },
-    onSettled: () => {
-      void invalidateTargets(queryClient, "product.create", scope);
-    },
   });
 }
 
@@ -105,8 +104,10 @@ export function useUpdateProductStockMutation() {
   const queryClient = useQueryClient();
   const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
+  const write = useStoreWrite("product.updateStock");
 
   return useMutation({
+    ...write,
     mutationFn: async ({
       productId,
       stock,
@@ -141,9 +142,6 @@ export function useUpdateProductStockMutation() {
         "error",
       );
     },
-    onSettled: () => {
-      void invalidateTargets(queryClient, "product.updateStock", scope);
-    },
   });
 }
 
@@ -151,8 +149,10 @@ export function useDeleteProductMutation() {
   const queryClient = useQueryClient();
   const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
+  const write = useStoreWrite("product.delete");
 
   return useMutation({
+    ...write,
     mutationFn: async (productId: string) => {
       return withFreshToken((token) => apiDeleteProduct(token, productId));
     },
@@ -178,9 +178,6 @@ export function useDeleteProductMutation() {
         extractErrorMessage(cause, "No pudimos eliminar el producto."),
         "error",
       );
-    },
-    onSettled: () => {
-      void invalidateTargets(queryClient, "product.delete", scope);
     },
   });
 }

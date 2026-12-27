@@ -9,7 +9,9 @@ import { Check, Circle } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import { Button, ButtonLink, Card, cx, MoneyAmount, PageHeader, ProductThumb, SectionTitle } from "@/components/ui";
 import { notify } from "@/lib/toast";
-import { useMarkDelivered, useProductIndex, useStoreData } from "@/queries/store";
+import { useProductIndex, useProducts } from "@/queries/products";
+import { useProfile } from "@/queries/profile";
+import { useMarkDelivered, useReservations } from "@/queries/reservations";
 
 const SECTION_LIMIT = 5;
 
@@ -19,14 +21,19 @@ export const Route = createFileRoute("/_panel/resumen")({
 });
 
 function Summary() {
-  const store = useStoreData();
+  const { name } = useProfile();
+  const reservations = useReservations();
+  const catalog = useProducts();
   const products = useProductIndex();
   const deliver = useMarkDelivered();
   const day = today();
-  const overview = useMemo(() => getOverview(store, day), [store, day]);
+  const overview = useMemo(
+    () => getOverview({ reservations }, day),
+    [reservations, day],
+  );
 
-  if (store.reservations.length === 0)
-    return <FirstSteps hasProducts={store.products.length > 0} />;
+  if (reservations.length === 0)
+    return <FirstSteps hasProducts={catalog.length > 0} />;
 
   const describe = (item: Reservation) => ({
     item,
@@ -96,7 +103,7 @@ function Summary() {
               const reminder = whatsAppUrl(
                 item.phone,
                 buildWhatsAppReminder(
-                  store.name,
+                  name,
                   item,
                   products.get(item.productId),
                 ),

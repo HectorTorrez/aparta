@@ -9,7 +9,7 @@ import { SearchField } from "@/components/SearchField";
 import { ButtonLink, cx, EmptyState, PageHeader, ProductThumb, Segmented } from "@/components/ui";
 import { ProductModal } from "@/features/products/ProductModal";
 import { productSearch, type ProductSearch } from "@/lib/search";
-import { useStoreData } from "@/queries/store";
+import { useProducts } from "@/queries/products";
 
 export const Route = createFileRoute("/_panel/productos/")({
   validateSearch: productSearch,
@@ -26,7 +26,7 @@ const COLUMN_CLASSES = {
 };
 
 function Products() {
-  const { products } = useStoreData();
+  const products = useProducts();
   const {
     q = "",
     categoria = ALL_CATEGORIES,

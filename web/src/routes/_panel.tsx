@@ -1,16 +1,20 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { PanelSkeleton } from "@/components/RouteFallbacks";
 import { BottomNav, MobileHeader, Sidebar } from "@/features/PanelNav";
+import { ensurePanelData } from "@/queries/panel";
 import { sessionQuery } from "@/queries/session";
-import { storeQuery } from "@/queries/store";
 
 export const Route = createFileRoute("/_panel")({
   ssr: "data-only",
   beforeLoad: async ({ context, location }) => {
-    if (!(await context.queryClient.ensureQueryData(sessionQuery)))
+    const user = await context.queryClient.ensureQueryData(sessionQuery);
+    if (!user)
       throw redirect({ to: "/login", search: { volver: location.href } });
+    return { userId: user.id };
   },
-  loader: ({ context }) => context.queryClient.ensureQueryData(storeQuery),
+  loader: async ({ context }) => {
+    await ensurePanelData(context.queryClient, { userId: context.userId });
+  },
   head: () => ({
     meta: [
       { title: "Mi negocio · Aparta" },

@@ -8,7 +8,10 @@ import { Button, ButtonLink, Card, cx, DetailRow, EmptyState, MoneyAmount, PageH
 import { CollectionChart } from "@/features/reports/CollectionChart";
 import { copyText } from "@/lib/browser";
 import { reportSearch } from "@/lib/search";
-import { useProductIndex, useStoreData } from "@/queries/store";
+import { useClients } from "@/queries/clients";
+import { useProductIndex, useProducts } from "@/queries/products";
+import { useProfile } from "@/queries/profile";
+import { useReservations } from "@/queries/reservations";
 
 export const Route = createFileRoute("/_panel/reportes")({
   validateSearch: reportSearch,
@@ -26,14 +29,23 @@ const reservationsText = (value: number) =>
   `${count(value)} ${value === 1 ? "apartado" : "apartados"}`;
 
 function Reports() {
-  const store = useStoreData();
+  const { name } = useProfile();
+  const catalog = useProducts();
+  const reservations = useReservations();
+  const clients = useClients();
   const products = useProductIndex();
   const { periodo = "30d" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const day = today();
   const report = useMemo(
-    () => buildReport(store, day, periodo, products),
-    [store, day, periodo, products],
+    () =>
+      buildReport(
+        { clients, products: catalog, reservations },
+        day,
+        periodo,
+        products,
+      ),
+    [clients, catalog, reservations, day, periodo, products],
   );
 
   if (!report.hasAnyData)
@@ -44,7 +56,7 @@ function Reports() {
           title="Aún no hay ventas que reportar"
           body="Aquí verás cuánto cobras, qué productos se apartan más y quién te debe."
         >
-          {store.products.length > 0 ? (
+          {catalog.length > 0 ? (
             <ButtonLink to="/apartados/nuevo">Crear apartado</ButtonLink>
           ) : (
             <ButtonLink to="/productos/nuevo">Agregar producto</ButtonLink>
@@ -82,7 +94,7 @@ function Reports() {
               variant="secondary"
               onClick={() =>
                 void copyText(
-                  buildReportSummary(store.name, report, day),
+                  buildReportSummary(name, report, day),
                   "Reporte copiado.",
                 )
               }

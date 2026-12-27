@@ -8,8 +8,8 @@ import { Button, Card, PageHeader, SectionTitle } from "@/components/ui";
 import { ThemePicker } from "@/features/theme/ThemePicker";
 import { errorMessage } from "@/lib/errors";
 import { notify } from "@/lib/toast";
+import { useProfile, useSaveProfile } from "@/queries/profile";
 import { sessionQuery } from "@/queries/session";
-import { useSaveProfile, useStoreData } from "@/queries/store";
 import { deleteAccount, logout } from "@/server/auth.functions";
 
 export const Route = createFileRoute("/_panel/cuenta")({
@@ -83,10 +83,10 @@ function Account() {
 }
 
 function ProfileForm() {
-  const store = useStoreData();
+  const profile = useProfile();
   const save = useSaveProfile();
   const form = useAppForm({
-    defaultValues: { name: store.name, owner: store.owner },
+    defaultValues: { name: profile.name, owner: profile.owner },
     validationLogic: revalidateAfterSubmit,
     validators: {
       onDynamic: ({ value }) => fieldErrors(validateProfileFields(value)),

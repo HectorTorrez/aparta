@@ -2,6 +2,8 @@ export type QueryScope = {
   userId: string | null;
 };
 
+export type StoreDomain = "profile" | "products" | "reservations" | "clients";
+
 export type MutationKind =
   | "profile.update"
   | "client.create"
@@ -20,6 +22,7 @@ const scopeKey = (scope: QueryScope) =>
 export const queryKeys = {
   all: ["aparta"] as const,
   scope: scopeKey,
+  writes: (scope: QueryScope) => [...scopeKey(scope), "writes"] as const,
   profile: {
     all: (scope: QueryScope) => [...scopeKey(scope), "profile"] as const,
     detail: (scope: QueryScope) =>
@@ -54,6 +57,10 @@ export const queryKeys = {
     detail: (scope: QueryScope, clientKey: string) =>
       [...scopeKey(scope), "clients", "detail", clientKey] as const,
   },
+  publicLinks: {
+    detail: (scope: QueryScope, reservationId: string) =>
+      [...scopeKey(scope), "public-links", "detail", reservationId] as const,
+  },
   overview: {
     all: (scope: QueryScope) => [...scopeKey(scope), "overview"] as const,
     daily: (scope: QueryScope, day: string) =>
@@ -61,31 +68,21 @@ export const queryKeys = {
   },
 } as const;
 
-export function invalidationKeysFor(
+export const WRITE_TARGETS: Record<MutationKind, readonly StoreDomain[]> = {
+  "profile.update": ["profile"],
+  "client.create": ["clients"],
+  "client.update": ["clients", "reservations"],
+  "product.create": ["products"],
+  "product.updateStock": ["products"],
+  "product.delete": ["products"],
+  "reservation.create": ["reservations", "products", "clients"],
+  "reservation.cancel": ["reservations", "products"],
+  "reservation.recordPayment": ["reservations"],
+  "reservation.markDelivered": ["reservations"],
+};
+
+export const invalidationKeysFor = (
   kind: MutationKind,
   scope: QueryScope,
-): readonly (readonly unknown[])[] {
-  switch (kind) {
-    case "profile.update":
-      return [queryKeys.profile.all(scope)];
-    case "client.create":
-      return [queryKeys.clients.all(scope)];
-    case "client.update":
-      return [queryKeys.clients.all(scope), queryKeys.reservations.all(scope)];
-    case "product.create":
-    case "product.updateStock":
-    case "product.delete":
-      return [queryKeys.products.all(scope)];
-    case "reservation.create":
-      return [
-        queryKeys.reservations.all(scope),
-        queryKeys.products.all(scope),
-        queryKeys.clients.all(scope),
-      ];
-    case "reservation.cancel":
-      return [queryKeys.reservations.all(scope), queryKeys.products.all(scope)];
-    case "reservation.recordPayment":
-    case "reservation.markDelivered":
-      return [queryKeys.reservations.all(scope)];
-  }
-}
+): readonly (readonly unknown[])[] =>
+  WRITE_TARGETS[kind].map((domain) => queryKeys[domain].all(scope));

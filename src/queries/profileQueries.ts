@@ -9,11 +9,11 @@ import { errorFeedback } from "../services/feedback";
 import { apiUpdateProfile } from "../services/storeApi";
 import { useNotify } from "../state/ToastProvider";
 import { applyProfileUpdate, type StoreProfile } from "./cacheTransitions";
-import { invalidateTargets } from "./invalidation";
 import { queryKeys, type QueryScope } from "./keys";
 import { STALE_TIME_MS } from "./queryClient";
 import { extractErrorMessage } from "./queryState";
 import { useStoreScope } from "./useStoreScope";
+import { useStoreWrite } from "./useStoreWrite";
 
 export const EMPTY_PROFILE: StoreProfile = { name: "", owner: "" };
 
@@ -42,8 +42,10 @@ export function useUpdateProfileMutation() {
   const queryClient = useQueryClient();
   const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
+  const write = useStoreWrite("profile.update");
 
   return useMutation({
+    ...write,
     mutationFn: async (profile: StoreProfile) => {
       return withFreshToken((token) => apiUpdateProfile(token, profile));
     },
@@ -65,9 +67,6 @@ export function useUpdateProfileMutation() {
         extractErrorMessage(cause, "No pudimos actualizar tu negocio."),
         "error",
       );
-    },
-    onSettled: () => {
-      void invalidateTargets(queryClient, "profile.update", scope);
     },
   });
 }
