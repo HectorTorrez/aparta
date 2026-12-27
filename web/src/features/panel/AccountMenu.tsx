@@ -42,7 +42,10 @@ export function AccountMenu({
       <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
       <DropdownMenuContent className="w-64" {...placement}>
         <DropdownMenuLabel className="px-2.5 py-2">
-          <span className="block truncate text-sm font-normal">
+          <span
+            title={user?.email}
+            className="block truncate text-sm font-normal"
+          >
             {user?.email}
           </span>
         </DropdownMenuLabel>

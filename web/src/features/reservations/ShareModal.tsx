@@ -43,7 +43,7 @@ export function ShareModal({
               mensaje irá sin enlace.
             </p>
           )}
-          <p className="max-h-72 overflow-y-auto rounded-xl bg-background p-4 text-sm break-words whitespace-pre-wrap">
+          <p className="max-h-72 overflow-y-auto overscroll-contain rounded-xl bg-background p-4 text-sm wrap-anywhere whitespace-pre-wrap">
             {message}
           </p>
           <div className="flex flex-wrap gap-2">

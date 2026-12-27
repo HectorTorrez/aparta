@@ -32,7 +32,10 @@ export function CommandDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="top-4 translate-y-0 gap-3 overflow-hidden p-2 pt-4 sm:top-[12vh] sm:max-w-xl">
+      <DialogContent
+        instant
+        className="top-4 translate-y-0 gap-3 overflow-hidden p-2 pt-4 sm:top-[12vh] sm:max-w-xl"
+      >
         <DialogHeader className="gap-1 px-3 pr-12">
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="sr-only">

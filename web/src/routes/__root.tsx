@@ -24,14 +24,28 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      {
+        name: "viewport",
+        content:
+          "width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content",
+      },
       { title: "Aparta" },
       {
         name: "description",
         content:
           "Aparta lleva la cuenta de los apartados, abonos y clientes de tu negocio.",
       },
-      { name: "theme-color", content: "#17171a" },
+      { name: "color-scheme", content: "light dark" },
+      {
+        name: "theme-color",
+        media: "(prefers-color-scheme: light)",
+        content: "#f5f5f7",
+      },
+      {
+        name: "theme-color",
+        media: "(prefers-color-scheme: dark)",
+        content: "#0b0b0d",
+      },
     ],
     links: [
       {

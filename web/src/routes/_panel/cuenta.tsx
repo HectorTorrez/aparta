@@ -75,7 +75,7 @@ function Account() {
       <Card>
         <CardHeader>
           <CardTitle>Sesión</CardTitle>
-          <CardDescription className="text-base break-words">
+          <CardDescription className="text-base wrap-anywhere">
             {user?.email}
           </CardDescription>
         </CardHeader>

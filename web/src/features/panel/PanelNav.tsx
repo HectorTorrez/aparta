@@ -236,7 +236,7 @@ function MobileHeaderFrame({
   account: ReactNode;
 }) {
   return (
-    <header className="sticky top-0 z-30 flex min-h-14 items-center gap-1 bg-background/95 px-4 py-1.5 backdrop-blur-sm lg:hidden">
+    <header className="sticky top-0 z-30 flex min-h-14 items-center gap-1 bg-background/95 px-4 pt-[calc(0.375rem+env(safe-area-inset-top))] pb-1.5 backdrop-blur-sm lg:hidden">
       <div className="mr-auto min-w-0">{identity}</div>
       <Button
         variant="ghost"
