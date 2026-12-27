@@ -6,6 +6,7 @@ import {
 import { useGroupedStyles } from "@/components/groupedStyles";
 import { DateField } from "@/components/inputs/DateField";
 import { PhoneField } from "@/components/inputs/PhoneField";
+import { QueryErrorState, QueryLoadingState } from "@/components/QueryState";
 import {
   Btn,
   Chip,
@@ -39,6 +40,7 @@ import {
   useProductIndex,
   useProductsQuery,
 } from "@/queries/productQueries";
+import { classifyQueryState } from "@/queries/queryState";
 import {
   EMPTY_RESERVATIONS,
   useCreateReservationMutation,
@@ -316,7 +318,8 @@ export function NewReservationForm({
   initialPhone?: string;
   onComplete: () => void;
 }) {
-  const { data: products = EMPTY_PRODUCTS } = useProductsQuery();
+  const productsQuery = useProductsQuery();
+  const products = productsQuery.data ?? EMPTY_PRODUCTS;
   const { data: existingReservations = EMPTY_RESERVATIONS } = useReservationsQuery();
   const productIndex = useProductIndex();
   const createReservationMutation = useCreateReservationMutation();
@@ -383,7 +386,26 @@ export function NewReservationForm({
     notify("Apartado creado.");
   };
 
-  if (!available.length) {
+  const productsState = classifyQueryState(productsQuery, {
+    hasData: productsQuery.data !== undefined,
+    isEmpty: available.length === 0,
+    fallbackError: "No pudimos cargar tus productos.",
+  });
+
+  if (productsState.view === "loading") {
+    return <QueryLoadingState label="Cargando productos..." />;
+  }
+  if (productsState.view === "error") {
+    return (
+      <QueryErrorState
+        message={
+          productsState.errorMessage ?? "No pudimos cargar tus productos."
+        }
+        onRetry={() => void productsQuery.refetch()}
+      />
+    );
+  }
+  if (productsState.view === "empty") {
     return <NoProductsAvailable hasProducts={products.length > 0} />;
   }
 

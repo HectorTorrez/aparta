@@ -5,7 +5,8 @@ import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button, MoneyAmount } from "@/components/ui";
 import { downloadCsv } from "@/lib/browser";
-import { useProductIndex, useStoreData } from "@/queries/store";
+import { useProductIndex } from "@/queries/products";
+import { useReservations } from "@/queries/reservations";
 
 const ROWS: { label: string; value: (totals: MonthTotals) => string }[] = [
   { label: "Abonos", value: (totals) => count(totals.paymentCount) },
@@ -15,7 +16,7 @@ const ROWS: { label: string; value: (totals: MonthTotals) => string }[] = [
 ];
 
 export function MonthlyClosing() {
-  const { reservations } = useStoreData();
+  const reservations = useReservations();
   const products = useProductIndex();
   const day = today();
   const currentMonth = monthOf(day);

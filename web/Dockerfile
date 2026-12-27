@@ -6,6 +6,7 @@ RUN pnpm install --frozen-lockfile
 COPY web/ ./
 COPY src/domain/ ../src/domain/
 COPY src/utils/ ../src/utils/
+COPY src/queries/invalidation.ts src/queries/keys.ts src/queries/queryState.ts src/queries/storeLoader.ts ../src/queries/
 RUN pnpm run build
 
 FROM node:24-alpine

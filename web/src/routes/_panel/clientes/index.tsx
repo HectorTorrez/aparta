@@ -10,7 +10,8 @@ import { SearchField } from "@/components/SearchField";
 import { Button, cx, EmptyState, PageHeader } from "@/components/ui";
 import { ClientModal } from "@/features/clients/ClientModal";
 import { clientSearch } from "@/lib/search";
-import { useStoreData } from "@/queries/store";
+import { useClients } from "@/queries/clients";
+import { useReservations } from "@/queries/reservations";
 
 export const Route = createFileRoute("/_panel/clientes/")({
   validateSearch: clientSearch,
@@ -80,7 +81,8 @@ const COLUMN_CLASSES = {
 };
 
 function Clients() {
-  const { clients, reservations } = useStoreData();
+  const clients = useClients();
+  const reservations = useReservations();
   const { q = "" } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [adding, setAdding] = useState(false);

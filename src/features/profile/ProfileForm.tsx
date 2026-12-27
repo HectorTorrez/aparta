@@ -5,7 +5,7 @@ import {
   GroupedSection,
 } from "@/components/grouped";
 import { useGroupedStyles } from "@/components/groupedStyles";
-import { QueryLoadingState } from "@/components/QueryState";
+import { QueryErrorState, QueryLoadingState } from "@/components/QueryState";
 import { ThemePicker } from "@/components/ThemePicker";
 import { Btn } from "@/components/ui";
 import {
@@ -28,6 +28,7 @@ import {
   useProfileQuery,
   useUpdateProfileMutation,
 } from "@/queries/profileQueries";
+import { extractErrorMessage } from "@/queries/queryState";
 import {
   useSetThemePreference,
   useThemeColors,
@@ -197,35 +198,44 @@ export function ProfileForm({
         {session && <Text style={s.email}>{session.user.email}</Text>}
       </View>
 
-
-      <View style={s.section}>
-        <GroupedSection>
-          <GroupedField label="Negocio" required>
-            <TextInput
-              accessibilityLabel="Nombre de tu negocio"
-              value={storeName}
-              onChangeText={setStoreName}
-              maxLength={STORE_NAME_MAX}
-              placeholder="Tienda Aurora"
-              placeholderTextColor={colors.tertiary}
-              style={groupedStyles.input}
-            />
-          </GroupedField>
-          <GroupedField label="Tu nombre" required>
-            <TextInput
-              accessibilityLabel="Tu nombre"
-              value={owner}
-              onChangeText={setOwner}
-              maxLength={PERSON_NAME_MAX}
-              placeholder="Ana López"
-              placeholderTextColor={colors.tertiary}
-              autoCapitalize="words"
-              style={groupedStyles.input}
-            />
-          </GroupedField>
-        </GroupedSection>
-        {dirty && <Btn label="Guardar cambios" onPress={saveProfile} />}
-      </View>
+      {profileQuery.data ? (
+        <View style={s.section}>
+          <GroupedSection>
+            <GroupedField label="Negocio" required>
+              <TextInput
+                accessibilityLabel="Nombre de tu negocio"
+                value={storeName}
+                onChangeText={setStoreName}
+                maxLength={STORE_NAME_MAX}
+                placeholder="Tienda Aurora"
+                placeholderTextColor={colors.tertiary}
+                style={groupedStyles.input}
+              />
+            </GroupedField>
+            <GroupedField label="Tu nombre" required>
+              <TextInput
+                accessibilityLabel="Tu nombre"
+                value={owner}
+                onChangeText={setOwner}
+                maxLength={PERSON_NAME_MAX}
+                placeholder="Ana López"
+                placeholderTextColor={colors.tertiary}
+                autoCapitalize="words"
+                style={groupedStyles.input}
+              />
+            </GroupedField>
+          </GroupedSection>
+          {dirty && <Btn label="Guardar cambios" onPress={saveProfile} />}
+        </View>
+      ) : (
+        <QueryErrorState
+          message={extractErrorMessage(
+            profileQuery.error,
+            "No pudimos cargar tu perfil.",
+          )}
+          onRetry={() => void profileQuery.refetch()}
+        />
+      )}
 
       <GroupedSection header="Apariencia">
         <ThemePicker

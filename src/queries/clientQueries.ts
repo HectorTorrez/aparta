@@ -10,11 +10,11 @@ import { errorFeedback } from "../services/feedback";
 import { apiCreateClient, apiUpdateClient } from "../services/storeApi";
 import { useNotify } from "../state/ToastProvider";
 import { applyClientCreate, applyClientUpdate } from "./cacheTransitions";
-import { invalidateTargets } from "./invalidation";
 import { queryKeys, type QueryScope } from "./keys";
 import { STALE_TIME_MS } from "./queryClient";
 import { extractErrorMessage } from "./queryState";
 import { useStoreScope } from "./useStoreScope";
+import { useStoreWrite } from "./useStoreWrite";
 
 export const EMPTY_CLIENTS: Client[] = [];
 
@@ -56,8 +56,10 @@ export function useCreateClientMutation() {
   const queryClient = useQueryClient();
   const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
+  const write = useStoreWrite("client.create");
 
   return useMutation({
+    ...write,
     mutationFn: async (client: Client) => {
       return withFreshToken((token) => apiCreateClient(token, client));
     },
@@ -84,9 +86,6 @@ export function useCreateClientMutation() {
         "error",
       );
     },
-    onSettled: () => {
-      void invalidateTargets(queryClient, "client.create", scope);
-    },
   });
 }
 
@@ -103,8 +102,10 @@ export function useUpdateClientMutation() {
   const queryClient = useQueryClient();
   const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
+  const write = useStoreWrite("client.update");
 
   return useMutation({
+    ...write,
     mutationFn: async (variables: UpdateClientVariables) => {
       return withFreshToken((token) =>
         apiUpdateClient(token, variables.id, {
@@ -166,9 +167,6 @@ export function useUpdateClientMutation() {
         extractErrorMessage(cause, "No pudimos actualizar el cliente."),
         "error",
       );
-    },
-    onSettled: () => {
-      void invalidateTargets(queryClient, "client.update", scope);
     },
   });
 }

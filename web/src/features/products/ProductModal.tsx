@@ -7,7 +7,7 @@ import { ConfirmButton } from "@/components/ConfirmButton";
 import { Modal } from "@/components/Modal";
 import { Button, ButtonLink, ProductThumb } from "@/components/ui";
 import { notify } from "@/lib/toast";
-import { useDeleteProduct, useUpdateStock } from "@/queries/store";
+import { useDeleteProduct, useUpdateStock } from "@/queries/products";
 
 export function ProductModal({
   product,

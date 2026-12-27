@@ -8,7 +8,7 @@ import { fieldErrors, Form, revalidateAfterSubmit, useAppForm } from "@/componen
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/ui";
 import { notify } from "@/lib/toast";
-import { useRecordPayment } from "@/queries/store";
+import { useRecordPayment } from "@/queries/reservations";
 
 export function PaymentModal({
   reservation,

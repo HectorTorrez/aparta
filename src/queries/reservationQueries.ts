@@ -26,11 +26,11 @@ import {
   applyReservationCancel,
   applyReservationCreate,
 } from "./cacheTransitions";
-import { invalidateTargets } from "./invalidation";
 import { queryKeys, type QueryScope } from "./keys";
 import { STALE_TIME_MS } from "./queryClient";
 import { extractErrorMessage } from "./queryState";
 import { useStoreScope } from "./useStoreScope";
+import { useStoreWrite } from "./useStoreWrite";
 
 export const EMPTY_RESERVATIONS: Reservation[] = [];
 
@@ -74,8 +74,10 @@ export function useCreateReservationMutation() {
   const queryClient = useQueryClient();
   const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
+  const write = useStoreWrite("reservation.create");
 
   return useMutation({
+    ...write,
     mutationFn: async (reservation: Reservation) => {
       return withFreshToken((token) =>
         apiCreateReservation(token, reservation),
@@ -149,9 +151,6 @@ export function useCreateReservationMutation() {
         "error",
       );
     },
-    onSettled: () => {
-      void invalidateTargets(queryClient, "reservation.create", scope);
-    },
   });
 }
 
@@ -159,8 +158,10 @@ export function useCancelReservationMutation() {
   const queryClient = useQueryClient();
   const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
+  const write = useStoreWrite("reservation.cancel");
 
   return useMutation({
+    ...write,
     mutationFn: async (reservationId: string) => {
       return withFreshToken((token) =>
         apiCancelReservation(token, reservationId),
@@ -220,9 +221,6 @@ export function useCancelReservationMutation() {
         "error",
       );
     },
-    onSettled: () => {
-      void invalidateTargets(queryClient, "reservation.cancel", scope);
-    },
   });
 }
 
@@ -230,8 +228,10 @@ export function useRecordPaymentMutation() {
   const queryClient = useQueryClient();
   const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
+  const write = useStoreWrite("reservation.recordPayment");
 
   return useMutation({
+    ...write,
     mutationFn: async ({
       reservationId,
       payment,
@@ -266,9 +266,6 @@ export function useRecordPaymentMutation() {
         "error",
       );
     },
-    onSettled: () => {
-      void invalidateTargets(queryClient, "reservation.recordPayment", scope);
-    },
   });
 }
 
@@ -276,8 +273,10 @@ export function useMarkDeliveredMutation() {
   const queryClient = useQueryClient();
   const { scope, withFreshToken } = useStoreScope();
   const notify = useNotify();
+  const write = useStoreWrite("reservation.markDelivered");
 
   return useMutation({
+    ...write,
     mutationFn: async ({
       reservationId,
       date = today(),
@@ -311,9 +310,6 @@ export function useMarkDeliveredMutation() {
         extractErrorMessage(cause, "No pudimos marcar la entrega."),
         "error",
       );
-    },
-    onSettled: () => {
-      void invalidateTargets(queryClient, "reservation.markDelivered", scope);
     },
   });
 }

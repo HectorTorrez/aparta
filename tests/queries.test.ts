@@ -14,8 +14,13 @@ import {
   applyReservationCreate,
 } from "../src/queries/cacheTransitions.ts";
 import {
+  invalidateTargets,
+  writeOptions,
+} from "../src/queries/invalidation.ts";
+import {
   invalidationKeysFor,
   queryKeys,
+  type MutationKind,
   type QueryScope,
 } from "../src/queries/keys.ts";
 import {
@@ -373,5 +378,92 @@ test("QueryClient aplica invalidación dirigida sin invalidar dominios no relaci
     false,
   );
 
+  client.clear();
+});
+
+test("una lectura posterior a una escritura no reutiliza la que ya estaba en curso", async () => {
+  const pending: ((value: string) => void)[] = [];
+  const load = createCoalescedLoader(
+    (_key: string) =>
+      new Promise<string>((resolve) => {
+        pending.push(resolve);
+      }),
+  );
+
+  const beforeWrite = load("u1");
+  load.forget("u1");
+  const afterWrite = load("u1");
+  assert.equal(pending.length, 2);
+
+  pending[0]("anterior");
+  assert.equal(await beforeWrite, "anterior");
+  assert.equal(load("u1"), afterWrite);
+
+  pending[1]("actual");
+  assert.equal(await afterWrite, "actual");
+});
+
+function startWrite(client: QueryClient, kind: MutationKind) {
+  let finish = () => {};
+  const response = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const sent = { started: false };
+  const done = client
+    .getMutationCache()
+    .build(client, {
+      ...writeOptions(kind, scopeA),
+      mutationFn: () => {
+        sent.started = true;
+        return response;
+      },
+      onSettled: () => invalidateTargets(client, kind, scopeA),
+    })
+    .execute(undefined);
+  return { finish, done, sent };
+}
+
+function clientWithStore() {
+  const client = new QueryClient();
+  client.setQueryData(queryKeys.products.list(scopeA), [baseProduct]);
+  client.setQueryData(queryKeys.reservations.list(scopeA), [baseReservation]);
+  const isInvalidated = (domain: "products" | "reservations") =>
+    client.getQueryState(queryKeys[domain].list(scopeA))?.isInvalidated;
+  return { client, isInvalidated };
+}
+
+test("las escrituras se envían en orden y un dominio se recarga tras la última que lo toca", async () => {
+  const { client, isInvalidated } = clientWithStore();
+  const first = startWrite(client, "product.updateStock");
+  const second = startWrite(client, "product.updateStock");
+  await new Promise((resolve) => setTimeout(resolve));
+  assert.equal(first.sent.started, true);
+  assert.equal(second.sent.started, false);
+
+  first.finish();
+  await first.done;
+  assert.equal(isInvalidated("products"), false);
+
+  second.finish();
+  await second.done;
+  assert.equal(second.sent.started, true);
+  assert.equal(isInvalidated("products"), true);
+  assert.equal(isInvalidated("reservations"), false);
+  client.clear();
+});
+
+test("una escritura pendiente en otro dominio no pospone la recarga", async () => {
+  const { client, isInvalidated } = clientWithStore();
+  const cancel = startWrite(client, "reservation.cancel");
+  const stock = startWrite(client, "product.updateStock");
+
+  cancel.finish();
+  await cancel.done;
+  assert.equal(isInvalidated("reservations"), true);
+  assert.equal(isInvalidated("products"), false);
+
+  stock.finish();
+  await stock.done;
+  assert.equal(isInvalidated("products"), true);
   client.clear();
 });

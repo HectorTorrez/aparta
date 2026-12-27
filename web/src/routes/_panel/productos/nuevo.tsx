@@ -11,7 +11,7 @@ import { Card, cx, PageHeader } from "@/components/ui";
 import { errorMessage } from "@/lib/errors";
 import { notify } from "@/lib/toast";
 import { usePhotoUpload } from "@/queries/billing";
-import { useCreateProduct, useStoreData } from "@/queries/store";
+import { useCreateProduct, useProducts } from "@/queries/products";
 
 export const Route = createFileRoute("/_panel/productos/nuevo")({
   head: () => ({ meta: [{ title: "Agregar producto · Aparta" }] }),
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_panel/productos/nuevo")({
 });
 
 function NewProduct() {
-  const { products } = useStoreData();
+  const products = useProducts();
   const categories = useMemo(() => productCategories(products), [products]);
   const navigate = Route.useNavigate();
   const create = useCreateProduct();

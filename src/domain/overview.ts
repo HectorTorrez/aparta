@@ -24,7 +24,10 @@ const LIST_SIZE = 3;
 
 const byDue = (a: Reservation, b: Reservation) => a.due.localeCompare(b.due);
 
-export function getOverview(store: Store, today: string): Overview {
+export function getOverview(
+  store: Pick<Store, "reservations">,
+  today: string,
+): Overview {
   let pending = 0;
   let collected = 0;
   let todayCollected = 0;

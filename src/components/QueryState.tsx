@@ -11,6 +11,7 @@ import type { ThemeColors } from "../theme";
 import {
   ReportsSkeleton,
   ReservationsSkeleton,
+  SkeletonBlock,
   SummarySkeleton,
 } from "./Skeleton";
 import { Btn, Icon } from "./ui";
@@ -64,8 +65,19 @@ export function QuerySyncBanner({
 }) {
   const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
-  if (banner.kind === "none" || banner.kind === "background-refetch")
-    return null;
+  if (banner.kind === "none") return null;
+  if (banner.kind === "background-refetch") {
+    return (
+      <View
+        accessibilityRole="progressbar"
+        accessibilityLabel="Actualizando datos"
+        pointerEvents="none"
+        style={s.refetching}
+      >
+        <SkeletonBlock width={44} height={3} radius={2} style={s.refetchBar} />
+      </View>
+    );
+  }
 
   if (banner.kind === "stale-error") {
     return (
@@ -135,6 +147,14 @@ const createStyles = (C: ThemeColors) =>
       alignSelf: "stretch",
       paddingTop: 10,
     },
+    refetching: {
+      position: "absolute",
+      top: -9,
+      left: 0,
+      right: 0,
+      alignItems: "center",
+    },
+    refetchBar: { backgroundColor: C.accent },
     banner: {
       flexDirection: "row",
       alignItems: "center",

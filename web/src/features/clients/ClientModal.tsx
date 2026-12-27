@@ -6,7 +6,8 @@ import { useMemo } from "react";
 import { fieldErrors, Form, revalidateAfterSubmit, useAppForm } from "@/components/form";
 import { Modal } from "@/components/Modal";
 import { notify } from "@/lib/toast";
-import { useCreateClient, useStoreData, useUpdateClient } from "@/queries/store";
+import { useClients, useCreateClient, useUpdateClient } from "@/queries/clients";
+import { useReservations } from "@/queries/reservations";
 
 export function ClientModal({
   profile,
@@ -17,7 +18,8 @@ export function ClientModal({
   onClose: () => void;
   onSaved: (key: string) => void;
 }) {
-  const { clients, reservations } = useStoreData();
+  const clients = useClients();
+  const reservations = useReservations();
   const create = useCreateClient();
   const update = useUpdateClient();
   const phones = useMemo(

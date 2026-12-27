@@ -2,7 +2,8 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { Link, linkOptions, useNavigate } from "@tanstack/react-router";
 import { BarChart3, CircleUserRound, Gem, LayoutDashboard, Plus, ReceiptText, ShoppingBag, UsersRound } from "lucide-react";
 import { ButtonLink } from "@/components/ui";
-import { useStoreData } from "@/queries/store";
+import { SyncStatus } from "@/features/SyncStatus";
+import { useProfile } from "@/queries/profile";
 
 const MAIN_LINKS = [
   { link: linkOptions({ to: "/resumen" }), label: "Resumen", icon: LayoutDashboard },
@@ -33,7 +34,7 @@ function SideLinks({ links }: { links: typeof MAIN_LINKS | typeof ACCOUNT_LINKS 
 }
 
 export function Sidebar() {
-  const { name } = useStoreData();
+  const { name } = useProfile();
   const navigate = useNavigate();
   useHotkey("N", () => void navigate({ to: "/apartados/nuevo" }));
   return (
@@ -41,6 +42,7 @@ export function Sidebar() {
       <div className="px-3 pt-2">
         <p className="text-2xl font-bold tracking-tighter">aparta</p>
         <p className="truncate text-sm text-ink-soft">{name}</p>
+        <SyncStatus className="mt-1" />
       </div>
       <ButtonLink to="/apartados/nuevo" aria-keyshortcuts="N">
         <Plus size={18} aria-hidden /> Nuevo apartado
@@ -56,10 +58,13 @@ export function Sidebar() {
 }
 
 export function MobileHeader() {
-  const { name } = useStoreData();
+  const { name } = useProfile();
   return (
     <header className="flex items-center gap-1 px-4 pt-3 lg:hidden">
-      <p className="mr-auto min-w-0 truncate font-bold">{name}</p>
+      <div className="mr-auto min-w-0">
+        <p className="truncate font-bold">{name}</p>
+        <SyncStatus />
+      </div>
       {ACCOUNT_LINKS.map(({ link, label, icon: Icon }) => (
         <Link
           key={label}

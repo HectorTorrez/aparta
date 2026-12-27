@@ -25,7 +25,7 @@ En el API, `WEB_APP_URL` y `PASSWORD_RESET_URL` deben apuntar a esta web. Si `AP
 
 - `src/routes/`: páginas. `_auth` es para visitantes y `_panel` exige sesión.
 - `src/server/`: funciones de servidor. Son lo único que habla con el API; los tokens viven en una cookie cifrada `httpOnly` y nunca llegan al navegador.
-- `src/queries/`: consultas y mutaciones optimistas de TanStack Query.
+- `src/queries/`: consultas por dominio (perfil, productos, clientes, apartados) y mutaciones optimistas de TanStack Query. Las claves y la invalidación se comparten con la app desde `../src/queries`.
 - `src/features/`, `src/components/`, `src/lib/`: interfaz y utilidades.
 
 `pnpm run check` corre tipos y pruebas; `pnpm run build` genera `.output/`.

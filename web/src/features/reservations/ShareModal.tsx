@@ -1,13 +1,11 @@
 import { buildReservationSummary } from "@domain/clientSummary";
 import type { Product, Reservation } from "@domain/types";
 import { whatsAppUrl } from "@domain/whatsapp";
-import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/ui";
 import { copyText } from "@/lib/browser";
 import { errorMessage } from "@/lib/errors";
-import { createPublicLink } from "@/server/store.functions";
+import { usePublicLink } from "@/queries/reservations";
 
 export function ShareModal({
   storeName,
@@ -20,12 +18,7 @@ export function ShareModal({
   product: Product | undefined;
   onClose: () => void;
 }) {
-  const createLink = useServerFn(createPublicLink);
-  const link = useQuery({
-    queryKey: ["public-link", reservation.id],
-    queryFn: () => createLink({ data: { id: reservation.id } }),
-    staleTime: Infinity,
-  });
+  const link = usePublicLink(reservation.id);
   const summary = buildReservationSummary(storeName, reservation, product);
   const message = link.data
     ? `${summary}\n\nConsulta tu saldo actualizado aquí:\n${link.data.url}`

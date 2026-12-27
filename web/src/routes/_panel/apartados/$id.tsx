@@ -11,7 +11,9 @@ import { PaymentHistory } from "@/features/reservations/PaymentHistory";
 import { PaymentModal } from "@/features/reservations/PaymentModal";
 import { ShareModal } from "@/features/reservations/ShareModal";
 import { notify } from "@/lib/toast";
-import { useCancelReservation, useMarkDelivered, useProductIndex, useStoreData } from "@/queries/store";
+import { useProductIndex } from "@/queries/products";
+import { useProfile } from "@/queries/profile";
+import { useCancelReservation, useMarkDelivered, useReservations } from "@/queries/reservations";
 
 export const Route = createFileRoute("/_panel/apartados/$id")({
   validateSearch: (raw: Record<string, unknown>): { abonar?: true } => ({
@@ -25,12 +27,13 @@ function ReservationDetail() {
   const { id } = Route.useParams();
   const { abonar } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const store = useStoreData();
+  const { name: storeName } = useProfile();
+  const reservations = useReservations();
   const products = useProductIndex();
   const deliver = useMarkDelivered();
   const cancel = useCancelReservation();
   const [sharing, setSharing] = useState(false);
-  const item = store.reservations.find((reservation) => reservation.id === id);
+  const item = reservations.find((reservation) => reservation.id === id);
 
   if (!item)
     return (
@@ -45,7 +48,7 @@ function ReservationDetail() {
   const images = productImages(product);
   const reminder = whatsAppUrl(
     item.phone,
-    buildWhatsAppReminder(store.name, item, product),
+    buildWhatsAppReminder(storeName, item, product),
   );
   const setPaying = (open: boolean) =>
     void navigate({ search: { abonar: open || undefined }, replace: true });
@@ -163,7 +166,7 @@ function ReservationDetail() {
       )}
       {sharing && (
         <ShareModal
-          storeName={store.name}
+          storeName={storeName}
           reservation={item}
           product={product}
           onClose={() => setSharing(false)}

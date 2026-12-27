@@ -29,6 +29,7 @@ export type AuthedRunner = <T>(
 type QueryRuntime = {
   withFreshToken: AuthedRunner;
   fetchRemoteStore: () => Promise<Store>;
+  forgetRemoteStore: () => void;
 };
 
 const QueryRuntimeContext = createContext<QueryRuntime | null>(null);
@@ -105,14 +106,20 @@ export function QueryProvider({ children }: { children: ReactNode }) {
     [withFreshToken],
   );
 
-  const fetchRemoteStore = useCallback(() => {
-    const key = sessionRef.current?.user.id ?? "anonymous";
-    return coalescedStoreFetch(key);
-  }, [coalescedStoreFetch]);
+  const fetchRemoteStore = useCallback(
+    () => coalescedStoreFetch(sessionRef.current?.user.id ?? "anonymous"),
+    [coalescedStoreFetch],
+  );
+
+  const forgetRemoteStore = useCallback(
+    () =>
+      coalescedStoreFetch.forget(sessionRef.current?.user.id ?? "anonymous"),
+    [coalescedStoreFetch],
+  );
 
   const runtime = useMemo<QueryRuntime>(
-    () => ({ withFreshToken, fetchRemoteStore }),
-    [withFreshToken, fetchRemoteStore],
+    () => ({ withFreshToken, fetchRemoteStore, forgetRemoteStore }),
+    [withFreshToken, fetchRemoteStore, forgetRemoteStore],
   );
 
   return (

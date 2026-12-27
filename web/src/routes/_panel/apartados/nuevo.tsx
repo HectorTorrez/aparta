@@ -13,7 +13,9 @@ import { fieldErrors, Form, revalidateAfterSubmit, useAppForm } from "@/componen
 import { Button, ButtonLink, Card, cx, EmptyState, PageHeader, ProductThumb } from "@/components/ui";
 import { ProductPicker } from "@/features/reservations/ProductPicker";
 import { notify } from "@/lib/toast";
-import { useCreateReservation, useProductIndex, useStoreData } from "@/queries/store";
+import { useClients } from "@/queries/clients";
+import { useProductIndex, useProducts } from "@/queries/products";
+import { useCreateReservation, useReservations } from "@/queries/reservations";
 
 export const Route = createFileRoute("/_panel/apartados/nuevo")({
   validateSearch: (
@@ -28,7 +30,9 @@ export const Route = createFileRoute("/_panel/apartados/nuevo")({
 });
 
 function NewReservation() {
-  const { products: list, clients, reservations } = useStoreData();
+  const list = useProducts();
+  const clients = useClients();
+  const reservations = useReservations();
   const products = useProductIndex();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();

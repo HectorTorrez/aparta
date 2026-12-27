@@ -9,7 +9,8 @@ import { columnsFor, DataTable } from "@/components/DataTable";
 import { SearchField } from "@/components/SearchField";
 import { ButtonLink, cx, EmptyState, PageHeader, ProductThumb, ProgressBar, Segmented } from "@/components/ui";
 import { reservationSearch } from "@/lib/search";
-import { useProductIndex, useStoreData } from "@/queries/store";
+import { useProductIndex } from "@/queries/products";
+import { useReservations } from "@/queries/reservations";
 
 export const Route = createFileRoute("/_panel/apartados/")({
   validateSearch: reservationSearch,
@@ -87,7 +88,7 @@ const COLUMN_CLASSES = {
 };
 
 function Reservations() {
-  const { reservations } = useStoreData();
+  const reservations = useReservations();
   const products = useProductIndex();
   const { q = "", filtro = "Todos" } = Route.useSearch();
   const navigate = Route.useNavigate();
