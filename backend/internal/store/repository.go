@@ -636,8 +636,7 @@ func (r *PostgresRepository) GetPublicSnapshot(ctx context.Context, token string
 		 FROM reservation_public_links l
 		 JOIN users u ON u.id = l.user_id
 		 JOIN reservations r ON r.user_id = l.user_id AND r.id = l.reservation_id
-		 LEFT JOIN subscriptions s ON s.user_id = l.user_id AND s.pro_until > NOW()
-		 LEFT JOIN store_brands b ON b.user_id = s.user_id
+		 LEFT JOIN store_brands b ON b.user_id = l.user_id
 		 WHERE l.token = $1`,
 		token,
 	).Scan(

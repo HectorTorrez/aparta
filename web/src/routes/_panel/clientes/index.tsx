@@ -16,6 +16,7 @@ import { EmptyState, PageHeader } from "@/components/display";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ClientModal } from "@/features/clients/ClientModal";
+import { CLIENT_COLUMNS } from "@/features/panel/sharedClasses";
 import { clientSearch } from "@/lib/search";
 import { useClients } from "@/queries/clients";
 import { useReservations } from "@/queries/reservations";
@@ -90,11 +91,6 @@ const columns = column.columns([
   }),
 ]);
 
-const COLUMN_CLASSES = {
-  phone: "hidden w-48 tabular-nums md:table-cell",
-  owed: "w-32 text-right tabular-nums sm:w-36",
-};
-
 function Clients() {
   const clients = useClients();
   const reservations = useReservations();
@@ -144,7 +140,7 @@ function Clients() {
           label="Clientes"
           rows={rows}
           columns={columns}
-          columnClasses={COLUMN_CLASSES}
+          columnClasses={CLIENT_COLUMNS}
         />
       ) : profiles.length > 0 ? (
         <EmptyState

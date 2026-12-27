@@ -9,6 +9,11 @@ export const FALLBACK_PRODUCT_NAME = "Producto apartado";
 
 const byDate = (a: Payment, b: Payment) => a.date.localeCompare(b.date);
 
+export const withPublicLink = (message: string, publicUrl: string | null) =>
+  publicUrl
+    ? `${message}\n\nConsulta tu saldo actualizado aquí:\n${publicUrl}`
+    : message;
+
 function statusLine(reservation: Reservation) {
   if (reservation.delivered) return "Estado: entregado";
   const remaining = balance(reservation);

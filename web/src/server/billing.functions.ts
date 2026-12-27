@@ -1,4 +1,5 @@
-import { checkoutIdFrom, type BillingStatus, type StoreBrand } from "@domain/billing";
+import { checkoutIdFrom, type BillingStatus } from "@domain/billing";
+import type { StoreBrand } from "@domain/brand";
 import type { BillingCycle } from "@domain/plans";
 import { createServerFn } from "@tanstack/react-start";
 import { authedRequest } from "./api.server";

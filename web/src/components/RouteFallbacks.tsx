@@ -2,7 +2,6 @@ import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { errorMessage } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ButtonLink } from "./ButtonLink";
 import { EmptyState } from "./display";
 
@@ -35,16 +34,6 @@ export function NotFound() {
       >
         <ButtonLink to="/">Ir al inicio</ButtonLink>
       </EmptyState>
-    </div>
-  );
-}
-
-export function PanelSkeleton() {
-  return (
-    <div role="status" aria-label="Cargando" className="space-y-4">
-      <Skeleton className="h-9 w-48 rounded-xl" />
-      <Skeleton className="h-36 rounded-xl" />
-      <Skeleton className="h-64 rounded-xl" />
     </div>
   );
 }

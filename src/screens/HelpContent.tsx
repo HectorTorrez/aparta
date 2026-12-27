@@ -23,7 +23,7 @@ const steps: Array<{ title: string; body: string }> = [
   },
   {
     title: "WhatsApp",
-    body: "Envía el saldo por WhatsApp o comparte un enlace para que tu cliente consulte sus abonos.",
+    body: "Abre un apartado y toca WhatsApp o Compartir enlace. Tu cliente recibe el saldo y un enlace para consultar sus abonos. En Cuenta puedes ponerle tu logo, tu color y un mensaje.",
   },
   {
     title: "Tu cuenta",

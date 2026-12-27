@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
-  BRAND_COLORS,
   checkoutIdFrom,
   describeBilling,
+  describeSubscription,
   type BillingStatus,
 } from "../src/domain/billing.ts";
+import { BRAND_COLORS } from "../src/domain/brand.ts";
 
 const FREE: BillingStatus = {
   plan: "free",
@@ -27,6 +28,20 @@ test("describeBilling distingue gratis, prueba, pagado y vencido", () => {
   assert.equal(active.title, "Tienes Aparta Pro");
   assert.match(active.detail, /10 de enero de 2027/);
   assert.equal(describeBilling({ ...FREE, proUntil: UNTIL }).title, "Tu Pro terminó");
+});
+
+test("describeSubscription indica el tipo de suscripción y su vigencia", () => {
+  const pro: BillingStatus = { ...FREE, plan: "pro", proUntil: UNTIL };
+  assert.deepEqual(describeSubscription(FREE), { type: "Gratis", detail: null });
+  assert.equal(describeSubscription(pro).type, "Pro");
+  assert.match(describeSubscription(pro).detail ?? "", /Vence el 10 de enero/);
+  assert.equal(
+    describeSubscription({ ...pro, onTrial: true }).type,
+    "Prueba de Pro",
+  );
+  const expired = describeSubscription({ ...FREE, proUntil: UNTIL });
+  assert.equal(expired.type, "Gratis");
+  assert.match(expired.detail ?? "", /Venció el 10 de enero/);
 });
 
 test("checkoutIdFrom solo acepta identificadores creados por el servidor", () => {

@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { DETAIL_COLUMNS } from "@/features/panel/sharedClasses";
 import { usePanelActions } from "@/features/panel/panelActions";
 import { PaymentHistory } from "@/features/reservations/PaymentHistory";
 import { notify } from "@/lib/toast";
@@ -63,7 +64,7 @@ function ReservationDetail() {
   return (
     <>
       <BackLink to="/apartados">Apartados</BackLink>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className={DETAIL_COLUMNS}>
         <div className="grid gap-6">
           <Card>
             <CardContent>

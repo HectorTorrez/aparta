@@ -121,8 +121,6 @@ func (h *Handler) respond(w http.ResponseWriter, userID string, payload any, err
 		httpx.WriteError(w, http.StatusConflict, "Ya usaste tu prueba gratis.")
 	case errors.Is(err, ErrCheckoutNotFound):
 		httpx.WriteError(w, http.StatusNotFound, "No encontramos este pago.")
-	case errors.Is(err, ErrProRequired):
-		httpx.WriteError(w, http.StatusForbidden, "Necesitas Aparta Pro para guardar tu marca.")
 	case errors.Is(err, ErrPaymentsDisabled):
 		httpx.WriteError(w, http.StatusServiceUnavailable, "Los pagos no están disponibles por ahora.")
 	default:

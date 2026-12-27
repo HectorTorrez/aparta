@@ -33,6 +33,11 @@ test("los planes Pro definen ciclos y beneficios en español", () => {
   assert.ok(PRO_FEATURES.some((feature) => !feature.freeIncluded));
 });
 
+test("la marca en los enlaces es gratis para todos", () => {
+  const brand = PRO_FEATURES.find((feature) => feature.id === "brand-receipts");
+  assert.equal(brand?.freeIncluded, true);
+});
+
 test("los precios que muestra la web coinciden con los que cobra el servidor", () => {
   const server = readFileSync("backend/internal/billing/plans.go", "utf8");
   const constant = (name: string) =>

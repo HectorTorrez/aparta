@@ -5,11 +5,10 @@ import type { Reservation } from "@domain/types";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { dateLabel, longDateLabel, today } from "@utils/dates";
 import { money } from "@utils/format";
-import { Check, ChevronRight, Circle, HandCoins, Plus } from "lucide-react";
+import { Check, Circle, HandCoins, Plus } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import { ButtonLink } from "@/components/ButtonLink";
 import {
-  MoneyAmount,
   PageHeader,
   ProductThumb,
   SectionTitle,
@@ -26,6 +25,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { usePanelActions } from "@/features/panel/panelActions";
+import { SummaryCards } from "@/features/panel/SummaryCards";
 import {
   ReminderButton,
   ReservationActions,
@@ -74,24 +74,7 @@ function Summary() {
         </ButtonLink>
       </PageHeader>
       <div className="grid gap-8">
-        <Link
-          to="/apartados"
-          search={{ filtro: "En curso" }}
-          className="dark block rounded-xl bg-[#17171a] p-6 text-foreground ring-1 ring-white/10 transition-colors hover:bg-[#222226] sm:p-8"
-        >
-          <p className="flex items-center justify-between font-medium text-muted-foreground">
-            Por cobrar <ChevronRight size={20} aria-hidden />
-          </p>
-          <MoneyAmount
-            value={overview.pending}
-            className="mt-1 block text-5xl sm:text-6xl"
-          />
-          {overview.todayCollected > 0 && (
-            <p className="mt-3 font-medium text-success">
-              Hoy cobraste {money(overview.todayCollected)}
-            </p>
-          )}
-        </Link>
+        <SummaryCards overview={overview} />
         <div className="grid items-start gap-8 xl:grid-cols-2">
           <ActionSection
             title="Para entregar"

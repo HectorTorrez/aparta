@@ -12,6 +12,7 @@ export type Overview = {
   pending: number;
   collected: number;
   todayCollected: number;
+  overdueAmount: number;
   activeCount: number;
   ready: Reservation[];
   overdue: Reservation[];
@@ -31,6 +32,7 @@ export function getOverview(
   let pending = 0;
   let collected = 0;
   let todayCollected = 0;
+  let overdueAmount = 0;
   let activeCount = 0;
   const ready: Reservation[] = [];
   const scheduled: Reservation[] = [];
@@ -46,8 +48,10 @@ export function getOverview(
       activeCount++;
     } else if (!reservation.delivered) ready.push(reservation);
     if (!reservation.delivered && reservation.due) scheduled.push(reservation);
-    if (isOverdue(reservation, today)) overdue.push(reservation);
-    else if (remaining > 0 && reservation.due && !reservation.delivered)
+    if (isOverdue(reservation, today)) {
+      overdue.push(reservation);
+      overdueAmount += remaining;
+    } else if (remaining > 0 && reservation.due && !reservation.delivered)
       pendingScheduled.push(reservation);
     for (const payment of reservation.payments) {
       if (payment.date === today) todayCollected += payment.amount;
@@ -58,6 +62,7 @@ export function getOverview(
     pending: roundCents(pending),
     collected: roundCents(collected),
     todayCollected: roundCents(todayCollected),
+    overdueAmount: roundCents(overdueAmount),
     activeCount,
     ready,
     overdue: overdue.sort(byDue),

@@ -1,4 +1,4 @@
-import { BRAND_COLORS, receiptColor } from "@domain/billing";
+import { BRAND_COLORS, receiptColor } from "@domain/brand";
 import { FieldLegend, FieldSet } from "@/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 

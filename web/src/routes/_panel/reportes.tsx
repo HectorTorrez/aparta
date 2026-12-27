@@ -11,7 +11,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { today } from "@utils/dates";
 import { count, money } from "@utils/format";
 import { ChevronRight, Copy } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 import { ButtonLink } from "@/components/ButtonLink";
 import { Segmented } from "@/components/Segmented";
 import {
@@ -22,8 +22,9 @@ import {
   ProductThumb,
 } from "@/components/display";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { CollectionChart } from "@/features/reports/CollectionChart";
+import { ReportCard } from "@/features/reports/ReportCard";
 import { copyText } from "@/lib/browser";
 import { CLIENT_TABS, reportSearch, type ClientTab } from "@/lib/search";
 import { useClients } from "@/queries/clients";
@@ -165,25 +166,6 @@ function Reports() {
         </div>
       </div>
     </>
-  );
-}
-
-function ReportCard({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle role="heading" aria-level={2}>
-          {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="-mt-3 text-[0.9375rem]">{children}</CardContent>
-    </Card>
   );
 }
 

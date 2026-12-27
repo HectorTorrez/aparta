@@ -25,13 +25,6 @@ export const BILLING_CYCLE_LABELS: Record<BillingCycle, string> = {
 
 export const PRO_FEATURES: readonly PlanFeature[] = [
   {
-    id: "brand-receipts",
-    title: "Enlaces con tu marca",
-    description:
-      "Tu cliente consulta su saldo en una página con tu logo, tu color y un mensaje tuyo.",
-    freeIncluded: false,
-  },
-  {
     id: "monthly-closing",
     title: "Cierre de cada mes",
     description:
@@ -55,6 +48,13 @@ export const PRO_FEATURES: readonly PlanFeature[] = [
     id: "whatsapp-reminders",
     title: "Saldo por WhatsApp",
     description: "Envía el saldo actualizado a cada cliente.",
+    freeIncluded: true,
+  },
+  {
+    id: "brand-receipts",
+    title: "Enlaces con tu marca",
+    description:
+      "Tu cliente consulta su saldo en una página con tu logo, tu color y un mensaje tuyo.",
     freeIncluded: true,
   },
   {

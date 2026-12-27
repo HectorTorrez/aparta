@@ -201,13 +201,6 @@ func (s *Service) GetBrand(ctx context.Context, userID string) (BrandDTO, error)
 }
 
 func (s *Service) SaveBrand(ctx context.Context, userID string, brand BrandDTO) (BrandDTO, error) {
-	status, err := s.Status(ctx, userID)
-	if err != nil {
-		return BrandDTO{}, err
-	}
-	if status.Plan != PlanPro {
-		return BrandDTO{}, ErrProRequired
-	}
 	brand.LogoURL = strings.TrimSpace(brand.LogoURL)
 	brand.Color = strings.TrimSpace(brand.Color)
 	brand.Message = strings.Join(strings.Fields(brand.Message), " ")

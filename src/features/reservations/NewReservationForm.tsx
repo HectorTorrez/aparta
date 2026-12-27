@@ -1,3 +1,4 @@
+import { AmountMeter } from "@/components/AmountMeter";
 import {
   GroupedField,
   GroupedRow,
@@ -18,6 +19,7 @@ import {
   summarizeClients,
   type ClientSummary,
 } from "@/domain/clients";
+import { checkAmount } from "@/domain/amountLimit";
 import { planDeposit } from "@/domain/depositPlan";
 import { PERSON_NAME_MAX } from "@/domain/limits";
 import { availableProducts } from "@/domain/products";
@@ -253,21 +255,39 @@ function PaymentSection({
   const groupedStyles = useGroupedStyles();
   const s = useThemedStyles(createStyles);
   const plan = product ? planDeposit(product.price, amount) : null;
+  const over = plan?.check.status === "over";
+
+  const changeAmount = (text: string) => {
+    const next = sanitizeDecimalInput(text);
+    if (
+      product &&
+      !over &&
+      checkAmount(product.price, next).status === "over"
+    ) {
+      errorFeedback();
+    }
+    onAmountChange(next);
+  };
 
   return (
     <View style={s.section}>
-      <GroupedSection header="Pago" footer={plan?.footer}>
+      <GroupedSection header="Pago">
         <GroupedField label="Anticipo hoy">
           <TextInput
             accessibilityLabel="Anticipo de hoy"
             value={amount}
-            onChangeText={(text) => onAmountChange(sanitizeDecimalInput(text))}
+            onChangeText={changeAmount}
             placeholder="$0"
             placeholderTextColor={colors.tertiary}
             keyboardType="decimal-pad"
-            style={[groupedStyles.input, s.accentInput]}
+            style={[groupedStyles.input, s.accentInput, over && s.overInput]}
           />
         </GroupedField>
+        {plan ? (
+          <View style={s.meter}>
+            <AmountMeter check={plan.check} message={plan.footer} />
+          </View>
+        ) : null}
         <DateField
           variant="row"
           label="Entrega"
@@ -495,5 +515,7 @@ const createStyles = (C: ThemeColors) =>
   suggestionName: { flex: 1, fontSize: 15, fontWeight: "500", color: C.dark },
   suggestionPhone: { fontSize: 13, color: C.secondary },
   accentInput: { color: C.accent },
+  overInput: { color: C.danger },
+  meter: { paddingHorizontal: 16, paddingVertical: 12 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 4 },
   });

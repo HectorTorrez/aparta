@@ -5,6 +5,7 @@ import {
   FALLBACK_PRODUCT_NAME,
   FALLBACK_STORE_NAME,
   SUMMARY_PAYMENT_LIMIT,
+  withPublicLink,
 } from "../src/domain/clientSummary.ts";
 import type { Product, Reservation } from "../src/domain/types.ts";
 
@@ -104,4 +105,10 @@ test("sin nombre de tienda, producto ni abonos usa textos de respaldo", () => {
   assert.ok(text.includes(`Producto: ${FALLBACK_PRODUCT_NAME}`));
   assert.ok(!text.includes("Abonos:"));
   assert.ok(text.includes("Resta: $3,200.00"));
+});
+
+test("el mensaje lleva el enlace del cliente cuando existe", () => {
+  const url = "https://api.aparta.sv/public/apartados/abc";
+  assert.ok(withPublicLink("Hola", url).endsWith(`\n${url}`));
+  assert.equal(withPublicLink("Hola", null), "Hola");
 });

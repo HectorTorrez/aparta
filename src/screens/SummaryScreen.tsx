@@ -41,8 +41,8 @@ import {
   useMarkDeliveredMutation,
   useReservationsQuery,
 } from "../queries/reservationQueries";
+import { useReservationSharing } from "../features/reservations/useReservationSharing";
 import { successFeedback } from "../services/feedback";
-import { openWhatsAppReminder } from "../services/whatsapp";
 import { useThemeColors, useThemedStyles } from "../state/ThemeProvider";
 import { useNotify } from "../state/ToastProvider";
 import { cardElevation, FONTS, TAB_BAR_CLEARANCE, type ThemeColors } from "../theme";
@@ -105,6 +105,7 @@ export function SummaryScreen() {
     [profile.name, profile.owner, productList, reservationList],
   );
 
+  const { sendWhatsApp } = useReservationSharing(store.name || "Mi negocio");
   const overview = useMemo(() => getOverview(store, day), [store, day]);
   const isNewBusiness = store.reservations.length === 0;
   const pendingLabel = money(overview.pending);
@@ -154,30 +155,17 @@ export function SummaryScreen() {
     [markDeliveredMutation, notify],
   );
 
-  const remind = useCallback(
-    async (id: string) => {
+  const handleRemind = useCallback(
+    (id: string) => {
       const reservation = byId.get(id);
       if (!reservation) return;
-      try {
-        const opened = await openWhatsAppReminder(
-          store.name || "Mi negocio",
-          reservation,
-          products.get(reservation.productId),
-        );
-        if (!opened) {
-          notify("Este apartado no tiene WhatsApp registrado.", "error");
-          openDetail(id);
-        }
-      } catch {
-        notify("No pudimos abrir WhatsApp en este dispositivo.", "error");
-      }
+      const started = sendWhatsApp(
+        reservation,
+        products.get(reservation.productId),
+      );
+      if (!started) openDetail(id);
     },
-    [byId, notify, products, store.name],
-  );
-
-  const handleRemind = useCallback(
-    (id: string) => void remind(id),
-    [remind],
+    [byId, products, sendWhatsApp],
   );
 
   if (queryState.view === "loading") {

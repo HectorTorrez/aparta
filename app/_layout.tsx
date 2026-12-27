@@ -122,6 +122,12 @@ function RootNavigation() {
             }}
           />
           <Stack.Screen
+            name="brand"
+            options={{
+              title: "Marca en tus enlaces",
+            }}
+          />
+          <Stack.Screen
             name="help"
             options={{
               title: "Ayuda",

@@ -32,7 +32,7 @@ import {
 import {
   pickProductPhotos,
 } from "@/services/productPhoto";
-import { apiUploadProductPhoto } from "@/services/storeApi";
+import { apiUploadPhoto } from "@/services/storeApi";
 import {
   EMPTY_PRODUCTS,
   useCreateProductMutation,
@@ -142,7 +142,7 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
     try {
       const savedImages = await Promise.all(
         sourceImages.map((uri) =>
-          withFreshToken((token) => apiUploadProductPhoto(token, uri)),
+          withFreshToken((token) => apiUploadPhoto(token, uri)),
         ),
       );
       createProductMutation.mutate({

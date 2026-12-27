@@ -89,7 +89,7 @@ export function DetailHeader({
         </Animated.Text>
         <HeaderButton
           icon="share-outline"
-          label="Compartir saldo"
+          label="Compartir enlace"
           solid={solid}
           onPress={onShare}
         />

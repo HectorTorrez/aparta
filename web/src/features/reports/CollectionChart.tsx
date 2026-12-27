@@ -5,8 +5,8 @@ import { scaleBand } from "@tanstack/charts/scales/band";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { count, money } from "@utils/format";
 import { useMemo, useState } from "react";
+import { CHART_HEIGHT } from "./ReportCard";
 
-const CHART_HEIGHT = 260;
 const axisMoney = (value: number) => `$${count(value)}`;
 
 export function CollectionChart({

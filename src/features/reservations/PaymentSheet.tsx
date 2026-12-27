@@ -1,3 +1,4 @@
+import { AmountMeter } from "@/components/AmountMeter";
 import { SPRING_PULSE } from "@/components/motion";
 import { SuccessBadge } from "@/components/SuccessBadge";
 import { QueryErrorState, QueryLoadingState } from "@/components/QueryState";
@@ -9,6 +10,7 @@ import {
   PressableScale,
   ProductImage,
 } from "@/components/ui";
+import { checkAmount, paymentMessage } from "@/domain/amountLimit";
 import { balance, createPayment } from "@/domain/reservations";
 import type { Payment, Reservation } from "@/domain/types";
 import { validatePayment, validatePaymentField } from "@/domain/validation";
@@ -24,10 +26,7 @@ import {
   selectionFeedback,
   successFeedback,
 } from "@/services/feedback";
-import { shareReservationSummary } from "@/services/reservationSummary";
-import { openWhatsAppReminder } from "@/services/whatsapp";
 import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
-import { useNotify } from "@/state/ToastProvider";
 import { FONTS, type ThemeColors } from "@/theme";
 import { today } from "@/utils/dates";
 import { fitFontSize, money } from "@/utils/format";
@@ -36,7 +35,6 @@ import {
   formatAmountInput,
   parseAmount,
   quickPaymentAmounts,
-  roundCents,
 } from "@/utils/numbers";
 import { router } from "expo-router";
 import { useState } from "react";
@@ -51,6 +49,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ReceiptCard } from "./ReceiptCard";
+import { useReservationSharing } from "./useReservationSharing";
 
 const close = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
@@ -66,7 +65,7 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
   const { data: profile } = useProfileQuery();
   const products = useProductIndex();
   const recordPaymentMutation = useRecordPaymentMutation();
-  const notify = useNotify();
+  const sharing = useReservationSharing(profile?.name || "Mi negocio");
   const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
   const reduced = useReducedMotion();
@@ -113,8 +112,9 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
   const remaining = balance(r);
   const typed = parseAmount(amount);
   const valid = Number.isFinite(typed) && typed > 0 && typed <= remaining;
-  const after = valid ? Math.max(0, roundCents(remaining - typed)) : null;
-  const error = touched ? validatePaymentField(amount, r) : undefined;
+  const check = checkAmount(remaining, amount);
+  const over = check.status === "over";
+  const error = touched && !over ? validatePaymentField(amount, r) : undefined;
   const choices = [...quickPaymentAmounts(remaining)];
 
   const triggerPulse = () => {
@@ -191,45 +191,11 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
       settled,
     });
     if (sendReceipt && r.phone) {
-      try {
-        await openWhatsAppReminder(
-          store.name || "Mi negocio",
-          updatedReservation,
-          product,
-        );
-      } catch {
-        notify("No pudimos abrir WhatsApp en este dispositivo.", "error");
-      }
+      sharing.sendWhatsApp(updatedReservation, product);
     }
   };
 
   if (confirmed) {
-    const handleSendWhatsApp = async () => {
-      selectionFeedback();
-      try {
-        const opened = await openWhatsAppReminder(
-          store.name || "Mi negocio",
-          confirmed.reservation,
-          product,
-        );
-        if (!opened) {
-          notify("Este apartado no tiene WhatsApp registrado.", "error");
-        }
-      } catch {
-        notify("No pudimos abrir WhatsApp en este dispositivo.", "error");
-      }
-    };
-
-    const handleShareReceipt = () => {
-      selectionFeedback();
-      void shareReservationSummary(
-        store.name || "Mi negocio",
-        confirmed.reservation,
-        product,
-        notify,
-      );
-    };
-
     return (
       <View style={s.root}>
         <ScrollView
@@ -261,13 +227,15 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
             <Btn
               label="Enviar comprobante por WhatsApp"
               icon="logo-whatsapp"
-              onPress={() => void handleSendWhatsApp()}
+              onPress={() =>
+                sharing.sendWhatsApp(confirmed.reservation, product)
+              }
             />
           ) : (
             <Btn
               label="Compartir comprobante"
               icon="share-outline"
-              onPress={handleShareReceipt}
+              onPress={() => sharing.share(confirmed.reservation, product)}
             />
           )}
           <Btn label="Listo" secondary onPress={close} />
@@ -311,6 +279,7 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
                 s.amountText,
                 { fontSize: amountSize },
                 !amount && s.placeholder,
+                over && s.amountOver,
               ]}
               numberOfLines={1}
             >
@@ -320,18 +289,11 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
           {error ? (
             <FieldError message={error} />
           ) : (
-            <Text
-              style={[
-                s.result,
-                after === 0 && s.resultSettled,
-              ]}
-            >
-              {after === null
-                ? ""
-                : after === 0
-                  ? "Queda liquidado"
-                  : `Quedará debiendo ${money(after)}`}
-            </Text>
+            <AmountMeter
+              check={check}
+              message={paymentMessage(remaining, check)}
+              centered
+            />
           )}
         </View>
 
@@ -479,13 +441,7 @@ const createStyles = (C: ThemeColors) =>
       fontVariant: ["tabular-nums"],
     },
     placeholder: { color: C.tertiary },
-    result: {
-      minHeight: 20,
-      fontSize: 14,
-      fontFamily: FONTS.medium,
-      color: C.secondary,
-    },
-    resultSettled: { color: C.green },
+    amountOver: { color: C.danger },
     chips: {
       flexDirection: "row",
       flexWrap: "wrap",

@@ -1,4 +1,5 @@
 import * as Linking from "expo-linking";
+import { withPublicLink } from "../domain/clientSummary";
 import type { Product, Reservation } from "../domain/types";
 import {
   buildWhatsAppGreeting,
@@ -16,11 +17,15 @@ async function openChat(phone: string, text: string): Promise<boolean> {
 export const openWhatsAppReminder = (
   storeName: string,
   reservation: Reservation,
-  product?: Product,
+  product: Product | undefined,
+  publicUrl: string | null,
 ): Promise<boolean> =>
   openChat(
     reservation.phone,
-    buildWhatsAppReminder(storeName, reservation, product),
+    withPublicLink(
+      buildWhatsAppReminder(storeName, reservation, product),
+      publicUrl,
+    ),
   );
 
 export const openWhatsAppChat = (

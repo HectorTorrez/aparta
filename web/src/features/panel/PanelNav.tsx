@@ -1,6 +1,8 @@
 import { formatForDisplay, useHotkey } from "@tanstack/react-hotkeys";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { cn } from "cn";
 import { ChevronsUpDown, Gem, Plus, Search } from "lucide-react";
+import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ButtonLink";
 import { Wordmark } from "@/components/display";
 import { Button } from "@/components/ui/button";
@@ -16,6 +18,7 @@ import {
   SidebarMenuItem,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { Skeleton } from "@/components/ui/skeleton";
 import { SyncStatus } from "@/features/SyncStatus";
 import { useProfile } from "@/queries/profile";
 import { AccountMenu, StoreAvatar } from "./AccountMenu";
@@ -28,18 +31,79 @@ const SIDE_LINK =
 const BOTTOM_LINK =
   "flex min-h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-medium text-muted-foreground aria-[current=page]:font-semibold aria-[current=page]:text-foreground";
 
+const ACCOUNT_NAME =
+  "min-w-0 grow group-data-[collapsible=icon]:hidden";
+
 export function PanelSidebar() {
   const { name } = useProfile();
   const navigate = useNavigate();
   const { open } = usePanelActions();
   useHotkey("N", () => void navigate({ to: "/apartados/nuevo" }));
   return (
+    <SidebarFrame
+      status={<SyncStatus />}
+      shortcut={formatForDisplay("Mod+K")}
+      onSearch={() => open({ kind: "search" })}
+      account={
+        <AccountMenu side="top">
+          <SidebarMenuButton
+            aria-label="Menú de la cuenta"
+            className="h-14 px-2"
+          >
+            <StoreAvatar />
+            <span
+              className={cn(
+                ACCOUNT_NAME,
+                "truncate font-semibold text-sidebar-accent-foreground",
+              )}
+            >
+              {name}
+            </span>
+            <ChevronsUpDown
+              aria-hidden
+              className="text-muted-foreground group-data-[collapsible=icon]:hidden"
+            />
+          </SidebarMenuButton>
+        </AccountMenu>
+      }
+    />
+  );
+}
+
+export function PanelSidebarSkeleton() {
+  return (
+    <SidebarFrame
+      status={<div className="min-h-6" />}
+      account={
+        <div className="flex h-14 items-center gap-3 px-2 group-data-[collapsible=icon]:size-11 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+          <Skeleton className="size-9 shrink-0 rounded-full" />
+          <div className={ACCOUNT_NAME}>
+            <Skeleton className="h-3.5 w-28" />
+          </div>
+        </div>
+      }
+    />
+  );
+}
+
+function SidebarFrame({
+  status,
+  shortcut,
+  onSearch,
+  account,
+}: {
+  status: ReactNode;
+  shortcut?: string;
+  onSearch?: () => void;
+  account: ReactNode;
+}) {
+  return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="gap-3 px-2 pt-4">
         <div className="flex items-start justify-between gap-2 group-data-[collapsible=icon]:justify-center">
           <div className="min-w-0 pl-3 text-sidebar-accent-foreground group-data-[collapsible=icon]:hidden">
             <Wordmark />
-            <SyncStatus />
+            {status}
           </div>
           <SidebarTrigger />
         </div>
@@ -59,14 +123,17 @@ export function PanelSidebar() {
           variant="outline"
           aria-label="Buscar"
           aria-keyshortcuts="Meta+K Control+K"
-          onClick={() => open({ kind: "search" })}
+          aria-disabled={!onSearch}
+          onClick={onSearch}
           className="justify-start px-3 font-medium text-muted-foreground group-data-[collapsible=icon]:size-11 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
         >
           <Search aria-hidden />
           <span className="group-data-[collapsible=icon]:hidden">Buscar</span>
-          <Kbd className="ml-auto group-data-[collapsible=icon]:hidden">
-            {formatForDisplay("Mod+K")}
-          </Kbd>
+          {shortcut && (
+            <Kbd className="ml-auto group-data-[collapsible=icon]:hidden">
+              {shortcut}
+            </Kbd>
+          )}
         </Button>
       </SidebarHeader>
       <SidebarContent>
@@ -109,23 +176,7 @@ export function PanelSidebar() {
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
-          <SidebarMenuItem>
-            <AccountMenu side="top">
-              <SidebarMenuButton
-                aria-label="Menú de la cuenta"
-                className="h-14 px-2"
-              >
-                <StoreAvatar />
-                <span className="min-w-0 grow truncate font-semibold text-sidebar-accent-foreground group-data-[collapsible=icon]:hidden">
-                  {name}
-                </span>
-                <ChevronsUpDown
-                  aria-hidden
-                  className="text-muted-foreground group-data-[collapsible=icon]:hidden"
-                />
-              </SidebarMenuButton>
-            </AccountMenu>
-          </SidebarMenuItem>
+          <SidebarMenuItem>{account}</SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
@@ -136,29 +187,65 @@ export function MobileHeader() {
   const { name } = useProfile();
   const { open } = usePanelActions();
   return (
+    <MobileHeaderFrame
+      identity={
+        <>
+          <p className="truncate font-bold">{name}</p>
+          <SyncStatus className="min-h-0" />
+        </>
+      }
+      onSearch={() => open({ kind: "search" })}
+      account={
+        <AccountMenu align="end">
+          <Button
+            variant="ghost"
+            size="icon-lg"
+            aria-label="Menú de la cuenta"
+            className="rounded-full"
+          >
+            <StoreAvatar />
+          </Button>
+        </AccountMenu>
+      }
+    />
+  );
+}
+
+export function MobileHeaderSkeleton() {
+  return (
+    <MobileHeaderFrame
+      identity={<Skeleton className="h-4 w-32" />}
+      account={
+        <div className="grid size-11 place-items-center">
+          <Skeleton className="size-9 rounded-full" />
+        </div>
+      }
+    />
+  );
+}
+
+function MobileHeaderFrame({
+  identity,
+  onSearch,
+  account,
+}: {
+  identity: ReactNode;
+  onSearch?: () => void;
+  account: ReactNode;
+}) {
+  return (
     <header className="sticky top-0 z-30 flex min-h-14 items-center gap-1 bg-background/95 px-4 py-1.5 backdrop-blur-sm lg:hidden">
-      <div className="mr-auto min-w-0">
-        <p className="truncate font-bold">{name}</p>
-        <SyncStatus className="min-h-0" />
-      </div>
+      <div className="mr-auto min-w-0">{identity}</div>
       <Button
         variant="ghost"
         size="icon-lg"
         aria-label="Buscar"
-        onClick={() => open({ kind: "search" })}
+        aria-disabled={!onSearch}
+        onClick={onSearch}
       >
         <Search aria-hidden className="size-5" />
       </Button>
-      <AccountMenu align="end">
-        <Button
-          variant="ghost"
-          size="icon-lg"
-          aria-label="Menú de la cuenta"
-          className="rounded-full"
-        >
-          <StoreAvatar />
-        </Button>
-      </AccountMenu>
+      {account}
     </header>
   );
 }

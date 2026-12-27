@@ -6,6 +6,7 @@ import {
 } from "@/components/grouped";
 import { useGroupedStyles } from "@/components/groupedStyles";
 import { QueryErrorState, QueryLoadingState } from "@/components/QueryState";
+import { SubscriptionSection } from "@/features/profile/SubscriptionSection";
 import { ThemePicker } from "@/components/ThemePicker";
 import { Btn } from "@/components/ui";
 import {
@@ -50,11 +51,13 @@ import {
 
 export function ProfileForm({
   onComplete,
+  onBrand,
   onHelp,
   onPrivacyPolicy,
   onSignedOut,
 }: {
   onComplete: () => void;
+  onBrand: () => void;
   onHelp: () => void;
   onPrivacyPolicy: () => void;
   onSignedOut: () => void;
@@ -236,6 +239,12 @@ export function ProfileForm({
           onRetry={() => void profileQuery.refetch()}
         />
       )}
+
+      <GroupedSection footer="Tu cliente ve tu logo, tu color y tu mensaje al abrir el enlace de su apartado.">
+        <GroupedRow label="Marca en tus enlaces" onPress={onBrand} />
+      </GroupedSection>
+
+      <SubscriptionSection />
 
       <GroupedSection header="Apariencia">
         <ThemePicker

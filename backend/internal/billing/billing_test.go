@@ -284,11 +284,9 @@ func TestConfirmReconcilesWithoutWebhook(t *testing.T) {
 	}
 }
 
-func TestBrandRequiresProAndValidValues(t *testing.T) {
+func TestFreeAccountSavesValidBrand(t *testing.T) {
 	h := newHarness(t, newMemoryRepo(), true)
 	valid := `{"logoUrl":"https://api.aparta.sv/uploads/a.jpg","color":"#144A3A","message":"Gracias"}`
-	h.call(http.MethodPut, "/brand", "u1", valid, http.StatusForbidden, nil)
-	h.call(http.MethodPost, "/billing/trial", "u1", "", http.StatusOK, nil)
 	h.call(http.MethodPut, "/brand", "u1", valid, http.StatusOK, nil)
 	h.call(http.MethodPut, "/brand", "u1", `{"color":"red;x"}`, http.StatusBadRequest, nil)
 	h.call(http.MethodPut, "/brand", "u1", `{"logoUrl":"javascript:alert(1)"}`, http.StatusBadRequest, nil)

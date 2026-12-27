@@ -1,4 +1,6 @@
 import { File, UploadType } from "expo-file-system";
+import type { StoreBrand } from "../domain/brand";
+import type { BillingStatus } from "../domain/subscription";
 import type {
   Client,
   Payment,
@@ -45,6 +47,24 @@ export async function fetchStore(token: string): Promise<Store> {
     ...store,
     clients: Array.isArray(store.clients) ? store.clients : [],
   };
+}
+
+export function fetchBillingStatus(token: string): Promise<BillingStatus> {
+  return authedJson<BillingStatus>("/billing", token, { method: "GET" });
+}
+
+export function fetchBrand(token: string): Promise<StoreBrand> {
+  return authedJson<StoreBrand>("/brand", token, { method: "GET" });
+}
+
+export function apiSaveBrand(
+  token: string,
+  brand: StoreBrand,
+): Promise<StoreBrand> {
+  return authedJson<StoreBrand>("/brand", token, {
+    method: "PUT",
+    body: brand,
+  });
 }
 
 export function apiCreateClient(token: string, client: Client): Promise<Client> {
@@ -173,13 +193,13 @@ function uploadError(status: number, message?: string): Error {
   const err = new Error(
     typeof message === "string" && message.trim()
       ? message
-      : "No pudimos subir la foto del producto.",
+      : "No pudimos subir la foto.",
   ) as Error & { status?: number };
   err.status = status;
   return err;
 }
 
-export async function apiUploadProductPhoto(
+export async function apiUploadPhoto(
   token: string,
   localUri: string,
 ): Promise<string> {
@@ -194,7 +214,9 @@ export async function apiUploadProductPhoto(
       sessionType: "foreground",
       headers: {
         Authorization: `Bearer ${token}`,
-        "Content-Type": "image/jpeg",
+        "Content-Type": localUri.endsWith(".png")
+          ? "image/png"
+          : "image/jpeg",
       },
     });
   } catch {

@@ -21,7 +21,6 @@ var (
 	ErrNoSubscription     = errors.New("subscription not found")
 	ErrTrialUsed          = errors.New("trial already used")
 	ErrPaymentsDisabled   = errors.New("payments are not configured")
-	ErrProRequired        = errors.New("pro plan required")
 	ErrInvalidSignature   = errors.New("invalid webhook signature")
 	ErrTransactionReused  = errors.New("transaction already applied to another checkout")
 	ErrInvalidWebhookBody = errors.New("invalid webhook body")

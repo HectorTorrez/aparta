@@ -2,8 +2,8 @@ import { STORE_NAME_MAX } from "@domain/limits";
 import { useState } from "react";
 import { FieldFrame } from "@/components/form";
 import { Input } from "@/components/ui/input";
-import { BrandReceiptPreview } from "@/features/pro/BrandReceiptPreview";
-import { ColorSwatches } from "@/features/pro/ColorSwatches";
+import { BrandReceiptPreview } from "@/features/brand/BrandReceiptPreview";
+import { ColorSwatches } from "@/features/brand/ColorSwatches";
 import { DEMO_STORE, SAMPLE_BRAND } from "./content";
 
 export function BrandDemo() {
@@ -16,8 +16,8 @@ export function BrandDemo() {
           Pon tu marca en los enlaces
         </h2>
         <p className="mt-4 text-lg text-muted-foreground">
-          Con Pro, tu cliente consulta su saldo en una página con tu logo, tu
-          color y un mensaje tuyo.
+          Tu cliente consulta su saldo en una página con tu logo, tu color y un
+          mensaje tuyo. Es gratis.
         </p>
         <div className="mt-8 grid max-w-sm gap-6">
           <FieldFrame id="demo-tienda" label="Nombre de tu negocio">

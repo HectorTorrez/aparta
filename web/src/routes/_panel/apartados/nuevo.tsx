@@ -19,6 +19,7 @@ import {
   revalidateAfterSubmit,
   useAppForm,
 } from "@/components/form";
+import { AmountMeter } from "@/components/AmountMeter";
 import { BackLink } from "@/components/BackLink";
 import { ButtonLink } from "@/components/ButtonLink";
 import { EmptyState, PageHeader, ProductThumb } from "@/components/display";
@@ -243,9 +244,15 @@ function NewReservation() {
                           placeholder="0.00"
                           clean={sanitizeDecimalInput}
                           hint={plan?.footer}
+                          liveError={
+                            plan?.check.status === "over"
+                              ? plan.footer
+                              : undefined
+                          }
                         />
                       )}
                     </form.AppField>
+                    {plan && <AmountMeter check={plan.check} />}
                     {plan && (
                       <div className="flex flex-wrap gap-2">
                         {plan.choices.map((choice) => (

@@ -1,5 +1,5 @@
 import { Share } from "react-native";
-import { buildReservationSummary } from "../domain/clientSummary";
+import { buildReservationSummary, withPublicLink } from "../domain/clientSummary";
 import type { Product, Reservation } from "../domain/types";
 
 const isAbort = (error: unknown) =>
@@ -9,25 +9,12 @@ export async function shareReservationSummary(
   storeName: string,
   reservation: Reservation,
   product: Product | undefined,
-  notify: (message: string) => void,
-  resolvePublicUrl?: () => Promise<string | null>,
-) {
-  let publicUrl: string | null = null;
-  if (resolvePublicUrl) {
-    try {
-      publicUrl = await resolvePublicUrl();
-    } catch {
-      publicUrl = null;
-    }
-  }
-  const baseMessage = buildReservationSummary(storeName, reservation, product);
-  const message = publicUrl
-    ? `${baseMessage}\n\nConsulta tu saldo actualizado aquí:\n${publicUrl}`
-    : baseMessage;
+  publicUrl: string | null,
+): Promise<void> {
+  const summary = buildReservationSummary(storeName, reservation, product);
   try {
-    await Share.share({ message });
+    await Share.share({ message: withPublicLink(summary, publicUrl) });
   } catch (error) {
-    if (isAbort(error)) return;
-    notify("No se pudo compartir el resumen. Inténtalo de nuevo.");
+    if (!isAbort(error)) throw error;
   }
 }

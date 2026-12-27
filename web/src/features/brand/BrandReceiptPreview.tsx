@@ -1,4 +1,4 @@
-import { receiptColor, type StoreBrand } from "@domain/billing";
+import { receiptColor, type StoreBrand } from "@domain/brand";
 import { initials } from "@utils/format";
 
 export function BrandReceiptPreview({

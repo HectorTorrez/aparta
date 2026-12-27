@@ -1,15 +1,21 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { useState } from "react";
-import { PanelSkeleton } from "@/components/RouteFallbacks";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { BottomNav, MobileHeader, PanelSidebar } from "@/features/panel/PanelNav";
 import { PanelActionsProvider } from "@/features/panel/PanelActionsProvider";
-import { readSidebarOpen } from "@/lib/browser";
+import { PanelPending } from "@/features/panel/PanelPending";
+import { PANEL_CONTENT } from "@/features/panel/sharedClasses";
+import { readSidebarOpen } from "@/lib/sidebarState";
 import { ensurePanelData } from "@/queries/panel";
 import { sessionQuery } from "@/queries/session";
 
 export const Route = createFileRoute("/_panel")({
   ssr: "data-only",
+  codeSplitGroupings: [
+    ["component", "pendingComponent"],
+    ["errorComponent"],
+    ["notFoundComponent"],
+  ],
   beforeLoad: async ({ context, location }) => {
     const user = await context.queryClient.ensureQueryData(sessionQuery);
     if (!user)
@@ -29,14 +35,6 @@ export const Route = createFileRoute("/_panel")({
   component: PanelLayout,
 });
 
-function PanelPending() {
-  return (
-    <div className="mx-auto max-w-5xl p-4 sm:p-8">
-      <PanelSkeleton />
-    </div>
-  );
-}
-
 function PanelLayout() {
   const [sidebarOpen] = useState(readSidebarOpen);
   return (
@@ -45,7 +43,7 @@ function PanelLayout() {
         <PanelSidebar />
         <SidebarInset className="min-w-0">
           <MobileHeader />
-          <div className="mx-auto w-full max-w-5xl px-4 pt-5 pb-28 sm:px-8 lg:py-10">
+          <div className={PANEL_CONTENT}>
             <Outlet />
           </div>
         </SidebarInset>

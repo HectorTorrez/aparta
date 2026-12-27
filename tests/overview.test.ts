@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { initialStore } from "../src/domain/seed.ts";
 import { getOverview } from "../src/domain/overview.ts";
+import { balance } from "../src/domain/reservations.ts";
 
 test("Resumen distingue cobros de hoy de todos los abonos", () => {
   const overview = getOverview(initialStore, "2026-11-05");
@@ -134,4 +135,16 @@ test("Hoy separa cobros vencidos de las próximas entregas con saldo", () => {
   );
   const dues = overview.overdue.map((item) => item.due);
   assert.deepEqual(dues, [...dues].sort());
+});
+
+test("Resumen suma solo el saldo de los cobros vencidos", () => {
+  const overview = getOverview(initialStore, "2026-11-20");
+  const expected = overview.overdue.reduce(
+    (sum, item) => sum + balance(item),
+    0,
+  );
+  assert.ok(expected > 0);
+  assert.equal(overview.overdueAmount, expected);
+  assert.ok(overview.overdueAmount < overview.pending);
+  assert.equal(getOverview(initialStore, "2000-01-01").overdueAmount, 0);
 });

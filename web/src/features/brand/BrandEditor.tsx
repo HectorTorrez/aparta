@@ -2,7 +2,7 @@ import {
   BRAND_MESSAGE_MAX,
   isSameBrand,
   type StoreBrand,
-} from "@domain/billing";
+} from "@domain/brand";
 import { useState } from "react";
 import { FieldFrame } from "@/components/form";
 import { cn } from "cn";
@@ -39,7 +39,7 @@ export function BrandEditor({
     }
   };
   return (
-    <div className="grid gap-8 md:grid-cols-2">
+    <div className="grid gap-8">
       <div className="grid content-start gap-5">
         <div className="flex flex-wrap gap-2">
           <label

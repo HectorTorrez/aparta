@@ -2,10 +2,16 @@ export type QueryScope = {
   userId: string | null;
 };
 
-export type StoreDomain = "profile" | "products" | "reservations" | "clients";
+export type StoreDomain =
+  | "profile"
+  | "brand"
+  | "products"
+  | "reservations"
+  | "clients";
 
 export type MutationKind =
   | "profile.update"
+  | "brand.update"
   | "client.create"
   | "client.update"
   | "product.create"
@@ -27,6 +33,11 @@ export const queryKeys = {
     all: (scope: QueryScope) => [...scopeKey(scope), "profile"] as const,
     detail: (scope: QueryScope) =>
       [...scopeKey(scope), "profile", "detail"] as const,
+  },
+  brand: {
+    all: (scope: QueryScope) => [...scopeKey(scope), "brand"] as const,
+    detail: (scope: QueryScope) =>
+      [...scopeKey(scope), "brand", "detail"] as const,
   },
   products: {
     all: (scope: QueryScope) => [...scopeKey(scope), "products"] as const,
@@ -57,6 +68,10 @@ export const queryKeys = {
     detail: (scope: QueryScope, clientKey: string) =>
       [...scopeKey(scope), "clients", "detail", clientKey] as const,
   },
+  billing: {
+    status: (scope: QueryScope) =>
+      [...scopeKey(scope), "billing", "status"] as const,
+  },
   publicLinks: {
     detail: (scope: QueryScope, reservationId: string) =>
       [...scopeKey(scope), "public-links", "detail", reservationId] as const,
@@ -70,6 +85,7 @@ export const queryKeys = {
 
 export const WRITE_TARGETS: Record<MutationKind, readonly StoreDomain[]> = {
   "profile.update": ["profile"],
+  "brand.update": ["brand"],
   "client.create": ["clients"],
   "client.update": ["clients", "reservations"],
   "product.create": ["products"],

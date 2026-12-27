@@ -1,3 +1,4 @@
+import { checkAmount, paymentMessage } from "@domain/amountLimit";
 import { balance, createPayment } from "@domain/reservations";
 import type { Reservation } from "@domain/types";
 import { validatePayment, validatePaymentField } from "@domain/validation";
@@ -5,6 +6,7 @@ import { buildWhatsAppReminder, whatsAppUrl } from "@domain/whatsapp";
 import { today } from "@utils/dates";
 import { money } from "@utils/format";
 import { formatAmountInput, quickPaymentAmounts, sanitizeDecimalInput } from "@utils/numbers";
+import { AmountMeter } from "@/components/AmountMeter";
 import { fieldErrors, Form, revalidateAfterSubmit, useAppForm } from "@/components/form";
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/ui/button";
@@ -69,16 +71,25 @@ export function PaymentModal({
     >
       <Form onSubmit={form.handleSubmit}>
         <form.AppField name="amount">
-          {(field) => (
-            <field.TextField
-              label="Monto en dólares"
-              inputMode="decimal"
-              autoComplete="off"
-              autoFocus
-              placeholder="0.00"
-              clean={sanitizeDecimalInput}
-            />
-          )}
+          {(field) => {
+            const check = checkAmount(remaining, field.state.value);
+            const message = paymentMessage(remaining, check);
+            return (
+              <div className="grid gap-3">
+                <field.TextField
+                  label="Monto en dólares"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  autoFocus
+                  placeholder="0.00"
+                  clean={sanitizeDecimalInput}
+                  hint={message}
+                  liveError={check.status === "over" ? message : undefined}
+                />
+                <AmountMeter check={check} />
+              </div>
+            );
+          }}
         </form.AppField>
         <div className="flex flex-wrap gap-2">
           {choices.map((choice) => (

@@ -58,6 +58,7 @@ for (const platform of ["ios", "android"]) {
   test(`la app de ${platform} no incluye precios, compras ni llamados a pagar`, () => {
     const files = reachableFiles(platform);
     assert.ok(files.has("src/features/profile/ProfileForm.tsx"));
+    assert.ok(files.has("src/features/brand/BrandForm.tsx"));
     assert.deepEqual(
       [...files].filter((path) => SALES_COPY.test(readFileSync(path, "utf8"))),
       [],

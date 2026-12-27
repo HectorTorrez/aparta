@@ -16,6 +16,7 @@ import { SearchField } from "@/components/SearchField";
 import { ButtonLink } from "@/components/ButtonLink";
 import { Segmented } from "@/components/Segmented";
 import { EmptyState, PageHeader, ProductThumb } from "@/components/display";
+import { RESERVATION_COLUMNS } from "@/features/panel/sharedClasses";
 import { ReservationActions } from "@/features/reservations/ReservationActions";
 import { reservationSearch } from "@/lib/search";
 import { useProductIndex } from "@/queries/products";
@@ -102,12 +103,6 @@ const columns = column.columns([
   }),
 ]);
 
-const COLUMN_CLASSES = {
-  due: "hidden w-32 md:table-cell",
-  balance: "w-28 text-right tabular-nums sm:w-32",
-  actions: "w-13 pl-0 md:w-44",
-};
-
 function Reservations() {
   const reservations = useReservations();
   const products = useProductIndex();
@@ -177,7 +172,7 @@ function Reservations() {
           label="Apartados"
           rows={rows}
           columns={columns}
-          columnClasses={COLUMN_CLASSES}
+          columnClasses={RESERVATION_COLUMNS}
         />
       ) : reservations.length > 0 ? (
         <EmptyState

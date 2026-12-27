@@ -4,6 +4,7 @@ import { ProfileForm } from "../src/features/profile/ProfileForm";
 
 const closeProfile = () =>
   router.canGoBack() ? router.back() : router.replace("/");
+const openBrand = () => router.push("/brand");
 const openHelp = () => router.push("/help");
 const openPrivacyPolicy = () => router.push("/privacy-policy");
 const exitToAuth = () => {
@@ -18,6 +19,7 @@ export default function Profile() {
     <FormScreen>
       <ProfileForm
         onComplete={closeProfile}
+        onBrand={openBrand}
         onHelp={openHelp}
         onPrivacyPolicy={openPrivacyPolicy}
         onSignedOut={exitToAuth}

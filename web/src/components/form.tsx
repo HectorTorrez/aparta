@@ -90,6 +90,7 @@ type TextFieldProps = Omit<ComponentProps<"input">, "value" | "onChange"> & {
   label: string;
   optional?: boolean;
   hint?: ReactNode;
+  liveError?: string;
   clean?: (value: string) => string;
 };
 
@@ -97,10 +98,12 @@ export function TextField({
   label,
   optional,
   hint,
+  liveError,
   clean = (value) => value,
   ...props
 }: TextFieldProps) {
-  const { field, id, error } = useTextField();
+  const { field, id, error: validationError } = useTextField();
+  const error = liveError ?? validationError;
   return (
     <FieldFrame id={id} label={label} optional={optional} hint={hint} error={error}>
       <Input

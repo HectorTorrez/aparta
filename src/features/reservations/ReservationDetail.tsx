@@ -17,13 +17,9 @@ import type { Product, Reservation } from "@/domain/types";
 import { PaymentHistory } from "@/features/reservations/PaymentSummary";
 import {
   destructiveFeedback,
-  errorFeedback,
   selectionFeedback,
   successFeedback,
 } from "@/services/feedback";
-import { shareReservationSummary } from "@/services/reservationSummary";
-import { apiCreatePublicLink } from "@/services/storeApi";
-import { openWhatsAppReminder } from "@/services/whatsapp";
 import {
   QueryErrorState,
   QueryLoadingState,
@@ -37,7 +33,6 @@ import {
   useMarkDeliveredMutation,
   useReservationQuery,
 } from "@/queries/reservationQueries";
-import { useStoreScope } from "@/queries/useStoreScope";
 import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
 import type { ThemeColors } from "@/theme";
@@ -65,6 +60,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DetailHeader } from "./DetailHeader";
 import { ReceiptCard } from "./ReceiptCard";
+import { useReservationSharing } from "./useReservationSharing";
 import { reservationColor } from "./walletCardLayout";
 
 const HERO_HEIGHT = 380;
@@ -258,11 +254,11 @@ function useReservationHandlers(
   product: Product | undefined,
 ) {
   const { data: profile } = useProfileQuery();
-  const { withFreshToken } = useStoreScope();
   const markDeliveredMutation = useMarkDeliveredMutation();
   const cancelReservationMutation = useCancelReservationMutation();
   const notify = useNotify();
   const storeName = (profile ?? EMPTY_PROFILE).name || "Mi negocio";
+  const sharing = useReservationSharing(storeName);
 
   const openPayment = () =>
     router.push({ pathname: "/pay", params: { id: item.id } });
@@ -272,31 +268,6 @@ function useReservationHandlers(
     successFeedback();
     notify("Entrega registrada.");
   };
-
-  const sendWhatsApp = async () => {
-    selectionFeedback();
-    try {
-      const opened = await openWhatsAppReminder(storeName, item, product);
-      if (!opened) notify("Este apartado no tiene WhatsApp registrado.", "error");
-    } catch {
-      errorFeedback();
-      notify("No pudimos abrir WhatsApp en este dispositivo.", "error");
-    }
-  };
-
-  const share = () =>
-    void shareReservationSummary(
-      storeName,
-      item,
-      product,
-      notify,
-      async () => {
-        const link = await withFreshToken((token) =>
-          apiCreatePublicLink(token, item.id),
-        );
-        return link.url;
-      },
-    );
 
   const confirmCancel = () => {
     const message = item.delivered
@@ -314,8 +285,9 @@ function useReservationHandlers(
     storeName,
     openPayment,
     deliver,
-    sendWhatsApp: () => void sendWhatsApp(),
-    share,
+    preparingLink: sharing.preparing,
+    sendWhatsApp: () => sharing.sendWhatsApp(item, product),
+    share: () => sharing.share(item, product),
     confirmCancel,
   };
 }
@@ -384,6 +356,14 @@ function ReservationDetailContent({
 
           <GroupedSection background={colors.wash}>
             <GroupedRow
+              label={
+                handlers.preparingLink
+                  ? "Preparando el enlace…"
+                  : "Compartir enlace"
+              }
+              onPress={handlers.share}
+            />
+            <GroupedRow
               label="Ver comprobante"
               onPress={() => {
                 selectionFeedback();
@@ -443,12 +423,9 @@ function ReservationDetailContent({
                 />
               ) : (
                 <Btn
-                  label="Compartir saldo"
+                  label="Compartir enlace"
                   icon="share-outline"
-                  onPress={() => {
-                    setReceiptOpen(false);
-                    handlers.share();
-                  }}
+                  onPress={handlers.share}
                 />
               )}
               <Btn

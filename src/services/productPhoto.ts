@@ -3,6 +3,7 @@ import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { Directory, Paths } from "expo-file-system";
 
 const MAX_IMAGE_DIMENSION = 960;
+const MAX_LOGO_DIMENSION = 512;
 const JPEG_COMPRESS = 0.6;
 
 async function optimizeProductPhoto(
@@ -25,6 +26,31 @@ async function optimizeProductPhoto(
       compress: JPEG_COMPRESS,
     });
     return photo.uri;
+  } finally {
+    rendered.release();
+    context.release();
+  }
+}
+
+export async function pickLogo(): Promise<string | null> {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ["images"],
+    quality: 1,
+    exif: false,
+  });
+  const asset = result.canceled ? undefined : result.assets[0];
+  if (!asset) return null;
+  const context = ImageManipulator.manipulate(asset.uri);
+  if (Math.max(asset.width, asset.height) > MAX_LOGO_DIMENSION) {
+    context.resize(
+      asset.width >= asset.height
+        ? { width: MAX_LOGO_DIMENSION }
+        : { height: MAX_LOGO_DIMENSION },
+    );
+  }
+  const rendered = await context.renderAsync();
+  try {
+    return (await rendered.saveAsync({ format: SaveFormat.PNG })).uri;
   } finally {
     rendered.release();
     context.release();

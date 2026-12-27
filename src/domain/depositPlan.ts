@@ -1,9 +1,11 @@
 import { money } from "../utils/format.ts";
-import { formatAmountInput, parseAmount, roundCents } from "../utils/numbers.ts";
+import { formatAmountInput, roundCents } from "../utils/numbers.ts";
+import { checkAmount, type AmountCheck } from "./amountLimit.ts";
 
 export type DepositChoice = { label: string; input: string };
 
 export type DepositPlan = {
+  check: AmountCheck;
   remaining: number;
   footer: string;
   choices: DepositChoice[];
@@ -14,21 +16,25 @@ const SHARES = [
   { label: "50%", share: 0.5 },
 ];
 
+function depositMessage(price: number, check: AmountCheck): string {
+  if (check.status === "over")
+    return `Te pasas por ${money(check.excess)}. El producto cuesta ${money(price)}.`;
+  return check.remaining > 0
+    ? `Restan ${money(check.remaining)} después del anticipo.`
+    : "Queda pagado por completo.";
+}
+
 export function planDeposit(price: number, amountInput: string): DepositPlan {
-  const parsed = parseAmount(amountInput);
-  const deposit = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
-  const remaining = Math.max(0, roundCents(price - deposit));
+  const check = checkAmount(price, amountInput);
   const choices = SHARES.map(({ label, share }) => ({
     label,
     input: formatAmountInput(roundCents(price * share)),
   }));
   choices.push({ label: "Pago total", input: formatAmountInput(price) });
   return {
-    remaining,
-    footer:
-      remaining > 0
-        ? `Restan ${money(remaining)} después del anticipo.`
-        : "Queda pagado por completo.",
+    check,
+    remaining: check.remaining,
+    footer: depositMessage(price, check),
     choices,
   };
 }

@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { PRODUCT_COLUMNS } from "@/features/panel/sharedClasses";
 import { ProductModal } from "@/features/products/ProductModal";
 import { productSearch, type ProductSearch } from "@/lib/search";
 import { useProducts } from "@/queries/products";
@@ -36,12 +37,6 @@ export const Route = createFileRoute("/_panel/productos/")({
 });
 
 const column = columnsFor<Product>();
-
-const COLUMN_CLASSES = {
-  category: "hidden w-44 md:table-cell",
-  stock: "hidden w-40 sm:table-cell",
-  price: "w-28 text-right font-semibold tabular-nums sm:w-32",
-};
 
 function Products() {
   const products = useProducts();
@@ -174,7 +169,7 @@ function Products() {
           label="Productos"
           rows={rows}
           columns={columns}
-          columnClasses={COLUMN_CLASSES}
+          columnClasses={PRODUCT_COLUMNS}
         />
       ) : products.length > 0 ? (
         <EmptyState

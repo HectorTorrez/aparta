@@ -1,4 +1,4 @@
-import type { StoreBrand } from "@domain/billing";
+import type { StoreBrand } from "@domain/brand";
 import type { BillingCycle } from "@domain/plans";
 import {
   queryOptions,

@@ -26,6 +26,7 @@ import { clientPayments } from "../domain/clientPayments";
 import { balance, isOverdue } from "../domain/reservations";
 import type { Product, ProductIndex, Reservation } from "../domain/types";
 import { ClientPaymentHistory } from "../features/clients/ClientPaymentHistory";
+import { useReservationSharing } from "../features/reservations/useReservationSharing";
 import { walletColor } from "../features/reservations/walletCardLayout";
 import { EMPTY_CLIENTS, useClientsQuery } from "../queries/clientQueries";
 import { useProductIndex } from "../queries/productQueries";
@@ -35,11 +36,8 @@ import {
   EMPTY_RESERVATIONS,
   useReservationsQuery,
 } from "../queries/reservationQueries";
-import { useStoreScope } from "../queries/useStoreScope";
 import { errorFeedback, selectionFeedback } from "../services/feedback";
-import { shareReservationSummary } from "../services/reservationSummary";
-import { apiCreatePublicLink } from "../services/storeApi";
-import { openWhatsAppChat, openWhatsAppReminder } from "../services/whatsapp";
+import { openWhatsAppChat } from "../services/whatsapp";
 import { useThemeColors, useThemedStyles } from "../state/ThemeProvider";
 import { useNotify } from "../state/ToastProvider";
 import { TAB_BAR_CLEARANCE, type ThemeColors } from "../theme";
@@ -224,7 +222,7 @@ function ClientProfileContent({
   const notify = useNotify();
   const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
-  const { withFreshToken } = useStoreScope();
+  const sharing = useReservationSharing(storeName);
   const focus =
     profile.reservations.find((item) => balance(item) > 0 && !item.delivered) ??
     profile.reservations[0];
@@ -237,13 +235,13 @@ function ClientProfileContent({
     Number.parseInt(day.slice(0, 4), 10) || new Date().getFullYear();
 
   const whatsapp = async () => {
+    if (focus) {
+      sharing.sendWhatsApp(focus, products.get(focus.productId));
+      return;
+    }
     selectionFeedback();
     try {
-      if (focus) {
-        await openWhatsAppReminder(storeName, focus, products.get(focus.productId));
-      } else {
-        await openWhatsAppChat(storeName, profile.name, profile.phone);
-      }
+      await openWhatsAppChat(storeName, profile.name, profile.phone);
     } catch {
       errorFeedback();
       notify("No pudimos abrir WhatsApp en este dispositivo.", "error");
@@ -267,19 +265,7 @@ function ClientProfileContent({
   };
 
   const share = () => {
-    if (!focus) return;
-    void shareReservationSummary(
-      storeName,
-      focus,
-      products.get(focus.productId),
-      notify,
-      async () => {
-        const link = await withFreshToken((token) =>
-          apiCreatePublicLink(token, focus.id),
-        );
-        return link.url;
-      },
-    );
+    if (focus) sharing.share(focus, products.get(focus.productId));
   };
 
   const newReservation = () =>
@@ -333,7 +319,7 @@ function ClientProfileContent({
             {focus && (
               <ContactButton
                 icon="share-outline"
-                label="Compartir saldo"
+                label="Compartir enlace"
                 onPress={share}
               />
             )}

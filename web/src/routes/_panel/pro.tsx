@@ -16,20 +16,17 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { BrandEditor } from "@/features/pro/BrandEditor";
 import { FeatureList } from "@/features/pro/FeatureList";
 import { MonthlyClosing } from "@/features/pro/MonthlyClosing";
 import { PlanPrice } from "@/features/pro/PlanPrice";
 import { errorMessage } from "@/lib/errors";
 import {
   billingQuery,
-  brandQuery,
   checkoutQuery,
   CONFIRM_ATTEMPTS,
   useCheckout,
   useStartTrial,
 } from "@/queries/billing";
-import { useProfile } from "@/queries/profile";
 
 const PAID_FEATURES = PRO_FEATURES.filter((feature) => !feature.freeIncluded);
 
@@ -154,39 +151,14 @@ function PurchasePanel({ status }: { status: BillingStatus }) {
 }
 
 function ProTools() {
-  const { name } = useProfile();
-  const brand = useQuery(brandQuery);
   return (
-    <>
-      <Card>
-        <CardHeader>
-          <CardTitle>Cierre del mes</CardTitle>
-        </CardHeader>
-        <CardContent className="text-base">
-          <MonthlyClosing />
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Marca en tus enlaces</CardTitle>
-        </CardHeader>
-        <CardContent className="text-base">
-          {brand.data ? (
-            <BrandEditor storeName={name || "Tu tienda"} saved={brand.data} />
-          ) : brand.isError ? (
-            <div className="flex flex-wrap items-center gap-3">
-              <p>No pudimos cargar tu marca.</p>
-              <Button variant="secondary" onClick={() => void brand.refetch()}>
-                Reintentar
-              </Button>
-            </div>
-          ) : (
-            <p role="status" className="text-muted-foreground">
-              Cargando tu marca…
-            </p>
-          )}
-        </CardContent>
-      </Card>
-    </>
+    <Card>
+      <CardHeader>
+        <CardTitle>Cierre del mes</CardTitle>
+      </CardHeader>
+      <CardContent className="text-base">
+        <MonthlyClosing />
+      </CardContent>
+    </Card>
   );
 }

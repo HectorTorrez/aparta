@@ -1,5 +1,6 @@
+import { describeSubscription } from "@domain/billing";
 import { validateProfile, validateProfileFields } from "@domain/validation";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ConfirmButton } from "@/components/ConfirmButton";
@@ -12,23 +13,28 @@ import {
 import { ButtonLink } from "@/components/ButtonLink";
 import { PageHeader } from "@/components/display";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { BrandCard } from "@/features/brand/BrandCard";
 import { ThemePicker } from "@/features/theme/ThemePicker";
 import { useLeavePanel, useSignOut } from "@/hooks/useSignOut";
 import { errorMessage } from "@/lib/errors";
 import { notify } from "@/lib/toast";
+import { billingQuery } from "@/queries/billing";
 import { useProfile, useSaveProfile } from "@/queries/profile";
 import { sessionQuery } from "@/queries/session";
 import { deleteAccount } from "@/server/auth.functions";
 
 export const Route = createFileRoute("/_panel/cuenta")({
   head: () => ({ meta: [{ title: "Cuenta" }] }),
+  loader: ({ context }) => context.queryClient.prefetchQuery(billingQuery),
   component: Account,
 });
 
@@ -52,6 +58,8 @@ function Account() {
     <div className="mx-auto grid max-w-xl gap-6">
       <PageHeader title="Cuenta" />
       <ProfileForm />
+      <BrandCard />
+      <SubscriptionCard />
       <Card>
         <CardHeader>
           <CardTitle>Apariencia</CardTitle>
@@ -88,6 +96,25 @@ function Account() {
         Política de privacidad
       </ButtonLink>
     </div>
+  );
+}
+
+function SubscriptionCard() {
+  const { data: status } = useQuery(billingQuery);
+  if (!status) return null;
+  const { type, detail } = describeSubscription(status);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Suscripción</CardTitle>
+        {detail && (
+          <CardDescription className="text-base">{detail}</CardDescription>
+        )}
+        <CardAction>
+          <Badge variant="secondary">{type}</Badge>
+        </CardAction>
+      </CardHeader>
+    </Card>
   );
 }
 

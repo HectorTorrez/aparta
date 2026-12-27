@@ -1,4 +1,4 @@
-import { buildReservationSummary } from "@domain/clientSummary";
+import { buildReservationSummary, withPublicLink } from "@domain/clientSummary";
 import type { Product, Reservation } from "@domain/types";
 import { whatsAppUrl } from "@domain/whatsapp";
 import { Modal } from "@/components/Modal";
@@ -22,9 +22,7 @@ export function ShareModal({
 }) {
   const link = usePublicLink(reservation.id);
   const summary = buildReservationSummary(storeName, reservation, product);
-  const message = link.data
-    ? `${summary}\n\nConsulta tu saldo actualizado aquí:\n${link.data.url}`
-    : summary;
+  const message = withPublicLink(summary, link.data?.url ?? null);
   const whatsApp = whatsAppUrl(reservation.phone, message);
 
   return (

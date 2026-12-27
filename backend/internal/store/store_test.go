@@ -665,7 +665,7 @@ func (b brandedRepo) GetPublicSnapshot(context.Context, string) (PublicSnapshotD
 	}, nil
 }
 
-func TestPublicReceiptShowsActiveBrand(t *testing.T) {
+func TestPublicReceiptShowsBrand(t *testing.T) {
 	mux := http.NewServeMux()
 	NewHandler(NewService(brandedRepo{newFakeStoreRepo()}), stubTokenVerifier{userID: "u1"}, nil).RegisterRoutes(mux)
 	recorder := httptest.NewRecorder()

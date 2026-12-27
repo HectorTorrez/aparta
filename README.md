@@ -64,9 +64,10 @@ En producción, define `PUBLIC_BASE_URL` en el API para que los enlaces y las fo
 
 ## Aparta Pro: solo en la web
 
-Pro se compra y se usa en la versión web. La app de iOS y Android es gratuita, igual para todas las cuentas, y no muestra planes, precios ni enlaces de compra.
+Pro se compra y se usa en la versión web. La app de iOS y Android es gratuita, tiene las mismas funciones para todas las cuentas y no muestra precios ni enlaces de compra. En Cuenta, una fila informativa muestra la suscripción como Gratis o Activa, sin botón ni mención de la web.
 
-- La landing con precios es `/` en `web/`. `/pro` es el portal: prueba de 14 días, pago, cierre del mes, descargas CSV y marca de los enlaces.
+- La landing con precios es `/` en `web/`. `/pro` es el portal: prueba de 14 días, pago, cierre del mes y descargas CSV.
+- La marca de los enlaces (logo, color y mensaje) es gratis para todas las cuentas. Se edita en Cuenta, en la app y en la web.
 - Las pantallas de compra viven solo en `web/`. `tests/native-store-policy.test.ts` falla si la app nativa alcanza textos o módulos de venta.
 - Ninguna función de la app nativa debe depender del plan. Apple exige compra integrada (regla 3.1.1) para desbloquear funciones dentro de la app.
 - Los pagos son de un mes o un año, sin renovación automática. El servidor fija el precio, verifica la firma `wompi_hash` y acredita cada pago una sola vez.
