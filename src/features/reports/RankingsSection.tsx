@@ -1,3 +1,4 @@
+import { Avatar } from "../../components/arc/avatar";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Segmented } from "../../components/Segmented";
@@ -8,10 +9,9 @@ import type {
   ClientStat,
   ProductStat,
 } from "../../domain/reports";
-import { avatarColor } from "../../screens/avatarColor";
 import { useThemeColors, useThemedStyles } from "../../state/ThemeProvider";
 import { cardElevation, type ThemeColors } from "../../theme";
-import { count, initials, money } from "../../utils/format";
+import { count, money } from "../../utils/format";
 import { ReportSection } from "./ReportSection";
 
 const CLIENT_TABS = ["top", "debtors"] as const;
@@ -147,14 +147,7 @@ export function ClientsRankingSection({
                   onPress={() => openClient(client.key)}
                   style={({ pressed }) => [s.row, pressed && s.pressed]}
                 >
-                  <View
-                    style={[
-                      s.avatar,
-                      { backgroundColor: avatarColor(client.key, colors) },
-                    ]}
-                  >
-                    <Text style={s.initials}>{initials(client.name)}</Text>
-                  </View>
+                  <Avatar name={client.name} />
                   <View style={s.info}>
                     <Text style={s.name} numberOfLines={1}>
                       {client.name}
@@ -209,14 +202,6 @@ const createStyles = (C: ThemeColors, isDark: boolean) =>
     borderRadius: 10,
     backgroundColor: C.wash,
   },
-  avatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  initials: { fontSize: 14, fontWeight: "600", color: "#fff" },
   info: { flex: 1, minWidth: 0, gap: 3 },
   name: {
     fontSize: 16,

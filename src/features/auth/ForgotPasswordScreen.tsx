@@ -100,6 +100,7 @@ export function ForgotPasswordScreen() {
         />
         <Btn
           label={busy ? "Enviando…" : "Enviar enlace"}
+          loading={busy}
           disabled={busy}
           onPress={() => void submit()}
         />

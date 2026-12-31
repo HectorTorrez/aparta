@@ -137,6 +137,7 @@ export function BrandForm({
 
       <Btn
         label={saving ? "Guardando…" : "Guardar marca"}
+        loading={saving}
         disabled={locked || isSameBrand(draft, saved)}
         onPress={() => void save()}
       />

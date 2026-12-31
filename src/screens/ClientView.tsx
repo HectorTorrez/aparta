@@ -1,3 +1,4 @@
+import { Badge } from "../components/arc/badge";
 import { useState } from "react";
 import { ImageBackground, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -40,9 +41,7 @@ export function ClientView({
           {product.name}
         </Text>
         {overdue && (
-          <View style={s.badge}>
-            <Text style={s.badgeText}>Vencido</Text>
-          </View>
+          <Badge label="Vencido" tone="danger" variant="solid" />
         )}
       </View>
       <View>
@@ -243,14 +242,6 @@ const createStyles = (C: ThemeColors) =>
     letterSpacing: -0.4,
     color: "#fff",
   },
-  badge: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: "#B3122B",
-    flexShrink: 0,
-  },
-  badgeText: { fontSize: 12, fontWeight: "600", color: "#fff" },
   cardLabel: { fontSize: 13, fontWeight: "500", color: "rgba(255,255,255,0.85)" },
   amountRow: {
     flexDirection: "row",

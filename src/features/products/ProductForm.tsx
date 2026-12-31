@@ -374,6 +374,7 @@ export function ProductForm({ onComplete }: { onComplete: () => void }) {
 
       <Btn
         label={saving ? "Subiendo fotos…" : "Guardar producto"}
+        loading={saving}
         disabled={picking || saving || createProductMutation.isPending}
         onPress={() => void saveProduct()}
       />

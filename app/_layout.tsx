@@ -7,11 +7,11 @@ import { useFonts } from "expo-font";
 import { Stack, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import {
-  ActivityIndicator,
   Platform,
   StyleSheet,
   View,
 } from "react-native";
+import { Spinner } from "@/components/arc/spinner";
 import { useReducedMotion } from "react-native-reanimated";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -34,7 +34,7 @@ const closeSheet = () =>
   router.canGoBack() ? router.back() : router.replace("/");
 
 function CloseSheet() {
-  return <IconButton icon="close" label="Cerrar" onPress={closeSheet} />;
+  return <IconButton plain icon="close" label="Cerrar" onPress={closeSheet} />;
 }
 
 function RootNavigation() {
@@ -147,7 +147,7 @@ function RootNavigation() {
       </Stack>
       {!authReady && (
         <View style={[s.loadingOverlay, { backgroundColor: colors.bg }]}>
-          <ActivityIndicator color={colors.accent} />
+          <Spinner accessibilityLabel="Cargando" />
         </View>
       )}
       <Toast />

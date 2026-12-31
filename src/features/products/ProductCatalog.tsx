@@ -1,3 +1,4 @@
+import { Badge } from "@/components/arc/badge";
 import {
   memo,
   useCallback,
@@ -81,9 +82,7 @@ const ProductTile = memo(function ProductTile({
         <View style={s.photoWrap}>
           <ProductImage uri={product.image} style={s.photo} iconSize={28} />
           {soldOut && (
-            <View style={s.badge}>
-              <Text style={s.badgeText}>Agotado</Text>
-            </View>
+            <Badge label="Agotado" variant="solid" style={s.badge} />
           )}
         </View>
         <Text style={s.name} numberOfLines={1}>
@@ -316,10 +315,8 @@ export function ProductCatalog({
               <IconButton
                 icon="close"
                 label="Cerrar producto"
-                size={34}
-                iconSize={18}
                 onPress={closeManage}
-                containerStyle={s.sheetClose}
+                style={s.sheetClose}
               />
             </View>
             <View style={s.sheetHead}>
@@ -462,21 +459,7 @@ const createStyles = (C: ThemeColors) =>
     backgroundColor: C.wash,
   },
   photo: { width: "100%", aspectRatio: 0.82, backgroundColor: C.wash },
-  badge: {
-    position: "absolute",
-    top: 10,
-    left: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: "rgba(23, 23, 26, 0.74)",
-  },
-  badgeText: {
-    fontSize: 11,
-    fontWeight: "600",
-    letterSpacing: 0.2,
-    color: "#F5F5F7",
-  },
+  badge: { position: "absolute", top: 10, left: 10 },
   name: {
     fontSize: 15,
     fontWeight: "600",

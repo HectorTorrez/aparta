@@ -1,5 +1,4 @@
 import {
-  ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
@@ -11,9 +10,9 @@ import type { ThemeColors } from "../theme";
 import {
   ReportsSkeleton,
   ReservationsSkeleton,
-  SkeletonBlock,
   SummarySkeleton,
 } from "./Skeleton";
+import { Spinner } from "./arc/spinner";
 import { Btn, Icon } from "./ui";
 
 export type LoadingVariant = "default" | "summary" | "reservations" | "reports";
@@ -25,14 +24,13 @@ export function QueryLoadingState({
   label?: string;
   variant?: LoadingVariant;
 }) {
-  const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
   if (variant === "summary") return <SummarySkeleton />;
   if (variant === "reservations") return <ReservationsSkeleton />;
   if (variant === "reports") return <ReportsSkeleton />;
   return (
     <View style={s.center} accessibilityRole="progressbar">
-      <ActivityIndicator color={colors.accent} size="small" />
+      <Spinner accessibilityLabel={label} />
       <Text style={s.loadingText}>{label}</Text>
     </View>
   );
@@ -74,7 +72,7 @@ export function QuerySyncBanner({
         pointerEvents="none"
         style={s.refetching}
       >
-        <SkeletonBlock width={44} height={3} radius={2} style={s.refetchBar} />
+        <Spinner variant="dots" size="sm" color={colors.accent} />
       </View>
     );
   }
@@ -133,7 +131,6 @@ const createStyles = (C: ThemeColors) =>
       right: 0,
       alignItems: "center",
     },
-    refetchBar: { backgroundColor: C.accent },
     banner: {
       flexDirection: "row",
       alignItems: "center",

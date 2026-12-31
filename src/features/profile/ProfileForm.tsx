@@ -1,3 +1,5 @@
+import { Avatar } from "@/components/arc/avatar";
+import { ToggleSwitch } from "@/components/arc/toggle-switch";
 import { PERSON_NAME_MAX, STORE_NAME_MAX } from "@/domain/limits";
 import {
   GroupedField,
@@ -37,12 +39,10 @@ import {
 } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
 import type { ThemeColors } from "@/theme";
-import { initials } from "@/utils/format";
 import { useEffect, useState } from "react";
 import {
   Alert,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -191,9 +191,7 @@ export function ProfileForm({
   return (
     <>
       <View style={s.hero}>
-        <View style={s.avatar}>
-          <Text style={s.initials}>{initials(displayName)}</Text>
-        </View>
+        <Avatar name={displayName} size="xl" style={s.avatar} />
         <Text style={s.name} numberOfLines={1}>
           {displayName}
         </Text>
@@ -255,13 +253,11 @@ export function ProfileForm({
           <GroupedRow
             label={`Entrar con ${biometrics.capability.label}`}
             right={
-              <Switch
+              <ToggleSwitch
                 accessibilityLabel={`Entrar con ${biometrics.capability.label}`}
                 value={biometrics.enabled}
                 disabled={togglingBio}
                 onValueChange={(val) => void handleToggleBiometrics(val)}
-                trackColor={{ false: colors.fill, true: colors.green }}
-                thumbColor="#fff"
               />
             }
           />
@@ -308,17 +304,8 @@ export function ProfileForm({
 const createStyles = (C: ThemeColors) =>
   StyleSheet.create({
     section: { gap: 10 },
+    avatar: { marginBottom: 10 },
     hero: { alignItems: "center", gap: 2, paddingVertical: 8 },
-    avatar: {
-      width: 84,
-      height: 84,
-      borderRadius: 42,
-      backgroundColor: C.accentSolid,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: 10,
-    },
-    initials: { fontSize: 30, fontWeight: "600", color: C.accentInk },
     name: {
       fontSize: 22,
       fontWeight: "700",

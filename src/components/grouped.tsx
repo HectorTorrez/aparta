@@ -1,15 +1,10 @@
 import { Children, Fragment, isValidElement, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import {
-  createCSSAnimatedComponent,
-  useReducedMotion,
-} from "react-native-reanimated";
-import { useThemeColors, useThemedStyles } from "../state/ThemeProvider";
-import { cardElevation, FONTS, type ThemeColors } from "../theme";
-import { EASE_OUT_CSS, PRESS_DURATION } from "./motion";
-import { Icon, RequiredMark } from "./ui";
-
-const RowSurface = createCSSAnimatedComponent(View);
+import { StyleSheet, Text, View } from "react-native";
+import { useThemedStyles } from "../state/ThemeProvider";
+import { FONTS, type ThemeColors } from "../theme";
+import { ListRow } from "./arc/list-row";
+import { Surface } from "./arc/surface";
+import { RequiredMark } from "./ui";
 
 export function GroupedSection({
   header,
@@ -24,7 +19,6 @@ export function GroupedSection({
   background?: string;
   children: ReactNode;
 }) {
-  const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
   const rows = Children.toArray(children).filter(isValidElement);
   return (
@@ -35,14 +29,17 @@ export function GroupedSection({
           {required ? <RequiredMark /> : null}
         </Text>
       )}
-      <View style={[s.card, { backgroundColor: background ?? colors.surface }]}>
+      <Surface
+        padding={0}
+        style={[s.card, background ? { backgroundColor: background } : null]}
+      >
         {rows.map((row) => (
           <Fragment key={String(row.key)}>
             {row !== rows[0] && <View style={s.separator} />}
             {row}
           </Fragment>
         ))}
-      </View>
+      </Surface>
       {footer && <Text style={s.footer}>{footer}</Text>}
     </View>
   );
@@ -54,7 +51,6 @@ export function GroupedRow({
   onPress,
   chevron = !!onPress,
   danger = false,
-  centered = false,
   right,
   accessibilityLabel,
 }: {
@@ -63,51 +59,20 @@ export function GroupedRow({
   onPress?: () => void;
   chevron?: boolean;
   danger?: boolean;
-  centered?: boolean;
   right?: ReactNode;
   accessibilityLabel?: string;
 }) {
-  const colors = useThemeColors();
-  const s = useThemedStyles(createStyles);
-  const reduced = useReducedMotion();
-  const content = (
-    <>
-      <Text
-        style={[s.label, danger && s.danger, centered && s.centered]}
-        numberOfLines={1}
-      >
-        {label}
-      </Text>
-      {value !== undefined && <Text style={s.value}>{value}</Text>}
-      {right}
-      {chevron && (
-        <Icon name="chevron-forward" size={16} color={colors.tertiary} />
-      )}
-    </>
-  );
-  if (!onPress) return <View style={s.row}>{content}</View>;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
+    <ListRow
+      size="lg"
+      title={label}
+      value={value}
       onPress={onPress}
-    >
-      {({ pressed }) => (
-        <RowSurface
-          style={[
-            s.row,
-            pressed && s.pressed,
-            {
-              transitionProperty: "backgroundColor",
-              transitionDuration: reduced ? "0ms" : PRESS_DURATION,
-              transitionTimingFunction: EASE_OUT_CSS,
-            },
-          ]}
-        >
-          {content}
-        </RowSurface>
-      )}
-    </Pressable>
+      accessory={chevron ? "chevron" : "none"}
+      destructive={danger}
+      trailing={right}
+      accessibilityLabel={accessibilityLabel}
+    />
   );
 }
 
@@ -132,7 +97,7 @@ export function GroupedField({
   );
 }
 
-const createStyles = (C: ThemeColors, isDark: boolean) =>
+const createStyles = (C: ThemeColors) =>
   StyleSheet.create({
     section: { gap: 6 },
     header: {
@@ -147,16 +112,11 @@ const createStyles = (C: ThemeColors, isDark: boolean) =>
       color: C.secondary,
       paddingHorizontal: 16,
     },
-    card: {
-      backgroundColor: C.surface,
-      borderRadius: 16,
-      overflow: "hidden",
-      ...(isDark ? {} : cardElevation),
-    },
+    card: { overflow: "hidden" },
     separator: {
       height: StyleSheet.hairlineWidth,
       backgroundColor: C.borderSubtle,
-      marginLeft: 16,
+      marginHorizontal: 16,
     },
     row: {
       minHeight: 50,
@@ -165,26 +125,6 @@ const createStyles = (C: ThemeColors, isDark: boolean) =>
       gap: 12,
       paddingHorizontal: 16,
       paddingVertical: 11,
-    },
-    pressed: { backgroundColor: C.wash },
-    label: {
-      flex: 1,
-      minWidth: 0,
-      fontSize: 16,
-      fontFamily: FONTS.medium,
-      letterSpacing: -0.2,
-      color: C.dark,
-    },
-    centered: { textAlign: "center" },
-    danger: { color: C.danger },
-    value: {
-      flexShrink: 0,
-      maxWidth: "58%",
-      fontSize: 17,
-      letterSpacing: -0.4,
-      color: C.secondary,
-      textAlign: "right",
-      fontVariant: ["tabular-nums"],
     },
     fieldLabel: {
       width: 112,

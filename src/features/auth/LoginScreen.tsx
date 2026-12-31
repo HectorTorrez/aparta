@@ -108,6 +108,7 @@ export function LoginScreen() {
       footer={
         <Btn
           label={busy ? "Ingresando…" : "Iniciar sesión"}
+          loading={busy}
           disabled={busy}
           onPress={() => void submit()}
         />

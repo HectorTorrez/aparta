@@ -276,6 +276,7 @@ export function RegisterScreen() {
         />
         <Btn
           label={busy ? "Creando cuenta…" : "Crear cuenta"}
+          loading={busy}
           disabled={busy}
           onPress={() => void submit()}
         />
