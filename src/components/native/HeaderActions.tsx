@@ -42,7 +42,6 @@ export function HeaderActions({
         <IconButton
           icon={createIcon}
           label={createLabel}
-          tone="accent"
           onPress={() => router.push(createRoute)}
         />
       )}

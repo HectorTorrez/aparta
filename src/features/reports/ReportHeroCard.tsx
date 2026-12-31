@@ -30,7 +30,6 @@ export function ReportHeroCard({
         <IconButton
           icon="share-outline"
           label="Compartir reporte"
-          iconSize={18}
           onPress={onShare}
         />
       </View>

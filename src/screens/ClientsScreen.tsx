@@ -1,3 +1,4 @@
+import { Avatar } from "../components/arc/avatar";
 import { router } from "expo-router";
 import { memo, useCallback, useDeferredValue, useMemo, useState } from "react";
 import {
@@ -31,8 +32,7 @@ import {
 import { useThemeColors, useThemedStyles } from "../state/ThemeProvider";
 import { TAB_BAR_CLEARANCE, type ThemeColors } from "../theme";
 import { today } from "../utils/dates";
-import { initials, money } from "../utils/format";
-import { avatarColor } from "./avatarColor";
+import { money } from "../utils/format";
 
 const keyExtractor = (profile: ClientProfile) => profile.key;
 const openNewClient = () => router.push("/cliente");
@@ -54,9 +54,7 @@ const ClientRow = memo(function ClientRow({
       onPress={() => onSelect(profile.key)}
       style={({ pressed }) => [s.row, pressed && s.pressed]}
     >
-      <View style={[s.avatar, { backgroundColor: avatarColor(profile.key, colors) }]}>
-        <Text style={s.initials}>{initials(profile.name)}</Text>
-      </View>
+      <Avatar name={profile.name} size={44} />
       <View style={s.info}>
         <Text style={s.name} numberOfLines={1}>
           {profile.name}
@@ -278,14 +276,6 @@ const createStyles = (C: ThemeColors) =>
     backgroundColor: C.border,
     marginLeft: 56,
   },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  initials: { fontSize: 16, fontWeight: "600", color: "#fff" },
   info: { flex: 1, gap: 2, minWidth: 0 },
   name: {
     fontSize: 17,

@@ -1,3 +1,4 @@
+import { ToggleSwitch } from "@/components/arc/toggle-switch";
 import { AmountMeter } from "@/components/AmountMeter";
 import { SPRING_PULSE } from "@/components/motion";
 import { SuccessBadge } from "@/components/SuccessBadge";
@@ -38,7 +39,7 @@ import {
 } from "@/utils/numbers";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -318,11 +319,10 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
         {!!r.phone && (
           <View style={s.receiptRow}>
               <Text style={s.receiptLabel}>Enviar comprobante por WhatsApp</Text>
-            <Switch
+            <ToggleSwitch
               accessibilityLabel="Enviar comprobante por WhatsApp"
               value={sendReceipt}
               onValueChange={setSendReceipt}
-              trackColor={{ true: colors.green, false: colors.border }}
             />
           </View>
         )}
@@ -366,6 +366,7 @@ export function PaymentSheet({ reservationId }: { reservationId: string }) {
                   ? `Registrar ${money(typed)}`
                   : "Registrar abono"
             }
+            loading={submitting || recordPaymentMutation.isPending}
             disabled={!valid || submitting || recordPaymentMutation.isPending}
             onPress={() => void submit()}
           />

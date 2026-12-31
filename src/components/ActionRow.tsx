@@ -14,7 +14,8 @@ import { snapFeedback } from "../services/feedback";
 import { useThemedStyles } from "../state/ThemeProvider";
 import { FONTS, type ThemeColors } from "../theme";
 import { rubberband, SPRING_SETTLE } from "./motion";
-import { PressableScale, ProductImage } from "./ui";
+import { Button } from "./arc/button";
+import { ProductImage } from "./ui";
 
 const SWIPE_THRESHOLD = -72;
 const SWIPE_MAX = 96;
@@ -133,17 +134,14 @@ export const ActionRow = memo(function ActionRow({
                 {detail}
               </Text>
             </View>
-            <PressableScale
+            <Button
+              label={actionLabel}
               accessibilityLabel={`${actionLabel} a ${title}`}
               onPress={() => onAction(id)}
-              scale={0.94}
-              hitSlop={8}
-              style={[s.action, danger && s.actionDanger]}
-            >
-              <Text style={[s.actionText, danger && s.danger]}>
-                {actionLabel}
-              </Text>
-            </PressableScale>
+              variant="tinted"
+              tone={danger ? "danger" : "accent"}
+              size="sm"
+            />
           </Pressable>
         </Animated.View>
       </GestureDetector>
@@ -202,19 +200,6 @@ const createStyles = (C: ThemeColors) =>
     },
     detail: { fontSize: 13, color: C.secondary },
     danger: { color: C.danger },
-    action: {
-      paddingHorizontal: 14,
-      paddingVertical: 7,
-      borderRadius: 999,
-      backgroundColor: C.accentSoft,
-    },
-    actionDanger: { backgroundColor: C.dangerSoft },
-    actionText: {
-      fontSize: 14,
-      fontFamily: FONTS.semibold,
-      letterSpacing: -0.2,
-      color: C.accent,
-    },
     separator: {
       height: StyleSheet.hairlineWidth,
       backgroundColor: C.borderSubtle,

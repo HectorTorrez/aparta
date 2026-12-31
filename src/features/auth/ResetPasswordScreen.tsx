@@ -119,6 +119,7 @@ export function ResetPasswordScreen() {
         />
         <Btn
           label={busy ? "Guardando…" : "Guardar contraseña"}
+          loading={busy}
           disabled={busy}
           onPress={() => void submit()}
         />

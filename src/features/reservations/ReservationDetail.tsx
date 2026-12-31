@@ -1,10 +1,10 @@
+import { Badge } from "@/components/arc/badge";
 import { GroupedRow, GroupedSection } from "@/components/grouped";
 import { ImageViewerModal } from "@/components/ImageViewerModal";
 import {
   Btn,
   Icon,
   IconButton,
-  PressableScale,
   ProductImage,
   ProgressFill,
 } from "@/components/ui";
@@ -172,9 +172,7 @@ function DetailTitle({
       <View style={s.titleRow}>
         <Text style={s.client}>{client}</Text>
         {view.overdue && (
-          <View style={s.overduePill}>
-            <Text style={s.overdueText}>{view.statusLabel}</Text>
-          </View>
+          <Badge label={view.statusLabel} tone="danger" icon="alert-circle" />
         )}
       </View>
       <Text style={s.product}>{view.productName}</Text>
@@ -225,23 +223,17 @@ function DetailActions({
     view.primaryAction === "pay" ? "Registrar abono" : "Marcar como entregado";
   return (
     <View style={s.actions}>
-      <PressableScale
-        accessibilityLabel={primaryLabel}
-        onPress={view.primaryAction === "pay" ? onPay : onDeliver}
-        containerStyle={s.primaryWrap}
-        style={s.primary}
-      >
-        <Text style={s.primaryText} numberOfLines={1}>
-          {primaryLabel}
-        </Text>
-      </PressableScale>
+      <View style={s.primaryWrap}>
+        <Btn
+          label={primaryLabel}
+          onPress={view.primaryAction === "pay" ? onPay : onDeliver}
+        />
+      </View>
       {view.canMessage ? (
         <IconButton
           icon="logo-whatsapp"
           label="Enviar por WhatsApp"
-          tone="accentSoft"
-          size={50}
-          iconSize={22}
+          size="lg"
           onPress={onMessage}
         />
       ) : null}
@@ -539,15 +531,6 @@ const createStyles = (C: ThemeColors) =>
     letterSpacing: -0.7,
     color: C.dark,
   },
-  overduePill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: C.dangerSoft,
-    flexShrink: 0,
-    marginTop: 4,
-  },
-  overdueText: { fontSize: 13, fontWeight: "600", color: C.danger },
   product: { fontSize: 15, lineHeight: 20, color: C.secondary },
   balance: { gap: 10 },
   balanceRow: {
@@ -581,21 +564,6 @@ const createStyles = (C: ThemeColors) =>
   },
   actions: { flexDirection: "row", gap: 10 },
   primaryWrap: { flex: 1, minWidth: 0 },
-  primary: {
-    width: "100%",
-    height: 50,
-    borderRadius: 25,
-    paddingHorizontal: 20,
-    backgroundColor: C.accentSolid,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  primaryText: {
-    fontSize: 17,
-    fontWeight: "600",
-    letterSpacing: -0.4,
-    color: C.accentInk,
-  },
   receiptBackdrop: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.58)",

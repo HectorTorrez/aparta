@@ -1,3 +1,4 @@
+import { Avatar } from "../components/arc/avatar";
 import * as Linking from "expo-linking";
 import { Stack, router } from "expo-router";
 import { memo, useCallback, useMemo, useState } from "react";
@@ -42,9 +43,8 @@ import { useThemeColors, useThemedStyles } from "../state/ThemeProvider";
 import { useNotify } from "../state/ToastProvider";
 import { TAB_BAR_CLEARANCE, type ThemeColors } from "../theme";
 import { dateLabel, today } from "../utils/dates";
-import { fitFontSize, initials, money } from "../utils/format";
+import { fitFontSize, money } from "../utils/format";
 import { formatStoredPhone, sanitizePhoneForLink } from "../utils/phone";
-import { avatarColor } from "./avatarColor";
 
 const openDetail = (id: string) =>
   router.push({ pathname: "/detail", params: { id } });
@@ -55,9 +55,9 @@ const openEditClient = (key: string) =>
 function EditHeaderButton({ clientKey }: { clientKey: string }) {
   return (
     <IconButton
+      plain
       icon="create-outline"
       label="Editar cliente"
-      tone="accent"
       onPress={() => openEditClient(clientKey)}
     />
   );
@@ -136,13 +136,10 @@ const MiniCard = memo(function MiniCard({
 });
 
 function ClientHero({ profile }: { profile: ClientProfile }) {
-  const colors = useThemeColors();
   const s = useThemedStyles(createStyles);
   return (
     <View style={s.hero}>
-      <View style={[s.avatar, { backgroundColor: avatarColor(profile.key, colors) }]}>
-        <Text style={s.initials}>{initials(profile.name)}</Text>
-      </View>
+      <Avatar name={profile.name} size="xl" style={s.avatar} />
       <Text style={s.name}>{profile.name}</Text>
       {profile.phone ? (
         <Text style={s.phone}>{formatStoredPhone(profile.phone)}</Text>
@@ -421,16 +418,8 @@ const createStyles = (C: ThemeColors) =>
   screen: { backgroundColor: C.bg },
   content: { padding: 16, gap: 20, paddingBottom: TAB_BAR_CLEARANCE },
   pressed: { opacity: 0.55 },
+  avatar: { marginBottom: 8 },
   hero: { alignItems: "center", gap: 4, paddingTop: 4 },
-  avatar: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 8,
-  },
-  initials: { fontSize: 30, fontWeight: "600", color: "#fff" },
   name: {
     fontSize: 28,
     fontWeight: "700",

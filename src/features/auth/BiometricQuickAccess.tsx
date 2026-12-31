@@ -1,3 +1,4 @@
+import { Avatar } from "@/components/arc/avatar";
 import { BottomSheet } from "@/components/BottomSheet";
 import { Icon, IconButton, PressableScale } from "@/components/ui";
 import type { AuthUser } from "@/domain/auth";
@@ -10,7 +11,6 @@ import { useAuthActions, useAuthBiometrics } from "@/state/AuthProvider";
 import { useThemeColors, useThemedStyles } from "@/state/ThemeProvider";
 import { useNotify } from "@/state/ToastProvider";
 import type { ThemeColors } from "@/theme";
-import { initials } from "@/utils/format";
 import { useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -135,11 +135,10 @@ export function BiometricQuickAccess({
               scale={0.985}
               style={s.accountRow}
             >
-              <View style={s.avatar}>
-                <Text style={s.avatarText}>
-                  {initials(account.storeName || account.owner)}
-                </Text>
-              </View>
+              <Avatar
+                name={account.storeName || account.owner}
+                shape="rounded"
+              />
               <View style={s.flex}>
                 <Text style={s.accountStore} numberOfLines={1}>
                   {account.storeName}
@@ -201,15 +200,6 @@ const createStyles = (C: ThemeColors) =>
     borderRadius: 14,
     backgroundColor: C.bg,
   },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 14,
-    backgroundColor: C.accentSoft,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: { fontSize: 13, fontWeight: "700", color: C.accent },
   accountStore: { fontSize: 15, fontWeight: "700", color: C.dark },
   accountOwner: { fontSize: 13, color: C.secondary },
   });

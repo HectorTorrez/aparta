@@ -24,6 +24,12 @@ import {
   createCSSAnimatedComponent,
   useReducedMotion,
 } from "react-native-reanimated";
+import {
+  Button as ArcButton,
+  IconButton as ArcIconButton,
+  type ButtonSize,
+} from "./arc/button";
+import { Chip as ArcChip } from "./arc/chip";
 import { EASE_OUT_CSS, PRESS_DURATION, STATE_DURATION } from "./motion";
 
 const ButtonSurface = createCSSAnimatedComponent(View);
@@ -217,57 +223,31 @@ export function IconButton({
   label,
   onPress,
   tone = "neutral",
-  size = 36,
-  iconSize = 20,
+  plain = false,
+  size = "sm",
   disabled = false,
   style,
-  containerStyle,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
-  tone?: "neutral" | "accent" | "accentSoft" | "danger";
-  size?: number;
-  iconSize?: number;
+  tone?: "neutral" | "danger";
+  plain?: boolean;
+  size?: ButtonSize;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
-  containerStyle?: StyleProp<ViewStyle>;
 }) {
-  const colors = useThemeColors();
-  const s = useThemedStyles(createStyles);
-  const iconColor =
-    tone === "accent" || tone === "accentSoft"
-      ? colors.accent
-      : tone === "danger"
-        ? colors.danger
-        : colors.dark;
-  const backgroundColor =
-    tone === "accentSoft"
-      ? colors.accentSoft
-      : tone === "danger"
-        ? colors.dangerSoft
-        : colors.fill;
   return (
-    <PressableScale
+    <ArcIconButton
+      icon={icon}
       accessibilityLabel={label}
+      variant={plain ? "ghost" : "tinted"}
+      tone={tone === "danger" ? "danger" : "accent"}
+      size={size}
       disabled={disabled}
       onPress={onPress}
-      scale={0.92}
-      hitSlop={6}
-      containerStyle={containerStyle}
-      style={[
-        s.iconBtn,
-        {
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor,
-        },
-        style,
-      ]}
-    >
-      <Icon name={icon} size={iconSize} color={iconColor} />
-    </PressableScale>
+      style={style}
+    />
   );
 }
 
@@ -299,26 +279,15 @@ export function Chip({
   onPress: () => void;
   icon?: IconName;
 }) {
-  const colors = useThemeColors();
-  const s = useThemedStyles(createStyles);
   return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
+    <ArcChip
+      label={label}
+      icon={icon}
+      variant="outline"
+      size="sm"
+      selected={selected}
       onPress={onPress}
-      scale={0.96}
-      hitSlop={6}
-      style={[s.chip, selected && s.chipSelected]}
-    >
-      {icon && (
-        <Icon
-          name={icon}
-          size={14}
-          color={selected ? colors.accentInk : colors.secondary}
-        />
-      )}
-      <Text style={[s.chipText, selected && s.chipTextSelected]}>{label}</Text>
-    </PressableScale>
+    />
   );
 }
 
@@ -329,6 +298,7 @@ export function Btn({
   secondary = false,
   small = false,
   disabled = false,
+  loading = false,
 }: {
   label: string;
   onPress: () => void;
@@ -336,55 +306,19 @@ export function Btn({
   secondary?: boolean;
   small?: boolean;
   disabled?: boolean;
+  loading?: boolean;
 }) {
-  const colors = useThemeColors();
-  const s = useThemedStyles(createStyles);
-  const [pressed, setPressed] = useState(false);
-  const reduced = useReducedMotion();
-  const contentColor = secondary ? colors.dark : colors.accentInk;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
+    <ArcButton
+      fullWidth
+      label={label}
+      icon={icon}
+      variant={secondary ? "secondary" : "primary"}
+      size={small ? "md" : "lg"}
+      state={loading ? "loading" : "idle"}
+      disabled={disabled && !loading}
       onPress={onPress}
-      onPressIn={() => setPressed(true)}
-      onPressOut={() => setPressed(false)}
-      hitSlop={6}
-      pressRetentionOffset={16}
-    >
-      <ButtonSurface
-        style={[
-          s.button,
-          secondary && s.secondary,
-          small && s.smallButton,
-          {
-            transform: [{ scale: pressed && !reduced ? 0.98 : 1 }],
-            opacity: disabled ? 0.45 : pressed ? 0.88 : 1,
-            transitionProperty: ["transform", "opacity"],
-            transitionDuration: PRESS_DURATION,
-            transitionTimingFunction: EASE_OUT_CSS,
-          },
-        ]}
-      >
-        {icon && (
-          <Icon
-            name={icon}
-            size={small ? 16 : 18}
-            color={contentColor}
-          />
-        )}
-        <Text
-          style={[
-            s.buttonText,
-            small && s.smallButtonText,
-            { color: contentColor },
-          ]}
-        >
-          {label}
-        </Text>
-      </ButtonSurface>
-    </Pressable>
+    />
   );
 }
 
@@ -511,44 +445,14 @@ const createStyles = (C: ThemeColors) =>
     },
     optionalTag: { fontSize: 12, color: C.muted, fontWeight: "500" },
     requiredMark: { color: C.danger, fontWeight: "700" },
-    smallButton: {
-      minHeight: 42,
-      paddingVertical: 10,
-      paddingHorizontal: 14,
-      borderRadius: 21,
-    },
-    smallButtonText: { fontSize: 14 },
-    button: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 8,
-      backgroundColor: C.accentSolid,
-      minHeight: 52,
-      borderRadius: 26,
-      paddingVertical: 14,
-      paddingHorizontal: 18,
-    },
-    secondary: {
-      backgroundColor: C.surface,
-      borderWidth: 1,
-      borderColor: C.border,
-    },
-    buttonText: {
-      color: C.accentInk,
-      fontSize: 16,
-      fontFamily: FONTS.semibold,
-      fontWeight: "600",
-      letterSpacing: -0.3,
-    },
     fieldControl: {
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
       borderWidth: 1.5,
       borderColor: C.border,
-      borderRadius: 12,
-      paddingHorizontal: 14,
+      borderRadius: 16,
+      paddingHorizontal: 16,
       minHeight: 52,
       backgroundColor: C.surface,
     },
@@ -584,35 +488,6 @@ const createStyles = (C: ThemeColors) =>
       fontSize: 13,
       lineHeight: 18,
       fontWeight: "500",
-    },
-    chip: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 5,
-      paddingHorizontal: 13,
-      minHeight: 36,
-      borderRadius: 999,
-      backgroundColor: C.surface,
-      borderWidth: 1,
-      borderColor: C.border,
-      justifyContent: "center",
-    },
-    chipSelected: {
-      backgroundColor: C.accentSolid,
-      borderColor: C.accentSolid,
-    },
-    chipPressed: { opacity: 0.72 },
-    chipText: {
-      fontSize: 13,
-      fontFamily: FONTS.semibold,
-      fontWeight: "600",
-      color: C.dark,
-      fontVariant: ["tabular-nums"],
-    },
-    chipTextSelected: { color: C.accentInk },
-    iconBtn: {
-      alignItems: "center",
-      justifyContent: "center",
     },
     imageFallback: {
       alignItems: "center",
