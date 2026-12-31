@@ -24,7 +24,7 @@ import { useReservations } from "@/queries/reservations";
 
 export const Route = createFileRoute("/_panel/apartados/")({
   validateSearch: reservationSearch,
-  head: () => ({ meta: [{ title: "Apartados" }] }),
+  head: () => ({ meta: [{ title: "Apartados · Aparta" }] }),
   component: Reservations,
 });
 

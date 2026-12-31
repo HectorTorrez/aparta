@@ -39,7 +39,7 @@ export const Route = createFileRoute("/_panel/apartados/nuevo")({
     cliente: typeof raw.cliente === "string" ? raw.cliente : undefined,
     telefono: raw.telefono === undefined ? undefined : String(raw.telefono),
   }),
-  head: () => ({ meta: [{ title: "Crear apartado" }] }),
+  head: () => ({ meta: [{ title: "Crear apartado · Aparta" }] }),
   component: NewReservation,
 });
 

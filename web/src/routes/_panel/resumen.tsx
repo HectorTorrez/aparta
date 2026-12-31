@@ -1,7 +1,9 @@
 import { cn } from "cn";
+import { expiringProNotice } from "@domain/billing";
 import { getOverview } from "@domain/overview";
 import { balance } from "@domain/reservations";
 import type { Reservation } from "@domain/types";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { dateLabel, longDateLabel, today } from "@utils/dates";
 import { money } from "@utils/format";
@@ -13,6 +15,7 @@ import {
   ProductThumb,
   SectionTitle,
 } from "@/components/display";
+import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { RowGroup } from "@/components/RowGroup";
@@ -30,13 +33,14 @@ import {
   ReminderButton,
   ReservationActions,
 } from "@/features/reservations/ReservationActions";
+import { billingQuery } from "@/queries/billing";
 import { useProductIndex, useProducts } from "@/queries/products";
 import { useReservations } from "@/queries/reservations";
 
 const SECTION_LIMIT = 5;
 
 export const Route = createFileRoute("/_panel/resumen")({
-  head: () => ({ meta: [{ title: "Resumen" }] }),
+  head: () => ({ meta: [{ title: "Resumen · Aparta" }] }),
   component: Summary,
 });
 
@@ -74,6 +78,7 @@ function Summary() {
         </ButtonLink>
       </PageHeader>
       <div className="grid gap-8">
+        <ProExpiryBanner />
         <SummaryCards overview={overview} />
         <div className="grid items-start gap-8 xl:grid-cols-2">
           <ActionSection
@@ -202,10 +207,27 @@ function ActionRow({
   );
 }
 
+function ProExpiryBanner() {
+  const { data: status } = useQuery(billingQuery);
+  const message = status ? expiringProNotice(status) : null;
+  if (!message) return null;
+  return (
+    <Alert className="flex flex-wrap items-center gap-3">
+      <AlertTitle className="mr-auto text-sm font-medium">{message}</AlertTitle>
+      <AlertAction className="static">
+        <ButtonLink to="/pro" size="sm" variant="secondary">
+          Ver Aparta Pro
+        </ButtonLink>
+      </AlertAction>
+    </Alert>
+  );
+}
+
 function FirstSteps({ hasProducts }: { hasProducts: boolean }) {
   const steps = [
     { title: "Agrega un producto", done: hasProducts },
     { title: "Crea un apartado", done: false },
+    { title: "Personaliza tu marca para los enlaces", done: false },
   ];
   return (
     <Card className="mx-auto mt-6 max-w-md">

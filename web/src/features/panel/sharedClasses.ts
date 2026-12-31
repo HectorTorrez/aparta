@@ -20,3 +20,13 @@ export const CLIENT_COLUMNS = {
   phone: "hidden w-48 tabular-nums md:table-cell",
   owed: "w-32 text-right tabular-nums sm:w-36",
 };
+
+export const ACCOUNT_LAYOUT = "grid gap-6 lg:grid-cols-2 lg:*:col-span-full";
+export const ACCOUNT_HALF = "lg:col-span-1!";
+export const ACCOUNT_FIELDS = "grid gap-5 lg:grid-cols-2 lg:items-start";
+export const ACCOUNT_SESSION =
+  "lg:flex-row lg:items-center lg:justify-between";
+export const BRAND_COLUMNS =
+  "grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]";
+export const BRAND_PREVIEW =
+  "grid justify-items-center lg:place-items-center lg:rounded-2xl lg:bg-muted lg:p-6";

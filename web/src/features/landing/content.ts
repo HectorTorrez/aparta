@@ -41,10 +41,11 @@ export const PANEL_OVERDUE = [
 
 export const QUESTIONS = [
   { question: "¿Pro se renueva solo?", answer: "No. Pagas un mes o un año. Al terminar vuelves al plan gratis y conservas tus datos." },
-  { question: "¿Cómo se paga?", answer: "Con tarjeta de crédito o débito, en la página de Wompi. Aparta no recibe los datos de tu tarjeta." },
+  { question: "¿Cómo se paga y en qué moneda?", answer: "Los precios están en dólares (USD) y se pagan con tarjeta Visa o Mastercard en la página segura de Wompi. Aparta nunca recibe los datos de tu tarjeta." },
   { question: "¿Puedo probar Pro antes de pagar?", answer: `Sí, ${PRO_PRICING.trialDays} días y sin tarjeta.` },
-  { question: "¿Sirve la cuenta que uso en el teléfono?", answer: "Sí. Entra con el mismo correo y verás los mismos apartados." },
+  { question: "¿Sirve la cuenta que uso en el teléfono?", answer: "Sí. Entra con el mismo correo y verás los mismos apartados en iPhone, Android y la web." },
   { question: "¿Mi cliente tiene que instalar algo?", answer: "No. Recibe un enlace por WhatsApp y consulta su saldo en el navegador." },
+  { question: "¿Qué pasa con mis datos si dejo de usar Aparta?", answer: "Tus datos siempre son tuyos. Puedes descargar tus apartados y abonos en Excel con Pro, o eliminar tu cuenta y todos tus registros en cualquier momento desde Cuenta." },
 ];
 
 export const SAMPLE_BRAND = {

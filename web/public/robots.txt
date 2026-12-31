@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Allow: /soporte
+Allow: /terminos
+Allow: /privacy-policy
+Allow: /eliminar-cuenta
+Disallow: /resumen
+Disallow: /apartados
+Disallow: /productos
+Disallow: /clientes
+Disallow: /reportes
+Disallow: /cuenta
+Disallow: /pro
+
+Sitemap: https://aparta.app/sitemap.xml

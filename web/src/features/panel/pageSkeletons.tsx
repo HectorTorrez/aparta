@@ -39,6 +39,12 @@ import { PlanPrice } from "@/features/pro/PlanPrice";
 import { CHART_HEIGHT, ReportCard } from "@/features/reports/ReportCard";
 import type { FileRoutesById } from "@/routeTree.gen";
 import {
+  ACCOUNT_FIELDS,
+  ACCOUNT_HALF,
+  ACCOUNT_LAYOUT,
+  ACCOUNT_SESSION,
+  BRAND_COLUMNS,
+  BRAND_PREVIEW,
   CLIENT_COLUMNS,
   DETAIL_COLUMNS,
   PRODUCT_COLUMNS,
@@ -569,13 +575,20 @@ function ProSkeleton() {
 
 function AccountSkeleton() {
   return (
-    <div className="mx-auto grid max-w-xl gap-6">
+    <div className={ACCOUNT_LAYOUT}>
       <PageHeader title="Cuenta" />
       <Card>
+        <CardHeader>
+          <CardTitle>Perfil</CardTitle>
+        </CardHeader>
         <CardContent className="grid gap-5">
-          <FieldSkeleton label="Negocio" />
-          <FieldSkeleton label="Tu nombre" />
-          <Button size="lg">Guardar cambios</Button>
+          <div className={ACCOUNT_FIELDS}>
+            <FieldSkeleton label="Negocio" />
+            <FieldSkeleton label="Tu nombre" />
+          </div>
+          <div className="grid lg:justify-start">
+            <Button size="lg">Guardar cambios</Button>
+          </div>
         </CardContent>
       </Card>
       <Card>
@@ -585,8 +598,8 @@ function AccountSkeleton() {
             <Line className="w-64" />
           </div>
         </CardHeader>
-        <CardContent className="grid gap-8 text-base">
-          <div className="grid gap-5">
+        <CardContent className={cn("text-base", BRAND_COLUMNS)}>
+          <div className="grid content-start gap-5">
             <Skeleton className="h-10 w-28" />
             <div className="grid gap-2">
               <Line className="w-12" />
@@ -597,20 +610,25 @@ function AccountSkeleton() {
               optional
               className="h-24"
             />
-            <Button>Guardar marca</Button>
+            <Button className="lg:justify-self-start">Guardar marca</Button>
           </div>
-          <Skeleton className="h-72 w-full max-w-90 justify-self-center rounded-3xl" />
+          <div className={BRAND_PREVIEW}>
+            <Skeleton className="h-72 w-full max-w-90 rounded-3xl" />
+          </div>
         </CardContent>
       </Card>
-      <Card>
+      <Card className={ACCOUNT_HALF}>
         <CardHeader>
           <CardTitle>Suscripción</CardTitle>
           <CardAction>
             <Skeleton className="h-6 w-16 rounded-full" />
           </CardAction>
         </CardHeader>
+        <CardContent>
+          <Button variant="secondary">Ver Aparta Pro</Button>
+        </CardContent>
       </Card>
-      <Card>
+      <Card className={ACCOUNT_HALF}>
         <CardHeader>
           <CardTitle>Apariencia</CardTitle>
         </CardHeader>
@@ -618,8 +636,8 @@ function AccountSkeleton() {
           <Skeleton className="h-11 w-64 max-w-full rounded-xl" />
         </CardContent>
       </Card>
-      <Card>
-        <CardHeader>
+      <Card className={ACCOUNT_SESSION}>
+        <CardHeader className="lg:grow">
           <CardTitle>Sesión</CardTitle>
           <div className="text-base">
             <Line className="w-48" />

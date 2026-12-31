@@ -15,7 +15,7 @@
     "iap_reachable_by_reviewer": "La app es gratuita, no vende compras ni suscripciones y ninguna función depende de un plan. Aparta Pro existe solo en la web y agrega herramientas web. No mencionar Pro ni precios en la ficha, capturas o notas públicas, y no usar la landing con precios como URL de marketing o soporte.",
     "demo_account": "Crear en el backend de producción una cuenta demo sin 2FA y ponerla en App Review Information.",
     "live_backend": "Desplegar el API con HTTPS y compilar con EXPO_PUBLIC_API_URL apuntando a él. Definir APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY, RESEND_API_KEY, MAIL_FROM y PASSWORD_RESET_URL.",
-    "account_deletion_device_test": "Probar en dispositivo: cuenta con Sign in with Apple -> Eliminar cuenta -> verificar en Ajustes > Apple ID > Iniciar sesión con Apple que Aparta ya no aparece.",
-    "privacy_labels_match_runtime": "Las etiquetas de App Store Connect deben declarar: nombre, correo, teléfono, fotos, otro contenido del usuario e ID de usuario; vinculados, sin rastreo, para funcionalidad de la app."
+    "account_deletion_device_test": "Probar en dispositivo: cuenta con Sign in with Apple -> Eliminar cuenta -> verificar en Ajustes > Apple ID > Iniciar sesión con Apple que Aparta ya no aparece. Para Google Play Console, declarar https://<tu-dominio>/eliminar-cuenta como URL pública de eliminación de cuenta.",
+    "privacy_labels_match_runtime": "Las etiquetas de App Store Connect deben declarar: nombre, correo, teléfono, fotos, otro contenido del usuario e ID de usuario; vinculados, sin rastreo, para funcionalidad de la app. Responder el cuestionario de clasificación por edad 2026 (13+, 16+, 18+) y la declaración de redes sociales (No) en App Store Connect."
   }
 }

@@ -32,7 +32,7 @@ import { useProducts } from "@/queries/products";
 
 export const Route = createFileRoute("/_panel/productos/")({
   validateSearch: productSearch,
-  head: () => ({ meta: [{ title: "Productos" }] }),
+  head: () => ({ meta: [{ title: "Productos · Aparta" }] }),
   component: Products,
 });
 

@@ -36,12 +36,12 @@ export function PlanPrice({
           value={effectiveMonthlyPrice(cycle)}
           className="text-4xl"
         />
-        <span className="font-medium text-muted-foreground">al mes</span>
+        <span className="font-medium text-muted-foreground">USD al mes</span>
       </p>
       <p className="text-[0.9375rem] text-muted-foreground">
         {cycle === "annual"
-          ? `Pagas ${money(PRO_PRICING.annualUsd)} por un año y ahorras ${SAVINGS}%.`
-          : `Pagas ${money(PRO_PRICING.monthlyUsd)} por un mes.`}
+          ? `Pagas ${money(PRO_PRICING.annualUsd)} USD por un año y ahorras ${SAVINGS}%.`
+          : `Pagas ${money(PRO_PRICING.monthlyUsd)} USD por un mes.`}
       </p>
     </div>
   );

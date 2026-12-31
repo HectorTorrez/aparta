@@ -23,6 +23,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { BrandCard } from "@/features/brand/BrandCard";
+import {
+  ACCOUNT_FIELDS,
+  ACCOUNT_HALF,
+  ACCOUNT_LAYOUT,
+  ACCOUNT_SESSION,
+} from "@/features/panel/sharedClasses";
 import { ThemePicker } from "@/features/theme/ThemePicker";
 import { useLeavePanel, useSignOut } from "@/hooks/useSignOut";
 import { errorMessage } from "@/lib/errors";
@@ -33,7 +39,7 @@ import { sessionQuery } from "@/queries/session";
 import { deleteAccount } from "@/server/auth.functions";
 
 export const Route = createFileRoute("/_panel/cuenta")({
-  head: () => ({ meta: [{ title: "Cuenta" }] }),
+  head: () => ({ meta: [{ title: "Cuenta · Aparta" }] }),
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.prefetchQuery(billingQuery),
@@ -59,12 +65,12 @@ function Account() {
   };
 
   return (
-    <div className="mx-auto grid max-w-xl gap-6">
+    <div className={ACCOUNT_LAYOUT}>
       <PageHeader title="Cuenta" />
       <ProfileForm />
       <BrandCard />
       <SubscriptionCard />
-      <Card>
+      <Card className={ACCOUNT_HALF}>
         <CardHeader>
           <CardTitle>Apariencia</CardTitle>
         </CardHeader>
@@ -72,8 +78,8 @@ function Account() {
           <ThemePicker />
         </CardContent>
       </Card>
-      <Card>
-        <CardHeader>
+      <Card className={ACCOUNT_SESSION}>
+        <CardHeader className="lg:grow">
           <CardTitle>Sesión</CardTitle>
           <CardDescription className="text-base wrap-anywhere">
             {user?.email}
@@ -92,23 +98,67 @@ function Account() {
           />
         </CardContent>
       </Card>
-      <ButtonLink
-        to="/privacy-policy"
-        variant="link"
-        className="justify-self-center text-muted-foreground"
-      >
-        Política de privacidad
-      </ButtonLink>
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 lg:justify-start">
+        <ButtonLink
+          to="/soporte"
+          variant="link"
+          className="text-muted-foreground lg:px-0"
+        >
+          Ayuda y soporte
+        </ButtonLink>
+        <ButtonLink
+          to="/terminos"
+          variant="link"
+          className="text-muted-foreground lg:px-0"
+        >
+          Términos de servicio
+        </ButtonLink>
+        <ButtonLink
+          to="/privacy-policy"
+          variant="link"
+          className="text-muted-foreground lg:px-0"
+        >
+          Política de privacidad
+        </ButtonLink>
+      </div>
     </div>
   );
 }
 
 function SubscriptionCard() {
-  const { data: status } = useQuery(billingQuery);
-  if (!status) return null;
-  const { type, detail } = describeSubscription(status);
+  const billing = useQuery(billingQuery);
+  if (billing.isError)
+    return (
+      <Card className={ACCOUNT_HALF}>
+        <CardHeader>
+          <CardTitle>Suscripción</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center gap-3">
+          <p className="text-muted-foreground">
+            No pudimos cargar tu suscripción.
+          </p>
+          <Button variant="secondary" onClick={() => void billing.refetch()}>
+            Reintentar
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  if (!billing.data)
+    return (
+      <Card className={ACCOUNT_HALF}>
+        <CardHeader>
+          <CardTitle>Suscripción</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p role="status" className="text-muted-foreground">
+            Cargando tu plan…
+          </p>
+        </CardContent>
+      </Card>
+    );
+  const { type, detail } = describeSubscription(billing.data);
   return (
-    <Card>
+    <Card className={ACCOUNT_HALF}>
       <CardHeader>
         <CardTitle>Suscripción</CardTitle>
         {detail && (
@@ -118,6 +168,11 @@ function SubscriptionCard() {
           <Badge variant="secondary">{type}</Badge>
         </CardAction>
       </CardHeader>
+      <CardContent>
+        <ButtonLink to="/pro" variant="secondary">
+          Ver Aparta Pro
+        </ButtonLink>
+      </CardContent>
     </Card>
   );
 }
@@ -144,21 +199,31 @@ function ProfileForm() {
   });
   return (
     <Card>
+      <CardHeader>
+        <CardTitle>Perfil</CardTitle>
+      </CardHeader>
       <CardContent>
         <Form onSubmit={form.handleSubmit}>
-          <form.AppField name="name">
-            {(field) => (
-              <field.TextField label="Negocio" autoComplete="organization" />
-            )}
-          </form.AppField>
-          <form.AppField name="owner">
-            {(field) => (
-              <field.TextField label="Tu nombre" autoComplete="name" />
-            )}
-          </form.AppField>
-          <form.AppForm>
-            <form.SubmitButton label="Guardar cambios" busyLabel="Guardando…" />
-          </form.AppForm>
+          <div className={ACCOUNT_FIELDS}>
+            <form.AppField name="name">
+              {(field) => (
+                <field.TextField label="Negocio" autoComplete="organization" />
+              )}
+            </form.AppField>
+            <form.AppField name="owner">
+              {(field) => (
+                <field.TextField label="Tu nombre" autoComplete="name" />
+              )}
+            </form.AppField>
+          </div>
+          <div className="grid lg:justify-start">
+            <form.AppForm>
+              <form.SubmitButton
+                label="Guardar cambios"
+                busyLabel="Guardando…"
+              />
+            </form.AppForm>
+          </div>
         </Form>
       </CardContent>
     </Card>

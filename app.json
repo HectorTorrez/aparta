@@ -97,6 +97,8 @@
     },
     "android": {
       "package": "com.aparta.app",
+      "allowBackup": false,
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"],
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-adaptive.png",
         "backgroundColor": "#121215",
@@ -116,7 +118,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Permite que Aparta acceda a tus fotos para agregar imágenes a tus productos.",
+          "photosPermission": "Permite que Aparta acceda a tus fotos para agregar imágenes a tus productos y el logo de tu negocio.",
           "cameraPermission": "Permite que Aparta use la cámara para tomar fotos de tus productos.",
           "microphonePermission": false
         }

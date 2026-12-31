@@ -5,6 +5,7 @@ import {
   checkoutIdFrom,
   describeBilling,
   describeSubscription,
+  expiringProNotice,
   type BillingStatus,
 } from "../src/domain/billing.ts";
 import { BRAND_COLORS } from "../src/domain/brand.ts";
@@ -58,5 +59,26 @@ test("el servidor acepta los mismos colores que ofrece el editor", () => {
   assert.deepEqual(
     list.split(",").map((item) => item.trim().replaceAll('"', "")),
     BRAND_COLORS.map((color) => color.value),
+  );
+});
+
+test("expiringProNotice avisa solo cuando Pro vence en los próximos 3 días", () => {
+  const now = Date.parse("2027-01-08T12:00:00Z");
+  assert.equal(expiringProNotice(FREE, now), null);
+  assert.equal(
+    expiringProNotice({ ...FREE, plan: "pro", proUntil: "2027-01-20T12:00:00Z" }, now),
+    null,
+  );
+  assert.match(
+    expiringProNotice({ ...FREE, plan: "pro", proUntil: UNTIL, onTrial: true }, now) ?? "",
+    /Tu prueba de Aparta Pro termina/,
+  );
+  assert.match(
+    expiringProNotice({ ...FREE, plan: "pro", proUntil: UNTIL }, now) ?? "",
+    /Tu plan Aparta Pro vence/,
+  );
+  assert.equal(
+    expiringProNotice({ ...FREE, plan: "pro", proUntil: "2027-01-07T12:00:00Z" }, now),
+    null,
   );
 });

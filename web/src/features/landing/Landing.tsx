@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { ShieldCheck, Smartphone, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ButtonLink";
 import { Wordmark } from "@/components/display";
@@ -74,6 +75,26 @@ function Hero() {
   );
 }
 
+function TrustStrip() {
+  const items = [
+    { icon: Smartphone, text: "Funciona en web, iOS y Android" },
+    { icon: ShieldCheck, text: "Pagos seguros con Wompi, sin cobros automáticos" },
+    { icon: Sparkles, text: "Ideal para boutiques, joyerías, zapaterías y tiendas en WhatsApp" },
+  ];
+  return (
+    <div className="border-b border-border/60 bg-background">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-5 text-sm text-muted-foreground">
+        {items.map(({ icon: Icon, text }) => (
+          <p key={text} className="flex items-center gap-2 font-medium">
+            <Icon size={16} aria-hidden className="shrink-0 text-foreground" />
+            <span>{text}</span>
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function PanelBand() {
   return (
     <Band>
@@ -126,7 +147,12 @@ function Closing() {
           </ButtonLink>
         </div>
         <div className="mt-20 flex flex-wrap items-center justify-between gap-4 border-t border-white/12 pt-6">
-          <Wordmark />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Wordmark />
+            <span className="text-sm text-muted-foreground">
+              © 2026 Aparta · soporte@aparta.app
+            </span>
+          </div>
           <div className="-mx-4 flex flex-wrap">
             <ButtonLink
               to="/login"
@@ -136,11 +162,25 @@ function Closing() {
               Iniciar sesión
             </ButtonLink>
             <ButtonLink
+              to="/soporte"
+              variant="link"
+              className="text-muted-foreground"
+            >
+              Soporte
+            </ButtonLink>
+            <ButtonLink
+              to="/terminos"
+              variant="link"
+              className="text-muted-foreground"
+            >
+              Términos
+            </ButtonLink>
+            <ButtonLink
               to="/privacy-policy"
               variant="link"
               className="text-muted-foreground"
             >
-              Política de privacidad
+              Privacidad
             </ButtonLink>
           </div>
         </div>
@@ -154,6 +194,7 @@ export function Landing() {
     <>
       <LandingNav />
       <Hero />
+      <TrustStrip />
       <main>
         <PanelBand />
         <Band id="como-funciona" raised>

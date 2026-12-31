@@ -684,9 +684,42 @@ func TestPublicReceiptShowsBrand(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/public/apartados/token", nil))
 	html := recorder.Body.String()
-	for _, expected := range []string{`src="https://api.aparta.app/uploads/logo.jpg"`, `style="background:#2C3E50"`, "Gracias por tu compra"} {
+	for _, expected := range []string{`src="https://api.aparta.app/uploads/logo.jpg"`, `style="background:#2C3E50"`, "Gracias por tu compra", "Saldo pendiente", "Comprobante generado con"} {
 		if !strings.Contains(html, expected) {
 			t.Fatalf("receipt is missing %q", expected)
 		}
+	}
+}
+
+func TestPublicReceiptFormatsSpanishDatesAndNotFoundHTML(t *testing.T) {
+	if got := formatSpanishDate("2026-11-03"); got != "3 nov 2026" {
+		t.Fatalf("expected 3 nov 2026, got %q", got)
+	}
+	if got := storeInitials("Tienda Aurora"); got != "TA" {
+		t.Fatalf("expected TA, got %q", got)
+	}
+
+	mux := http.NewServeMux()
+	NewHandler(NewService(newFakeStoreRepo()), stubTokenVerifier{userID: "u1"}, nil).RegisterRoutes(mux)
+
+	htmlReq := httptest.NewRequest(http.MethodGet, "/public/apartados/missing-token", nil)
+	htmlRec := httptest.NewRecorder()
+	mux.ServeHTTP(htmlRec, htmlReq)
+	if htmlRec.Code != http.StatusNotFound {
+		t.Fatalf("expected 404 html, got %d", htmlRec.Code)
+	}
+	if ct := htmlRec.Header().Get("Content-Type"); !strings.Contains(ct, "text/html") {
+		t.Fatalf("expected text/html content-type, got %q", ct)
+	}
+	if !strings.Contains(htmlRec.Body.String(), "Este enlace no está disponible") {
+		t.Fatalf("expected friendly Spanish 404 html")
+	}
+
+	jsonReq := httptest.NewRequest(http.MethodGet, "/public/apartados/missing-token", nil)
+	jsonReq.Header.Set("Accept", "application/json")
+	jsonRec := httptest.NewRecorder()
+	mux.ServeHTTP(jsonRec, jsonReq)
+	if jsonRec.Code != http.StatusNotFound || !strings.Contains(jsonRec.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("expected 404 json for json clients, got %d %q", jsonRec.Code, jsonRec.Header().Get("Content-Type"))
 	}
 }

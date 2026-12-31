@@ -9,6 +9,7 @@ import { cn } from "cn";
 import { ColorSwatches } from "./ColorSwatches";
 import { Textarea } from "@/components/ui/textarea";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { BRAND_COLUMNS, BRAND_PREVIEW } from "@/features/panel/sharedClasses";
 import { errorMessage } from "@/lib/errors";
 import { notify } from "@/lib/toast";
 import { usePhotoUpload, useSaveBrand } from "@/queries/billing";
@@ -39,7 +40,7 @@ export function BrandEditor({
     }
   };
   return (
-    <div className="grid gap-8">
+    <div className={BRAND_COLUMNS}>
       <div className="grid content-start gap-5">
         <div className="flex flex-wrap gap-2">
           <label
@@ -90,13 +91,14 @@ export function BrandEditor({
           />
         </FieldFrame>
         <Button
+          className="lg:justify-self-start"
           disabled={save.isPending || uploading || isSameBrand(draft, saved)}
           onClick={() => save.mutate(draft, { onSuccess: setDraft })}
         >
           {save.isPending ? "Guardando…" : "Guardar marca"}
         </Button>
       </div>
-      <div className="grid content-start justify-items-center">
+      <div className={BRAND_PREVIEW}>
         <BrandReceiptPreview storeName={storeName} brand={draft} />
       </div>
     </div>

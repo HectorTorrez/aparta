@@ -1,5 +1,5 @@
 import { validateRegisterFields } from "@domain/auth";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { fieldErrors, Form, revalidateAfterSubmit, useAppForm } from "@/components/form";
 import { ButtonLink } from "@/components/ButtonLink";
@@ -102,7 +102,18 @@ function Register() {
           <form.SubmitButton label="Crear cuenta" busyLabel="Creando cuenta…" />
         </form.AppForm>
       </Form>
-      <p className="mt-6 text-center text-[0.9375rem]">
+      <p className="mt-4 text-center text-xs text-muted-foreground">
+        Al crear tu cuenta aceptas los{" "}
+        <Link to="/terminos" className="underline underline-offset-4">
+          Términos de servicio
+        </Link>{" "}
+        y la{" "}
+        <Link to="/privacy-policy" className="underline underline-offset-4">
+          Política de privacidad
+        </Link>
+        .
+      </p>
+      <p className="mt-4 text-center text-[0.9375rem]">
         <ButtonLink to="/login" variant="link">
           Ya tengo cuenta
         </ButtonLink>

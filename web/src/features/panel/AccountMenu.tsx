@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { initials } from "@utils/format";
-import { CircleUserRound, Gem, LogOut } from "lucide-react";
+import { CircleUserRound, Gem, LifeBuoy, LogOut } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -59,6 +59,11 @@ export function AccountMenu({
           <DropdownMenuItem asChild className="lg:hidden">
             <Link to="/pro">
               <Gem aria-hidden /> Aparta Pro
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/soporte">
+              <LifeBuoy aria-hidden /> Ayuda y soporte
             </Link>
           </DropdownMenuItem>
         </DropdownMenuGroup>

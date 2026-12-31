@@ -51,3 +51,21 @@ export function checkoutIdFrom(
   const candidate = Array.isArray(value) ? value[0] : value;
   return candidate && CHECKOUT_ID.test(candidate) ? candidate : null;
 }
+
+const EXPIRY_REMINDER_DAYS = 3;
+const DAY_MS = 86_400_000;
+
+export function expiringProNotice(
+  status: BillingStatus,
+  nowMs = Date.now(),
+): string | null {
+  if (status.plan !== "pro" || !status.proUntil) return null;
+  const endMs = Date.parse(status.proUntil);
+  if (!Number.isFinite(endMs)) return null;
+  const remainingDays = (endMs - nowMs) / DAY_MS;
+  if (remainingDays < 0 || remainingDays > EXPIRY_REMINDER_DAYS) return null;
+  const until = untilLabel(status.proUntil);
+  return status.onTrial
+    ? `Tu prueba de Aparta Pro termina el ${until}. Activa un mes o un año para mantener tus cierres y descargas.`
+    : `Tu plan Aparta Pro vence el ${until}. Como no se renueva solo, puedes agregar más tiempo cuando quieras.`;
+}

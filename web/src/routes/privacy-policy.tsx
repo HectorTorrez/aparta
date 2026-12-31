@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ButtonLink } from "@/components/ButtonLink";
 
 const SECTIONS = [
   {
     title: "Datos que recopilamos",
-    body: "Guardamos tu nombre, el nombre de tu negocio, tu correo electrónico y los datos que registras en Aparta (productos, fotos, clientes, apartados y abonos) únicamente para operar tu cuenta.",
+    body: "Guardamos tu identificador de cuenta, tu nombre, el nombre de tu negocio, tu correo electrónico y los datos que registras en Aparta (productos, fotos, clientes y sus números de teléfono, apartados y abonos) únicamente para operar tu cuenta.",
   },
   {
     title: "Cámara y galería",
@@ -19,18 +20,22 @@ const SECTIONS = [
   },
   {
     title: "Eliminación de cuenta",
-    body: "Puedes eliminar permanentemente tu cuenta y todos tus registros en cualquier momento con la opción Eliminar cuenta, en la pantalla Cuenta. La eliminación borra tu perfil, productos, fotos, clientes, apartados y sesiones activas.",
+    body: "Puedes eliminar permanentemente tu cuenta y todos tus registros en cualquier momento con la opción Eliminar cuenta, en la pantalla Cuenta de la app o desde la web. La eliminación borra de inmediato tu perfil, productos, fotos, clientes, apartados, sesiones activas y revoca el acceso con Apple si iniciaste sesión con ese método.",
   },
   {
     title: "Pagos de Aparta Pro",
     body: "Los pagos en la web se hacen en la página de Wompi, que recibe los datos de tu tarjeta. Aparta solo guarda el plan elegido, el monto, la fecha y el número de transacción.",
+  },
+  {
+    title: "Contacto de privacidad",
+    body: "Si tienes preguntas sobre el tratamiento de tus datos o necesitas ayuda con una solicitud de privacidad, escríbenos a soporte@aparta.app.",
   },
 ];
 
 export const Route = createFileRoute("/privacy-policy")({
   head: () => ({
     meta: [
-      { title: "Política de privacidad de Aparta" },
+      { title: "Política de privacidad · Aparta" },
       {
         name: "description",
         content:
@@ -50,12 +55,26 @@ function PrivacyPolicy() {
       <h1 className="mt-10 text-3xl font-bold tracking-tight">
         Política de privacidad
       </h1>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Última actualización: diciembre de 2026
+      </p>
       {SECTIONS.map((section) => (
         <section key={section.title} className="mt-8">
           <h2 className="text-lg font-semibold">{section.title}</h2>
           <p className="mt-1.5 text-muted-foreground">{section.body}</p>
         </section>
       ))}
+      <div className="mt-10 flex flex-wrap items-center gap-4 border-t border-border pt-6">
+        <ButtonLink to="/eliminar-cuenta" variant="secondary">
+          Cómo eliminar tu cuenta
+        </ButtonLink>
+        <ButtonLink to="/terminos" variant="link">
+          Términos de servicio
+        </ButtonLink>
+        <ButtonLink to="/soporte" variant="link">
+          Soporte
+        </ButtonLink>
+      </div>
     </main>
   );
 }

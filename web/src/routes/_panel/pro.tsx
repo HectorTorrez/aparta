@@ -4,8 +4,8 @@ import {
   type BillingStatus,
 } from "@domain/billing";
 import { PRO_FEATURES, PRO_PRICING, type BillingCycle } from "@domain/plans";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "@/components/display";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,7 @@ export const Route = createFileRoute("/_panel/pro")({
       undefined,
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(billingQuery),
-  head: () => ({ meta: [{ title: "Aparta Pro" }] }),
+  head: () => ({ meta: [{ title: "Aparta Pro · Aparta" }] }),
   component: Pro,
 });
 
@@ -53,6 +53,7 @@ function Pro() {
       <PageHeader title="Aparta Pro" />
       <div className="grid gap-6">
         {checkoutId && <PaymentNotice checkoutId={checkoutId} />}
+        {active && <ProTools />}
         <Card>
           <CardContent className="grid gap-8 text-base md:grid-cols-2">
             <div>
@@ -67,20 +68,18 @@ function Pro() {
             <PurchasePanel status={status} />
           </CardContent>
         </Card>
-        {active && <ProTools />}
       </div>
     </>
   );
 }
 
 function PaymentNotice({ checkoutId }: { checkoutId: string }) {
-  const { data, error, isFetching, dataUpdatedAt, refetch } = useQuery(
-    checkoutQuery(checkoutId),
-  );
-  const [startedAt] = useState(() => Date.now());
-  const expired =
-    !data?.paid &&
-    dataUpdatedAt - startedAt >= (CONFIRM_ATTEMPTS - 1) * 3000 - 500;
+  const queryClient = useQueryClient();
+  const options = checkoutQuery(checkoutId);
+  const { data, error, isFetching, refetch } = useQuery(options);
+  const attempts =
+    queryClient.getQueryState(options.queryKey)?.dataUpdateCount ?? 0;
+  const expired = !data?.paid && attempts >= CONFIRM_ATTEMPTS;
   const message = data?.paid
     ? "Recibimos tu pago. Aparta Pro está activo."
     : error
@@ -122,7 +121,11 @@ function PurchasePanel({ status }: { status: BillingStatus }) {
                 : "Pagar con tarjeta"}
           </Button>
           <p className="text-sm text-muted-foreground">
-            El pago se hace en la página de Wompi.
+            El pago se hace en la página de Wompi. ¿Dudas?{" "}
+            <Link to="/soporte" className="underline underline-offset-4">
+              Escríbenos
+            </Link>
+            .
           </p>
         </>
       ) : (

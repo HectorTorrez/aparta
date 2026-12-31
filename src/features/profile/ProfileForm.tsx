@@ -6,7 +6,6 @@ import {
 } from "@/components/grouped";
 import { useGroupedStyles } from "@/components/groupedStyles";
 import { QueryErrorState, QueryLoadingState } from "@/components/QueryState";
-import { SubscriptionSection } from "@/features/profile/SubscriptionSection";
 import { ThemePicker } from "@/components/ThemePicker";
 import { Btn } from "@/components/ui";
 import {
@@ -243,8 +242,6 @@ export function ProfileForm({
       <GroupedSection footer="Tu cliente ve tu logo, tu color y tu mensaje al abrir el enlace de su apartado.">
         <GroupedRow label="Marca en tus enlaces" onPress={onBrand} />
       </GroupedSection>
-
-      <SubscriptionSection />
 
       <GroupedSection header="Apariencia">
         <ThemePicker

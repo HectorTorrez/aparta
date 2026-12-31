@@ -2,9 +2,12 @@ import { PRO_FEATURES, PRO_PRICING, type BillingCycle } from "@domain/plans";
 import { useState } from "react";
 import { ButtonLink } from "@/components/ButtonLink";
 import { MoneyAmount } from "@/components/display";
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
+  CardAction,
   CardContent,
+  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -28,6 +31,9 @@ export function Pricing() {
           <CardTitle role="heading" aria-level={3} className="text-2xl">
             Gratis
           </CardTitle>
+          <CardDescription className="text-base">
+            Para empezar y llevar tus apartados al día.
+          </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6">
           <MoneyAmount value={0} className="text-5xl" />
@@ -49,6 +55,12 @@ export function Pricing() {
           <CardTitle role="heading" aria-level={3} className="text-2xl">
             Pro
           </CardTitle>
+          <CardDescription className="text-base">
+            Para cerrar el mes en minutos y llevar control en Excel.
+          </CardDescription>
+          <CardAction>
+            <Badge variant="secondary">Sin renovación automática</Badge>
+          </CardAction>
         </CardHeader>
         <CardContent className="grid gap-6">
           <PlanPrice cycle={cycle} onChange={setCycle} />

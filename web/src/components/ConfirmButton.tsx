@@ -51,7 +51,7 @@ export function ConfirmButton({
         <AlertDialogFooter>
           <AlertDialogCancel>Volver</AlertDialogCancel>
           <Button
-            className="bg-[#c81e3a] text-white hover:bg-[#a3152c]"
+            variant="destructive"
             disabled={busy}
             onClick={() => void confirm()}
           >

@@ -1,9 +1,12 @@
-import { Platform, StyleSheet, Text, View } from "react-native";
+import Constants from "expo-constants";
+import { Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import {
   useCommonStyles,
   useThemedStyles,
 } from "../state/ThemeProvider";
 import type { ThemeColors } from "../theme";
+
+const SUPPORT_EMAIL = "soporte@aparta.app";
 
 const BIOMETRIC_ACCOUNT_HINT = Platform.select({
   ios: "Puedes activar Face ID o Touch ID en Cuenta para entrar más rápido.",
@@ -34,6 +37,14 @@ const steps: Array<{ title: string; body: string }> = [
 export function HelpContent() {
   const commonStyles = useCommonStyles();
   const s = useThemedStyles(createStyles);
+  const version = Constants.expoConfig?.version ?? "1.0.0";
+
+  const openSupport = () => {
+    void Linking.openURL(
+      `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Soporte Aparta")}`,
+    );
+  };
+
   return (
     <>
       {steps.map((step) => (
@@ -42,6 +53,21 @@ export function HelpContent() {
           <Text style={commonStyles.body}>{step.body}</Text>
         </View>
       ))}
+      <View style={s.card}>
+        <Text style={commonStyles.sectionHeading}>Contacto y soporte</Text>
+        <Text style={commonStyles.body}>
+          ¿Necesitas ayuda con tu cuenta o tienes algún problema? Escríbenos y
+          te responderemos pronto.
+        </Text>
+        <Pressable
+          accessibilityRole="link"
+          onPress={openSupport}
+          style={({ pressed }) => [s.contactBtn, pressed && s.contactPressed]}
+        >
+          <Text style={s.contactText}>{SUPPORT_EMAIL}</Text>
+        </Pressable>
+      </View>
+      <Text style={s.version}>Aparta · Versión {version}</Text>
     </>
   );
 }
@@ -49,9 +75,31 @@ export function HelpContent() {
 const createStyles = (C: ThemeColors) =>
   StyleSheet.create({
     card: {
-      gap: 4,
+      gap: 6,
       backgroundColor: C.surface,
       borderRadius: 14,
       padding: 16,
+    },
+    contactBtn: {
+      alignSelf: "flex-start",
+      marginTop: 6,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderRadius: 10,
+      backgroundColor: C.accentSolid,
+    },
+    contactPressed: {
+      opacity: 0.8,
+    },
+    contactText: {
+      fontSize: 15,
+      fontWeight: "600",
+      color: C.accentInk,
+    },
+    version: {
+      fontSize: 13,
+      color: C.secondary,
+      textAlign: "center",
+      marginTop: 4,
     },
   });

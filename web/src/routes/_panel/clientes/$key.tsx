@@ -24,7 +24,7 @@ import { useReservations } from "@/queries/reservations";
 const PAYMENT_LIMIT = 8;
 
 export const Route = createFileRoute("/_panel/clientes/$key")({
-  head: () => ({ meta: [{ title: "Cliente" }] }),
+  head: () => ({ meta: [{ title: "Cliente · Aparta" }] }),
   component: ClientDetail,
 });
 

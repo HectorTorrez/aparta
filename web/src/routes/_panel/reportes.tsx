@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { PRO_PRICING } from "@domain/plans";
 import {
   buildReport,
   buildReportSummary,
@@ -7,6 +8,7 @@ import {
   type ClientStat,
   type Report,
 } from "@domain/reports";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { today } from "@utils/dates";
 import { count, money } from "@utils/format";
@@ -27,6 +29,7 @@ import { CollectionChart } from "@/features/reports/CollectionChart";
 import { ReportCard } from "@/features/reports/ReportCard";
 import { copyText } from "@/lib/browser";
 import { CLIENT_TABS, reportSearch, type ClientTab } from "@/lib/search";
+import { billingQuery } from "@/queries/billing";
 import { useClients } from "@/queries/clients";
 import { useProductIndex, useProducts } from "@/queries/products";
 import { useProfile } from "@/queries/profile";
@@ -34,7 +37,7 @@ import { useReservations } from "@/queries/reservations";
 
 export const Route = createFileRoute("/_panel/reportes")({
   validateSearch: reportSearch,
-  head: () => ({ meta: [{ title: "Reportes" }] }),
+  head: () => ({ meta: [{ title: "Reportes · Aparta" }] }),
   component: Reports,
 });
 
@@ -164,8 +167,40 @@ function Reports() {
           <Categories report={report} />
           <ClientRanking report={report} />
         </div>
+        <ProReportCard />
       </div>
     </>
+  );
+}
+
+function ProReportCard() {
+  const { data: status } = useQuery(billingQuery);
+  if (!status) return null;
+  const active = status.plan === "pro";
+  return (
+    <Card>
+      <CardContent className="flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-xl">
+          <h2 className="text-lg font-semibold">
+            {active
+              ? "Cierre del mes y exportación a Excel"
+              : "Cierra el mes y descarga tus datos en Excel"}
+          </h2>
+          <p className="mt-1 text-muted-foreground">
+            {active
+              ? "Compara meses anteriores y descarga tus apartados y abonos en CSV desde Aparta Pro."
+              : "Con Aparta Pro comparas mes contra mes y descargas tus apartados y abonos listos para Excel."}
+          </p>
+        </div>
+        <ButtonLink to="/pro" variant={active ? "secondary" : "default"}>
+          {active
+            ? "Abrir cierre del mes"
+            : status.trialAvailable
+              ? `Probar ${PRO_PRICING.trialDays} días gratis`
+              : "Ver Aparta Pro"}
+        </ButtonLink>
+      </CardContent>
+    </Card>
   );
 }
 

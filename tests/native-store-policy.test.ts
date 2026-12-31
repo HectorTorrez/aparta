@@ -5,7 +5,7 @@ import test from "node:test";
 
 const IMPORT = /(?:from\s+|import\s+|import\()["']([^"']+)["']/g;
 const SALES_COPY =
-  /Aparta Pro|Wompi|wompi\.sv|PRO_PRICING|billing\/checkouts|d[ií]as gratis/;
+  /Aparta Pro|Wompi|wompi\.sv|PRO_PRICING|billing\/checkouts|d[ií]as gratis|SubscriptionSection|Suscripci[oó]n/;
 
 const listRoutes = (directory: string): string[] =>
   readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

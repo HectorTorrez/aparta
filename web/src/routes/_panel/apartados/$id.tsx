@@ -25,7 +25,7 @@ import { useProfile } from "@/queries/profile";
 import { useCancelReservation, useReservations } from "@/queries/reservations";
 
 export const Route = createFileRoute("/_panel/apartados/$id")({
-  head: ({ params }) => ({ meta: [{ title: `Apartado ${params.id}` }] }),
+  head: ({ params }) => ({ meta: [{ title: `Apartado ${params.id} · Aparta` }] }),
   component: ReservationDetail,
 });
 

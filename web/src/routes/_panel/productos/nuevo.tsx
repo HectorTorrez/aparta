@@ -25,7 +25,7 @@ import { usePhotoUpload } from "@/queries/billing";
 import { useCreateProduct, useProducts } from "@/queries/products";
 
 export const Route = createFileRoute("/_panel/productos/nuevo")({
-  head: () => ({ meta: [{ title: "Agregar producto" }] }),
+  head: () => ({ meta: [{ title: "Agregar producto · Aparta" }] }),
   component: NewProduct,
 });
 
@@ -220,7 +220,7 @@ function PhotosField({
           </label>
         )}
       </div>
-      {error && <FieldError>Agrega al menos una foto.</FieldError>}
+      {error && <FieldError>{error}</FieldError>}
     </FieldSet>
   );
 }

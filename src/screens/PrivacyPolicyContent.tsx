@@ -7,7 +7,7 @@ import type { ThemeColors } from "../theme";
 const sections: readonly { title: string; body: string }[] = [
   {
     title: "Datos que recopilamos",
-    body: "Guardamos tu nombre, el nombre de tu negocio, tu correo electrónico y los datos que registras en Aparta (productos, fotos, clientes, apartados y abonos) únicamente para operar tu cuenta.",
+    body: "Guardamos tu identificador de cuenta, tu nombre, el nombre de tu negocio, tu correo electrónico y los datos que registras en Aparta (productos, fotos, clientes y sus números de teléfono, apartados y abonos) únicamente para operar tu cuenta.",
   },
   {
     title: "Cámara y galería",
@@ -23,7 +23,11 @@ const sections: readonly { title: string; body: string }[] = [
   },
   {
     title: "Eliminación de cuenta",
-    body: "Puedes eliminar permanentemente tu cuenta y todos tus registros en cualquier momento con la opción Eliminar cuenta, en la pantalla Cuenta. La eliminación borra tu perfil, productos, fotos, clientes, apartados y sesiones activas.",
+    body: "Puedes eliminar permanentemente tu cuenta y todos tus registros en cualquier momento con la opción Eliminar cuenta, en la pantalla Cuenta. La eliminación borra de inmediato tu perfil, productos, fotos, clientes, apartados, sesiones activas y revoca el acceso con Apple si iniciaste sesión con ese método.",
+  },
+  {
+    title: "Contacto",
+    body: "Si tienes dudas sobre el tratamiento de tus datos o sobre esta política, escríbenos a soporte@aparta.app.",
   },
 ];
 
@@ -32,6 +36,7 @@ export function PrivacyPolicyContent() {
   const s = useThemedStyles(createStyles);
   return (
     <>
+      <Text style={s.updated}>Última actualización: diciembre de 2026</Text>
       {sections.map((section) => (
         <View key={section.title} style={s.card}>
           <Text style={commonStyles.sectionHeading}>{section.title}</Text>
@@ -44,6 +49,11 @@ export function PrivacyPolicyContent() {
 
 const createStyles = (C: ThemeColors) =>
   StyleSheet.create({
+    updated: {
+      fontSize: 13,
+      color: C.secondary,
+      paddingHorizontal: 4,
+    },
     card: {
       gap: 4,
       backgroundColor: C.surface,
